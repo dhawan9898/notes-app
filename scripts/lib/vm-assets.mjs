@@ -13,7 +13,12 @@ const DOWNLOADS = {
   kernel: { url: 'https://i.copy.sh/buildroot-bzimage.bin', file: path.join(OUT, 'bzImage'), sha: '7befbaea31e249d9a518c4b95fa42b2a193d0e3de46250d617cbdeb866ee28b0' },   // Linux 5.6.15 + BusyBox 1.31, built with Buildroot by the v86 project
   seabios: { url: 'https://raw.githubusercontent.com/copy/v86/master/bios/seabios.bin', file: path.join(OUT, 'seabios.bin'), sha: '73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98' },
   vgabios: { url: 'https://raw.githubusercontent.com/copy/v86/master/bios/vgabios.bin', file: path.join(OUT, 'vgabios.bin'), sha: 'a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880' },
-  musl: { url: 'https://musl.libc.org/releases/musl-1.2.5.tar.gz', file: path.join(CACHE, 'musl-1.2.5.tar.gz'), sha: 'a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4' },
+  musl: { url: 'https://musl.libc.org/releases/musl-1.2.5.tar.gz', file: path.join(CACHE, 'musl-1.2.5.tar.gz'), sha: 'a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4',
+    mirrors: [                                                         // musl.libc.org is often unreachable from CI runners; copies of the same upstream tarball (the SHA-256 decides)
+      'https://www.musl-libc.org/releases/musl-1.2.5.tar.gz',
+      'https://sources.buildroot.net/musl/musl-1.2.5.tar.gz',
+      'https://deb.debian.org/debian/pool/main/m/musl/musl_1.2.5.orig.tar.gz',
+    ] },
   compilerRt: { url: 'https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/compiler-rt-21.1.8.src.tar.xz', file: path.join(CACHE, 'compiler-rt-21.1.8.src.tar.xz'), sha: 'dd54ae21aee1780fac59445b51ebff601ad016b31ac3a7de3b21126fd3ccb229' },
 };
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
@@ -29,11 +34,26 @@ export async function download(key) {
   fs.mkdirSync(path.dirname(d.file), { recursive: true });
   if (fs.existsSync(d.file) && sha(d.file) === d.sha) { log(`ok        ${path.relative(ROOT, d.file)}`); return d.file; }
   process.stdout.write(`download  ${path.relative(ROOT, d.file)} … `);
-  let res; for (let i = 0; i < 3; i++) { try { res = await fetch(d.url); if (res.ok) break; } catch { /* retry */ } }
-  if (!res?.ok) throw new Error(`could not download ${d.url}`);
-  fs.writeFileSync(d.file, Buffer.from(await res.arrayBuffer()));
-  if (sha(d.file) !== d.sha) { fs.unlinkSync(d.file); throw new Error(`CHECKSUM MISMATCH for ${d.url}: the upstream file changed; refusing to use it`); }
-  log('done'); return d.file;
+  // Try the main URL, then each mirror, a few times each with a timeout and backoff. A copy is accepted only if its SHA-256 matches
+  // the pinned value, so a mirror can never substitute a different file.
+  const problems = [];
+  for (const url of [d.url, ...(d.mirrors ?? [])]) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+        if (!res.ok) { problems.push(`${url}: HTTP ${res.status}`); if (res.status === 404 || res.status === 410) break; }
+        else {
+          const data = Buffer.from(await res.arrayBuffer());
+          if (crypto.createHash('sha256').update(data).digest('hex') !== d.sha) { problems.push(`${url}: checksum mismatch, ignored`); break; }
+          fs.writeFileSync(d.file, data);
+          log(url === d.url ? 'done' : `done (mirror ${new URL(url).host})`); return d.file;
+        }
+      } catch (e) { problems.push(`${url}: ${e.cause?.code || e.name || e.message}`); }
+      await new Promise((r) => setTimeout(r, 2000 * attempt));
+    }
+  }
+  log('failed');
+  throw new Error(`could not download ${path.basename(d.file)} with the pinned checksum from any source:\n  ${problems.join('\n  ')}`);
 }
 
 /* ---------------------------------------------------------------- the 32-bit toolchain */

@@ -92,11 +92,11 @@ node scripts/check-quoted-numbers.mjs [path]  # measurements quoted in prose tha
 
 ## 7. Environment notes
 
-Authoring happens on a Debian VM or in Termux on Android. In Termux: `find`/`grep`/`rg` are broken shell wrappers (use `command grep`), `npm run` cannot find `astro` (run `node node_modules/astro/astro.js build`), there is no browser (use `npm run test:ui` and the checks above), and there is no `/bin/bash`. The Android build needs JDK 17 and the Android SDK (platform 34); `.github/workflows/android.yml` and `release.yml` build the APK in CI.
+Authoring happens on a Debian VM or in Termux on Android. In Termux: `find`/`grep`/`rg` are broken shell wrappers (use `command grep`), `npm run` cannot find `astro` (run `node node_modules/astro/astro.js build`), there is no browser (use `npm run test:ui` and the checks above), and there is no `/bin/bash`. The Android build needs JDK 17 and the Android SDK (platform 34); `.github/workflows/publish.yml` builds the APK in CI.
 
 ## 8. Android app and releases
 
-Capacitor 6 wraps `dist/` (`npm run app:sync`, then `cd android && ./gradlew assembleDebug`). The app uses `adjustResize`; the service worker is not registered inside it; folder links are rewritten to `…/index.html` by `shell.ts` because the in-app server answers extension-less paths with the home page. Every push to `main` (except docs-only) computes a version from commit messages (`BREAKING CHANGE`/`#major` → major, `feat:`/`#minor` → minor, else patch), builds a signed APK, tags and publishes a release (`release.yml`; keystore `android/app/deepnotes.keystore`, or the `ANDROID_*` secrets). Pages deploy via `deploy.yml`.
+Capacitor 6 wraps `dist/` (`npm run app:sync`, then `cd android && ./gradlew assembleDebug`). The app uses `adjustResize`; the service worker is not registered inside it; folder links are rewritten to `…/index.html` by `shell.ts` because the in-app server answers extension-less paths with the home page. One workflow, `.github/workflows/publish.yml`, runs on every push to `main`: job `site` fetches the compiler and the in-browser Linux once (the built musl toolchain is cached as `vm-toolchain-v1`) and builds the Pages site, `deploy` publishes it, and `app` (skipped when only Markdown, `docs/` or workflow files changed) reuses the fetched files, computes a version from commit messages (`BREAKING CHANGE`/`#major` → major, `feat:`/`#minor` → minor, else patch), builds a signed APK, tags and publishes a release (keystore `android/app/deepnotes.keystore`, or the `ANDROID_*` secrets). A failing app build does not block the Pages deploy. Downloads in `scripts/lib/vm-assets.mjs` are SHA-256 pinned and may list `mirrors`; musl.libc.org is often unreachable from CI runners.
 
 ## 9. Git and publishing
 
