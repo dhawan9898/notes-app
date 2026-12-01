@@ -14,8 +14,25 @@ dark.addEventListener('change', () => { if (settings.get().theme === 'system') p
 paintTheme();
 document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => {
   const now = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  // a cross-fade where the browser supports view transitions (types need Chrome 125+); otherwise switch at once
+  const d = document as Document & { startViewTransition?: (o: unknown) => unknown };
+  const reduce = document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (d.startViewTransition && !reduce) { try { d.startViewTransition({ update: () => setTheme(now), types: ['theme'] }); return; } catch { /* old signature */ } }
   setTheme(now);
 }));
+
+/* ---------- liquid glass: a soft light follows the pointer (or finger) across the surface under it ---------- */
+const LIT = '.card, .list, .continue, .option, .pager-card';
+let litEl: HTMLElement | null = null, raf = 0, px = 0, py = 0;
+const paint = () => { raf = 0; if (!litEl) return; const r = litEl.getBoundingClientRect(); litEl.style.setProperty('--mx', `${px - r.left}px`); litEl.style.setProperty('--my', `${py - r.top}px`); };
+const track = (e: PointerEvent) => {
+  const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>(LIT) ?? null;
+  if (el !== litEl) { litEl?.classList.remove('lit'); litEl = el; if (el && e.pointerType !== 'mouse') el.classList.add('lit'); }
+  px = e.clientX; py = e.clientY; if (litEl && !raf) raf = requestAnimationFrame(paint);
+};
+addEventListener('pointermove', track, { passive: true });
+addEventListener('pointerdown', track, { passive: true });
+addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { litEl?.classList.remove('lit'); litEl = null; } }, { passive: true });
 
 /* ---------- storage warning (private mode, full disk) ---------- */
 window.addEventListener('dn:storage-error', () => toast('Your browser is not letting this site save data. Progress will be lost when you close the page.', undefined, 9000));

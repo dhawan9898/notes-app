@@ -104,7 +104,7 @@ Emulating a real NIC or disk controller register by register means dozens of exi
 - A **virtqueue** is a ring in guest memory. In the (split) layout it has three parts: a **descriptor table** (address, length, flags, next index for each buffer chain), an **available ring** (indexes of chains the guest has made available to the device) and a **used ring** (chains the device has finished, with lengths). The guest posts buffers, rings a **doorbell** (a notification: one MMIO or I/O write, an exit), and the device consumes and signals completion with an interrupt. Both notifications can be suppressed when the other side is already busy polling, so a busy device exits rarely.
 - Transports: virtio-pci (typical on x86), virtio-mmio (microVMs, embedded), virtio-ccw (s390).
 - Devices: `virtio-net`, `virtio-blk`/`virtio-scsi`, `virtio-fs` (shared directory via FUSE, instead of 9p), `virtio-vsock` (host/guest sockets without a network), `virtio-balloon` (reclaim guest memory), `virtio-rng`, `virtio-gpu`, `virtio-console`.
-- **Packed rings** (virtio 1.1) improve cache behaviour; **multi-queue** gives each vCPU its own queue pair.
+- **Packed rings** (virtio 1.1) improve cache behavior; **multi-queue** gives each vCPU its own queue pair.
 
 ### vhost: taking user space out of the data path
 

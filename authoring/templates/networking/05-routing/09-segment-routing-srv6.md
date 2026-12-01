@@ -28,7 +28,7 @@ sources:
     url: https://man7.org/linux/man-pages/man8/ip-route.8.html
 ---
 
-Ordinary IP routing is **destination-based and hop-by-hop**: every router looks at the destination address and decides alone where to send the packet, so the path is whatever the routing protocol computed (shortest by metric). To steer traffic along a *specific* path (avoid a congested link, pass through a firewall, follow a low-latency route, keep a customer's traffic in a VPN) the classic tools are per-hop policy routing or MPLS-TE with per-path signalling state (RSVP-TE) in every router on the path.
+Ordinary IP routing is **destination-based and hop-by-hop**: every router looks at the destination address and decides alone where to send the packet, so the path is whatever the routing protocol computed (shortest by metric). To steer traffic along a *specific* path (avoid a congested link, pass through a firewall, follow a low-latency route, keep a customer's traffic in a VPN) the classic tools are per-hop policy routing or MPLS-TE with per-path signaling state (RSVP-TE) in every router on the path.
 
 **Segment Routing (SR)**, built on **source routing**, takes a different approach: the *ingress* router writes the path into the packet as an ordered list of **segments**, and the network just follows the list. A **segment** is an instruction ("go to router X by the shortest path", "leave through this link", "decapsulate and deliver in VRF Y"). Intermediate routers keep **no per-path state**: the state is in the packet. Only the ingress node needs to know the path, usually computed by a controller or by the IGP itself.
 
@@ -99,11 +99,11 @@ Encapsulation costs bytes: an outer IPv6 header (40 bytes) plus the SRH (8 bytes
 
 - **The IGP** (IS-IS or OSPFv3; RFC 9352 for IS-IS) advertises each node's **locator** (so the SIDs are reachable) and the SID functions available at each node (End, End.X per adjacency) and the node's capabilities (MSD). Shortest-path routing to a locator is itself a segment ("go to X by the IGP's shortest path": a *prefix/node SID*).
 - **BGP** (RFC 9252) carries service SIDs for overlay VPN routes: a PE advertises a VPN route with an `End.DT46`-style SID and remote PEs encapsulate towards it, replacing MPLS labels in L3VPN and EVPN (see *MPLS, LDP and MPLS L3VPN* and *VXLAN and BGP EVPN*).
-- **Traffic engineering** policies (an ordered segment list per colour and endpoint) are computed by the headend from the IGP topology database or provisioned by a **controller** over BGP-SR-Policy or PCEP; only the headend holds per-policy state. This is the main advantage over RSVP-TE, which needs state in every router on every LSP.
+- **Traffic engineering** policies (an ordered segment list per color and endpoint) are computed by the headend from the IGP topology database or provisioned by a **controller** over BGP-SR-Policy or PCEP; only the headend holds per-policy state. This is the main advantage over RSVP-TE, which needs state in every router on every LSP.
 
 ## Fast reroute
 
-**TI-LFA** (topology-independent loop-free alternate) uses segment lists to pre-compute a repair path around any failed link or node that is guaranteed loop-free *and* post-convergence-optimal, by encoding the detour as a short segment list; the backup is installed in advance and switching takes tens of milliseconds, typically well under 50 ms, without any signalling (compare *BFD*, which detects the failure that triggers it).
+**TI-LFA** (topology-independent loop-free alternate) uses segment lists to pre-compute a repair path around any failed link or node that is guaranteed loop-free *and* post-convergence-optimal, by encoding the detour as a short segment list; the backup is installed in advance and switching takes tens of milliseconds, typically well under 50 ms, without any signaling (compare *BFD*, which detects the failure that triggers it).
 
 ## Security
 

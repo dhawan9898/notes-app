@@ -51,7 +51,7 @@ Design: two RRs per cluster, placed topologically close to their clients (so the
 
 Split an AS into sub-ASes (**member ASes**), full-mesh inside each, eBGP-like between them. Outside the confederation, the AS appears as one. Rarely used in new designs, but found in large legacy networks. Confed-specific path segment types (AS_CONFED_SEQUENCE/SET) are removed at the boundary. Complexity: policy semantics (LOCAL_PREF and MED are preserved between sub-ASes).
 
-## Communities: signalling policy
+## Communities: signaling policy
 
 | Type | Format | Notes |
 |---|---|---|

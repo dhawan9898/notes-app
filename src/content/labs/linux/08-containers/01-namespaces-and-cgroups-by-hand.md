@@ -115,7 +115,7 @@ cpu.max: 25000 100000
 memory.max: 67108864
 ```
 
-systemd created a **cgroup** for the unit and wrote the limits into the cgroup v2 control files. `cpu.max` reads *quota period* in microseconds: **25000 of every 100000 µs = 25% of one CPU**. `memory.max` is 64 MiB in bytes. `pids.max` caps the number of processes and threads (a defence against fork bombs). Containers get exactly these files, written by the runtime (`docker run --memory 64m --cpus 0.25 --pids-limit 20`). Now measure a quota:
+systemd created a **cgroup** for the unit and wrote the limits into the cgroup v2 control files. `cpu.max` reads *quota period* in microseconds: **25000 of every 100000 µs = 25% of one CPU**. `memory.max` is 64 MiB in bytes. `pids.max` caps the number of processes and threads (a defense against fork bombs). Containers get exactly these files, written by the runtime (`docker run --memory 64m --cpus 0.25 --pids-limit 20`). Now measure a quota:
 
 ```text
 $ systemd-run --user --unit=pr-cpu2 --property=CPUQuota=20% /bin/sh -c 'while :; do :; done'

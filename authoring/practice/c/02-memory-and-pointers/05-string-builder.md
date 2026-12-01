@@ -29,4 +29,4 @@ A `Builder` has `data` (a NUL-terminated string), `len` (its length) and `cap` (
 
 ## Explanation
 
-Key points: grow geometrically (`cap *= 2`) so appending is amortised O(1) per byte; assign `realloc`'s result to a *temporary* so a failure does not overwrite and leak `data`; copy `n + 1` bytes to carry the terminator; free once at the end. The 35-character result forced the capacity from 16 up to 64.
+Key points: grow geometrically (`cap *= 2`) so appending is amortized O(1) per byte; assign `realloc`'s result to a *temporary* so a failure does not overwrite and leak `data`; copy `n + 1` bytes to carry the terminator; free once at the end. The 35-character result forced the capacity from 16 up to 64.

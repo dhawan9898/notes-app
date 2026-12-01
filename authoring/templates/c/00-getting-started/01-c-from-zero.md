@@ -106,7 +106,7 @@ Warnings catch bugs the language allows:
 - Forgetting the `;` or a closing `}`; the error appears lines later.
 - Using a variable before assigning it.
 - Off-by-one: an array of `n` elements has indices `0` to `n-1`.
-- Integer division and overflow: `int` holds about ±2.1 billion; larger results wrap around.
+- Integer division and overflow: `int` holds about ±2.1 billion. Going past that with a signed type is *undefined behavior* (the compiler may assume it never happens; in practice you often see a negative number), and only unsigned types are guaranteed to wrap around.
 - Ignoring warnings.
 - `printf` format that does not match the argument type.
 

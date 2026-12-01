@@ -19,7 +19,7 @@ sources:
     url: https://www.itu.int/rec/R-REC-P.525/en
 ---
 
-Wi-Fi is Ethernet without the cable, but removing the cable changes almost everything about how reliable the network is. Radio waves fade, bounce, pass through some walls and not others, and are shared with every neighbour. This note explains what happens between your phone and the access point so you can fix a weak or flaky wireless network systematically. The detailed standard is in *Wi-Fi (IEEE 802.11): Medium Access, Frames, Security and Roaming*.
+Wi-Fi is Ethernet without the cable, but removing the cable changes almost everything about how reliable the network is. Radio waves fade, bounce, pass through some walls and not others, and are shared with every neighbor. This note explains what happens between your phone and the access point so you can fix a weak or flaky wireless network systematically. The detailed standard is in *Wi-Fi (IEEE 802.11): Medium Access, Frames, Security and Roaming*.
 
 ## The pieces and the names
 
@@ -34,11 +34,11 @@ Wi-Fi uses unlicensed radio frequencies, called **bands**:
 
 | Band | Typical channels | Range | Speed | Crowding |
 |---|---|---|---|---|
-| **2.4 GHz** | 1 to 13 (1, 6 and 11 do not overlap) | longest, passes walls best | lowest | very crowded (Bluetooth, microwaves, neighbours) |
+| **2.4 GHz** | 1 to 13 (1, 6 and 11 do not overlap) | longest, passes walls best | lowest | very crowded (Bluetooth, microwaves, neighbors) |
 | **5 GHz** | 36, 40, 44, 48, ... many | medium | high | much less crowded |
 | **6 GHz** (Wi-Fi 6E and 7) | many wide channels | shortest | highest | newest, emptiest |
 
-A **channel** is a slice of the band; each channel is centred on a frequency (2.4 GHz channel *n* is at 2407 + 5n MHz, so channels 1, 6 and 11 sit at 2412, 2437 and 2462 MHz; 5 GHz channel *n* is at 5000 + 5n MHz, so channel 36 is 5180 MHz). Channels in 2.4 GHz are 20 MHz wide but only 5 MHz apart, so **only 1, 6 and 11 are free of overlap**; picking channel 3 between two neighbours on 1 and 6 interferes with both. Two APs on the *same* channel do not collide destructively, they **share the air time** (they take turns, because Wi-Fi listens before it transmits: CSMA/CA), so a crowded channel feels slow even when the signal is strong. Wider channels (40, 80, 160 MHz) give more speed but fit fewer non-overlapping choices, which suits 5 and 6 GHz but is a poor idea in 2.4 GHz.
+A **channel** is a slice of the band; each channel is centered on a frequency (2.4 GHz channel *n* is at 2407 + 5n MHz, so channels 1, 6 and 11 sit at 2412, 2437 and 2462 MHz; 5 GHz channel *n* is at 5000 + 5n MHz, so channel 36 is 5180 MHz). Channels in 2.4 GHz are 20 MHz wide but only 5 MHz apart, so **only 1, 6 and 11 are free of overlap**; picking channel 3 between two neighbors on 1 and 6 interferes with both. Two APs on the *same* channel do not collide destructively, they **share the air time** (they take turns, because Wi-Fi listens before it transmits: CSMA/CA), so a crowded channel feels slow even when the signal is strong. Wider channels (40, 80, 160 MHz) give more speed but fit fewer non-overlapping choices, which suits 5 and 6 GHz but is a poor idea in 2.4 GHz.
 
 Marketing names map onto IEEE generations: Wi-Fi 4 (802.11n), Wi-Fi 5 (802.11ac, 5 GHz only), Wi-Fi 6 and 6E (802.11ax; 6E adds the 6 GHz band) and Wi-Fi 7 (802.11be). The headline speeds are best case: real throughput is typically half or less, shared among everyone on that AP.
 
@@ -75,7 +75,7 @@ Because radio reaches beyond your walls, Wi-Fi encrypts traffic:
 
 ## Roaming
 
-When you walk between two APs of the same network, your device decides when to move to the stronger AP; the AP does not push it. Devices often stay attached to a distant AP ("sticky clients") until the signal is very poor. Fast-roaming features (802.11k/v/r) help: neighbour reports, steering suggestions and quick key exchange. For good roaming, place APs so their coverage overlaps at about −67 to −70 dBm, give them the same SSID and security settings, and put them on different non-overlapping channels.
+When you walk between two APs of the same network, your device decides when to move to the stronger AP; the AP does not push it. Devices often stay attached to a distant AP ("sticky clients") until the signal is very poor. Fast-roaming features (802.11k/v/r) help: neighbor reports, steering suggestions and quick key exchange. For good roaming, place APs so their coverage overlaps at about −67 to −70 dBm, give them the same SSID and security settings, and put them on different non-overlapping channels.
 
 ## Troubleshooting order
 

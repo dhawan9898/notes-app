@@ -27,4 +27,10 @@ Is a sentence a palindrome if you ignore case and everything that is not a lette
 
 ## Explanation
 
-**Cost.** O(n), O(1).
+**Idea: two pointers that walk towards each other.** Put `i` on the first character and `j` on the last. Move `i` forward past anything that is not a letter or a digit (`isalnum`), and move `j` backward the same way. Compare the two characters after `tolower`; if they differ, the text is not a palindrome. Otherwise step both inwards and repeat until they meet.
+
+**Why it works.** A palindrome reads the same from both ends, so the k-th kept character from the left must equal the k-th kept character from the right. The pointers compare exactly those pairs, without building a cleaned-up copy of the string.
+
+**Common mistakes.** Skipping digits as well as punctuation (`isalpha` instead of `isalnum`): then `"1a2"` looks like a palindrome. Passing a plain `char` to `isalnum`/`tolower`: on platforms where `char` is signed, bytes above 127 become negative, which is undefined behavior, so cast to `unsigned char` first. Forgetting the empty string and a string with no letters at all, which are both palindromes.
+
+**Cost.** Each character is looked at once: O(n) time and O(1) extra memory.

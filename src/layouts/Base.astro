@@ -18,7 +18,7 @@ const TABS = [
 ] as const;
 ---
 <!doctype html>
-<html lang="en" data-theme="light" data-text="m" data-motion="system" data-visitor="new">
+<html lang="en" data-theme="light" data-text="m" data-motion="system" data-glass="glass" data-visitor="new">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -40,7 +40,7 @@ const TABS = [
         var e = document.documentElement, d = {};
         try { var s = JSON.parse(localStorage.getItem('dn:settings') || 'null'); d = (s && s.data) || {}; if (!d.theme) { var o = localStorage.getItem('theme'); if (o === 'dark' || o === 'light') d.theme = o; } } catch (x) {}
         var dark = d.theme === 'dark' || (d.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-        e.dataset.theme = dark ? 'dark' : 'light'; e.dataset.text = d.text || 'm'; e.dataset.motion = d.motion || 'system';
+        e.dataset.theme = dark ? 'dark' : 'light'; e.dataset.text = d.text || 'm'; e.dataset.motion = d.motion || 'system'; e.dataset.glass = d.glass || 'glass';
         // "new" until the reader has a plan, has opened a lesson or has finished something: pages show .for-new or .for-back blocks
         var back = !!d.goal;
         try { var p = JSON.parse(localStorage.getItem('dn:progress') || 'null'); p = (p && p.data) || {}; back = back || !!p.last || Object.keys(p.done || {}).length > 0; } catch (x) {}
@@ -49,13 +49,13 @@ const TABS = [
     </script>
   </head>
   <body>
-    <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <a class="skip" href="#main">Skip to content</a>
     <header class="topbar">
       <div class="topbar-in">
         <a class="brand" href={url('/')} aria-label="DeepNotes home"><span class="brand-mark"><Icon name="book" size={18} /></span><span>Deep<b>Notes</b></span></a>
         <nav class="topnav" aria-label="Primary">
-          {TABS.filter((t) => t.id !== 'search').map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{t.label}</a>)}
+          {TABS.filter((t) => t.id !== 'search').map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="nav-pill" aria-hidden="true"></span>}{t.label}</a>)}
         </nav>
         <span class="grow"></span>
         {nav !== 'start' && <a class="top-cta for-new" href={url('/start/')}>Get started</a>}
@@ -74,7 +74,7 @@ const TABS = [
     </footer>
 
     <nav class="tabbar" aria-label="Primary">
-      {TABS.map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}><Icon name={t.icon} size={22} /><span>{t.label}</span></a>)}
+      {TABS.map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="tab-pill" aria-hidden="true"></span>}<Icon name={t.icon} size={22} /><span>{t.label}</span></a>)}
     </nav>
 
     <script>import '../scripts/shell';</script>

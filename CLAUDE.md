@@ -16,7 +16,7 @@ Hand-off document for any Claude Code session in this repository. Read it before
 
 Modules are derived from lessons; stages derive from `moduleOrder` (0 getting started, below 1 essentials, 1+ core). Learning paths are `src/data/paths.json` (ordered `{track, module}` lists). Glossary: `src/data/glossary.json` (`see` must be a lesson title). Old ids that were renamed are mapped in `src/data/id-aliases.json` so saved progress survives.
 
-C and DSA lessons and the C labs, and every lab with a program, are generated from `authoring/templates/<track>/…` (labs under `authoring/templates/<track>/labs/…`) by `python3 authoring/build.py [substring…]`, embedding tested sources and real command output (`{{include}}`, `{{run}}` on the host, `{{vm :: cmd}}` inside the in-browser Linux, `{{vm mem=1024 :: cmd}}` with 1 GiB of memory). Edit the template, then rebuild only that note (a full rebuild re-measures timings and makes quoted ratios stale). Linux and networking notes are written directly in `src/content`.
+C and DSA lessons and the C labs, and every lab with a program, are generated from `authoring/templates/<track>/…` (labs under `authoring/templates/<track>/labs/…`) by `python3 authoring/build.py [substring…]`, embedding tested sources and real command output (`{{include}}`, `{{run}}` on the host, `{{vm :: cmd}}` inside the in-browser Linux, `{{vm mem=1024 :: cmd}}` with 1 GiB of memory). Edit the template, then rebuild only that note (a full rebuild re-measures timings and makes quoted ratios stale). Linux and networking notes are written directly in `src/content` (the Linux lesson templates under `authoring/templates/linux/` are out of date; see `docs/content-review.md`).
 
 ## 3. Repository layout
 
@@ -26,7 +26,7 @@ src/content.config.ts         types for the notes and labs collections (validate
 src/lib/content.ts            the one content API for pages: tracks, lessons, labs, problems, modules, paths, urls
 src/layouts/Base.astro        shell: top bar (desktop), tab bar (phone/app), theme init, service worker
 src/components/               Icon, Ring, TrackCard, PathCard, LessonRow, ProblemRow, PracticeNav, ReadingPage (lessons and labs)
-src/pages/                    index, start (Get started: two questions → a plan), learn, [track], [track]/[...slug] (lesson), paths, practice (hub, problems, labs, playground), you, search, glossary, about, 404
+src/pages/                    index (first-visit and returning states), start (Get started: two questions → a plan), learn, [track], [track]/[...slug] (lesson), paths, practice (hub, problems, labs, playground), you, search, glossary, about, 404
 src/scripts/                  shell.ts (every page), meters.ts (declarative progress), start.ts, lesson.ts, problem.ts, practice-list.ts, playground.ts, terminal.ts, search.ts, you.ts, runner.ts (C compiler worker client)
 src/scripts/lib/              store.ts (versioned storage), progress.ts, practice.ts, settings.ts, backup.ts, judge.ts, editor.ts, search.ts, terminal-queue.ts, terminal-engine.ts (v86), ui.ts, manifest.ts
 src/styles/                   tokens.css, base.css, components.css (shared + list pages), reading.css, problem.css
@@ -35,7 +35,7 @@ src/data/                     paths.json, glossary.json, playground.json, id-ali
 public/                       manifest, service worker, icon, runner/ (WebAssembly clang) and vm/ (Linux kernel, BIOS, lab programs): both fetched or built, git-ignored
 scripts/                      validate, build-data, check-dist, lint-ui, test-lib, test-ui, verify-starters, verify-practice, verify-terminal, validate-snippets, fetch-runner, fetch-linux, vm-run, make-app-icons, check-links.py; lib/ has the shared loaders, the VM runner (vm.mjs) and the 32-bit toolchain (vm-assets.mjs)
 android/                      Capacitor 6 project
-docs/                         design.md, release-checklist.md, backlog.md, fact-check-log.md
+docs/                         design.md, release-checklist.md, backlog.md, fact-check-log.md, content-review.md
 ```
 
 URL scheme: lessons `/{track}/{module}/{lesson}/` (numeric prefixes stripped), tracks `/{track}/`, labs `/practice/labs/{track}/{lab}/`, problems `/practice/{track}/{slug}/`, paths `/paths/{id}/`, plus `/start/ /learn/ /practice/ /practice/labs/ /practice/terminal/ /practice/playground/ /you/ /search/ /glossary/ /about/`.
@@ -57,6 +57,7 @@ npm run terminal:verify # the terminal page examples and the in-app labs' comman
 node scripts/vm-run.mjs "cmd" …  # run commands in the in-browser Linux headlessly and print a transcript
 npm run snippets        # which C blocks in lessons can run in the app (src/data/runnable.json); re-run after editing C blocks
 npm run check           # validate + data + test + lint:ui
+npm run audit           # editorial report (long lessons, takeaway counts, spelling, thin explanations, tables, Mermaid traps); never fails
 ```
 
 ## 4a. The in-browser Linux (terminal and labs)
@@ -69,9 +70,11 @@ npm run check           # validate + data + test + lint:ui
 
 ## 5. Rules for changes
 
-- **UI**: tokens only (no raw colours outside `tokens.css`/syntax palettes); one implementation per component; no per-page override layers. Touch targets ≥ 44 px; glass blur only on small fixed chrome (top bar, tab bar, toast, sheets). Pages run no JS beyond `shell.ts` unless they import a page script; the C compiler (≈ 58 MB) is fetched only when a reader presses Run.
+- **UI**: tokens only (no raw colours outside `tokens.css`/syntax palettes); one implementation per component; no per-page override layers. Touch targets ≥ 44 px.
+- **Material and motion**: "liquid glass" is defined once: tokens in `tokens.css` (`--glass*`, `--glass-blur*`) and one shared rule at the top of `components.css` (translucent fill, backdrop blur, masked rim light `::before`, pointer light `::after` driven by `--mx/--my` from `shell.ts`). Add a new surface to that selector list instead of writing glass styles per component. Blur only surfaces that appear a bounded number of times per page (repeated items such as rows, search results and glossary entries stay translucent without their own blur). `html[data-glass='solid']` (You page, settings `glass`) and `prefers-reduced-transparency` turn it into opaque surfaces. Page changes use cross-document View Transitions (`base.css`); the chrome, backdrop and active-tab pills have their own `view-transition-name`. All motion is off under reduce-motion. Pages run no JS beyond `shell.ts` unless they import a page script; the C compiler (≈ 58 MB) is fetched only when a reader presses Run.
 - **Data hooks**: pages declare behaviour with `data-*` (documented at the top of `meters.ts`); `lint-ui` fails on mismatches.
 - **Storage**: only through `src/scripts/lib/store.ts` stores (`dn:progress`, `dn:practice`, `dn:settings`, `dn:playground`, `dn:recent-searches`); change a shape → bump `version` and add a migration plus a test.
+- **Spelling**: US English in lessons, labs, problems, glossary and UI ("behavior", "neighbor", "optimize"). `npm run audit` flags British forms.
 - **Lessons**: concepts first, from the standard/mechanism; tables for layouts and rules; real commands with captured output; Pitfalls only for real failure modes; 3–6 Key takeaways; sources. Don't embed machine-specific values (hostnames, UIDs, home paths, keys). Every lesson above beginner level needs a prerequisite that is the exact title of another lesson.
 - **Problems**: tests must catch the classic wrong answer, not only the empty stub; check expected values with the solution; the explanation must stand alone (no "the program above").
 - **Be honest about verification**: say what was run and what was not; never invent command output.
@@ -99,4 +102,4 @@ Commit or push only when asked; never force-push. Commits made in these sessions
 
 ## 10. Verification status (read before trusting)
 
-Run and passing on the authoring machine: validator, unit tests, UI lint, dist check, jsdom UI tests (including the real compiler and a fake xterm/engine for the terminal page), starters and practice verification, terminal verification in the real VM, full static build. **Never done:** a look at the rendered site in a real browser or on a device (layout, glass look, editor overlay alignment, soft-keyboard behaviour, Mermaid rendering), **v86 and xterm.js running inside a real browser or the Android WebView** (the VM was only run headlessly in Node; boot time, memory use on phones and the on-screen key row are unmeasured), and the Android build in this environment. Protocol/standard facts in networking and Linux lessons come from the author's knowledge and cited sources, not from fetching the standards: spot-check before publishing (`docs/fact-check-log.md`).
+Run and passing on the authoring machine: validator, unit tests, UI lint, dist check, jsdom UI tests (including the real compiler and a fake xterm/engine for the terminal page), starters and practice verification, terminal verification in the real VM, full static build. Every page type has been rendered and screenshotted in headless Chromium at desktop and phone width, light and dark (layout, glass look, horizontal overflow). **Never done:** a real device (touch feel, soft-keyboard behaviour, glass performance on a mid-range phone), Mermaid rendering, **v86 and xterm.js running inside a real browser or the Android WebView** (the VM was only run headlessly in Node; boot time, memory use on phones and the on-screen key row are unmeasured), and the Android build in this environment. Protocol/standard facts in networking and Linux lessons come from the author's knowledge and cited sources, not from fetching the standards: spot-check before publishing (`docs/fact-check-log.md`).

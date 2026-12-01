@@ -78,7 +78,7 @@ $ bridge fdb show br br0 | grep -v permanent | grep -v "33:33\|01:00:5e"
 ca:a8:ea:e2:62:b4 dev v3 master br0
 ```
 
-At the start the table is empty: a bridge **learns by listening**. When `h1` pinged `h2`, `h1` first sent an ARP request (a **broadcast**, which the bridge floods out of every port except the one it arrived on), so `h2` and `h3` both saw it. The bridge noted the **source MAC** of every frame together with the port it came in on: `h1` is behind `v1`, and when `h2` answered, `h2` is behind `v2`. The third entry is `h3`'s MAC: the host sent some traffic of its own (IPv6 neighbour discovery messages that every Linux host emits when its interface comes up), which the bridge also learned. (Filtered out above: the bridge's own permanent entries and multicast groups `33:33:…` and `01:00:5e:…`.) From now on frames for `h1` or `h2` go out of exactly one port instead of everywhere.
+At the start the table is empty: a bridge **learns by listening**. When `h1` pinged `h2`, `h1` first sent an ARP request (a **broadcast**, which the bridge floods out of every port except the one it arrived on), so `h2` and `h3` both saw it. The bridge noted the **source MAC** of every frame together with the port it came in on: `h1` is behind `v1`, and when `h2` answered, `h2` is behind `v2`. The third entry is `h3`'s MAC: the host sent some traffic of its own (IPv6 neighbor discovery messages that every Linux host emits when its interface comes up), which the bridge also learned. (Filtered out above: the bridge's own permanent entries and multicast groups `33:33:…` and `01:00:5e:…`.) From now on frames for `h1` or `h2` go out of exactly one port instead of everywhere.
 
 **2.**
 

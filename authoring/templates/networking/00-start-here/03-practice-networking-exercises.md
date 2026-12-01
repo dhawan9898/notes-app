@@ -5,7 +5,7 @@ module: Start Here
 moduleOrder: 0
 order: 3
 level: beginner
-summary: "Eight graded exercises: binary addresses, network and broadcast addresses, same-network tests, sizing subnets for host counts, splitting a block, classifying special addresses, summarising routes, and a hands-on lab, with answers verified by a Python script."
+summary: "Eight graded exercises: binary addresses, network and broadcast addresses, same-network tests, sizing subnets for host counts, splitting a block, classifying special addresses, summarizing routes, and a hands-on lab, with answers verified by a Python script."
 prerequisites:
   - "What Is a Network?"
   - "What Is a Network?"
@@ -40,7 +40,7 @@ Subnetting is a skill: it becomes fast only through practice. Work each exercise
 
 **7. Classify.** Say whether each address is private, link-local, shared (carrier-grade NAT) or public: `10.1.2.3`, `172.32.0.1`, `192.168.255.1`, `169.254.7.7`, `100.64.0.9`, `8.8.8.8`.
 
-**8. Summarise.** Can `10.1.0.0/24`, `10.1.1.0/24`, `10.1.2.0/24` and `10.1.3.0/24` be advertised as one route? Which?
+**8. Summarize.** Can `10.1.0.0/24`, `10.1.1.0/24`, `10.1.2.0/24` and `10.1.3.0/24` be advertised as one route? Which?
 
 **Lab (hands-on).** Extend the virtual LAN from *What Is a Network?*: add a third namespace `pc3` with address `192.168.1.30/24`, connected to `pc2` by a *second* veth pair (so `pc3` is on a different cable from `pc1`). Predict whether `pc1` can ping `192.168.1.30`, then try it and explain the result. Then build the fix: connect all three hosts to one Linux bridge (a virtual switch; see *Linux Network Labs*) and ping again.
 
@@ -72,6 +72,6 @@ The script that produced and checked these answers:
 1. Subnetting is binary arithmetic with a mask; the block-size shortcut gives the answer in seconds.
 2. Same network means same prefix bits; different networks need a router.
 3. Size a subnet for hosts + 2, rounded up to a power of two.
-4. Know the special ranges so you can recognise them in a capture or log.
+4. Know the special ranges so you can recognize them in a capture or log.
 
 **Next:** *ARP and IPv4 Address Conflict Detection*.

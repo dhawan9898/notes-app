@@ -7,7 +7,7 @@ order: 1
 level: advanced
 minutes: 45
 env: machine
-summary: "Four exercises in performance method: reading vmstat and pressure-stall information while three busy loops share one CPU, showing a 20x slowdown caused only by memory access order, finding a hotspot with gprof, and applying the USE method (utilisation, saturation, errors) to decide what to look at first."
+summary: "Four exercises in performance method: reading vmstat and pressure-stall information while three busy loops share one CPU, showing a 20x slowdown caused only by memory access order, finding a hotspot with gprof, and applying the USE method (utilization, saturation, errors) to decide what to look at first."
 prerequisites:
   - "Performance Methodology: USE, Load, CPU and Memory Analysis"
   - "Profiling and Tracing — perf, ftrace, Flame Graphs and Friends"
@@ -26,7 +26,7 @@ sources:
 
 ## Exercises
 
-**1. Utilisation is not saturation.** Pin three busy loops to **one** CPU with `taskset -c 0` and watch `vmstat 1 3` and `/proc/pressure/cpu`. Which columns show that something is wrong, even though the machine as a whole is 84% idle?
+**1. Utilization is not saturation.** Pin three busy loops to **one** CPU with `taskset -c 0` and watch `vmstat 1 3` and `/proc/pressure/cpu`. Which columns show that something is wrong, even though the machine as a whole is 84% idle?
 
 ```text
 $ taskset -c 0 sh -c 'while :; do :; done' &      # run this three times
@@ -83,7 +83,7 @@ row by row:       16 ms
 column by column: 362 ms  (22.0x slower: the same work, different memory access pattern)
 ```
 
-**3. Find the hotspot.** Build a small program with `gcc -pg` and read the `gprof` flat profile. Which function takes the time, and what does that tell you about where optimisation effort belongs?
+**3. Find the hotspot.** Build a small program with `gcc -pg` and read the `gprof` flat profile. Which function takes the time, and what does that tell you about where optimization effort belongs?
 
 ```c
 static int is_prime(int n) { if (n < 2) return 0; for (int d = 2; d * d <= n; d++) if (n % d == 0) return 0; return 1; }
@@ -104,7 +104,7 @@ Each sample counts as 0.01 seconds.
 100.16      0.34     0.34   600000     0.00     0.00  is_prime
 ```
 
-**4. The USE method.** For each of CPU, memory, disk and network, what are the *utilisation*, *saturation* and *errors* measurements you would check first on Linux, and which exercise above showed a saturation signal?
+**4. The USE method.** For each of CPU, memory, disk and network, what are the *utilization*, *saturation* and *errors* measurements you would check first on Linux, and which exercise above showed a saturation signal?
 
 ## Answers
 
@@ -113,28 +113,28 @@ Try before opening.
 <details>
 <summary>Show the explanations</summary>
 
-**1.** Look at **`r`** (processes that are *runnable*, running or waiting for a CPU) and the **pressure** file, not at the idle percentage. `r` is 3 to 4 while the machine has 8 CPUs: more runnable tasks than the CPU they are all pinned to can serve. `id` (idle) is still 84% because the other seven CPUs have nothing to do, so a system-wide average hides a **saturated** CPU: `us` of 14% is one CPU of eight (12.5%) at 100%. The **PSI** line `some avg10=18.59` is the clearest signal: for **18.6% of the last 10 seconds at least one task was stalled waiting for CPU time**, and it takes no knowledge of the topology to read (`/proc/pressure/memory` and `io` work the same way, and a `full` line means *all* non-idle tasks were stalled). Load average would also rise (load counts runnable tasks, so three loops on one CPU contribute about 3). Utilisation answers "how busy?", saturation answers "is work waiting?": performance problems show as saturation first. Always look **per CPU** (`mpstat -P ALL` or `top` then `1`) before concluding that a machine is idle.
+**1.** Look at **`r`** (processes that are *runnable*, running or waiting for a CPU) and the **pressure** file, not at the idle percentage. `r` is 3 to 4 while the machine has 8 CPUs: more runnable tasks than the CPU they are all pinned to can serve. `id` (idle) is still 84% because the other seven CPUs have nothing to do, so a system-wide average hides a **saturated** CPU: `us` of 14% is one CPU of eight (12.5%) at 100%. The **PSI** line `some avg10=18.59` is the clearest signal: for **18.6% of the last 10 seconds at least one task was stalled waiting for CPU time**, and it takes no knowledge of the topology to read (`/proc/pressure/memory` and `io` work the same way, and a `full` line means *all* non-idle tasks were stalled). Load average would also rise (load counts runnable tasks, so three loops on one CPU contribute about 3). Utilization answers "how busy?", saturation answers "is work waiting?": performance problems show as saturation first. Always look **per CPU** (`mpstat -P ALL` or `top` then `1`) before concluding that a machine is idle.
 
-**2.** The array is stored row after row, so the first loop reads **consecutive addresses**: each 64-byte cache line brought in from RAM serves 16 integers, and the hardware **prefetcher** recognises the pattern and loads lines ahead of time. The second loop jumps **16 KiB** (4096 ints) between accesses, so every access lands in a different cache line and a different page; each line is used once for one 4-byte value and evicted before its neighbours are needed, and the prefetcher cannot help. The CPU spends its time waiting for memory. The arithmetic is identical (the sums are equal), yet the runtime differs by about **20 times** (16 ms against 300 to 360 ms; the exact ratio varies by machine and run). Lessons: loop order matters for multi-dimensional arrays (keep the *last* index in the inner loop in C), data layout often matters more than instruction counts, and **a profile that says "the loop is slow" does not say why**: that needs hardware counters (`perf stat -e cache-misses`) or a hypothesis like this one. This is also why linked lists lose to arrays in practice (see *Linked Lists, Stacks and Queues for Beginners*).
+**2.** The array is stored row after row, so the first loop reads **consecutive addresses**: each 64-byte cache line brought in from RAM serves 16 integers, and the hardware **prefetcher** recognizes the pattern and loads lines ahead of time. The second loop jumps **16 KiB** (4096 ints) between accesses, so every access lands in a different cache line and a different page; each line is used once for one 4-byte value and evicted before its neighbors are needed, and the prefetcher cannot help. The CPU spends its time waiting for memory. The arithmetic is identical (the sums are equal), yet the runtime differs by about **20 times** (16 ms against 300 to 360 ms; the exact ratio varies by machine and run). Lessons: loop order matters for multi-dimensional arrays (keep the *last* index in the inner loop in C), data layout often matters more than instruction counts, and **a profile that says "the loop is slow" does not say why**: that needs hardware counters (`perf stat -e cache-misses`) or a hypothesis like this one. This is also why linked lists lose to arrays in practice (see *Linked Lists, Stacks and Queues for Beginners*).
 
-**3.** `gprof` samples the program counter every 10 ms and counts calls: **`is_prime` accounts for essentially all of the time** (0.34 s over 600,000 calls; the percentage can exceed 100 slightly because of rounding in the sampling), while `checksum` did not register at all. Optimising `checksum` would gain nothing; speeding up `is_prime` (a sieve, or checking only odd divisors) is where all the benefit is. **Amdahl's law** says the same thing: speeding up a part that takes 1% of the time cannot gain more than 1%. The method is always: **measure, find the dominant cost, change that, measure again**. Two cautions: `-pg` instruments the code and works best with `-O0`, so the profile of an optimised build can differ (inlining hides functions); and sampling profilers see only where time is *spent*, not why. On production systems `perf record -g` with a flame graph (see *Profiling and Tracing*) gives the same answer without recompiling, across the whole stack including the kernel.
+**3.** `gprof` samples the program counter every 10 ms and counts calls: **`is_prime` accounts for essentially all of the time** (0.34 s over 600,000 calls; the percentage can exceed 100 slightly because of rounding in the sampling), while `checksum` did not register at all. Optimizing `checksum` would gain nothing; speeding up `is_prime` (a sieve, or checking only odd divisors) is where all the benefit is. **Amdahl's law** says the same thing: speeding up a part that takes 1% of the time cannot gain more than 1%. The method is always: **measure, find the dominant cost, change that, measure again**. Two cautions: `-pg` instruments the code and works best with `-O0`, so the profile of an optimized build can differ (inlining hides functions); and sampling profilers see only where time is *spent*, not why. On production systems `perf record -g` with a flame graph (see *Profiling and Tracing*) gives the same answer without recompiling, across the whole stack including the kernel.
 
 **4.** **USE** (Brendan Gregg's method) checks every resource for **U**tilisation (the fraction of time it was busy), **S**aturation (extra work queued that it cannot service) and **E**rrors. Starting points on Linux:
 
-| Resource | Utilisation | Saturation | Errors |
+| Resource | Utilization | Saturation | Errors |
 |---|---|---|---|
 | CPU | `mpstat -P ALL`, `top` (per CPU `us+sy`) | `vmstat` column `r` above the CPU count, load average, `/proc/pressure/cpu` | machine-check events (`dmesg`) |
 | Memory | `free`, `MemAvailable` in `/proc/meminfo` | swapping (`si`, `so` in `vmstat`), `/proc/pressure/memory`, OOM kills | `dmesg` out-of-memory messages, ECC errors |
 | Disk | `iostat -x` `%util` | queue size and `await`, `/proc/pressure/io`, `b` in `vmstat` | I/O errors in `dmesg`, SMART data |
 | Network | interface throughput against link speed (`sar -n DEV`, `ip -s link`) | drops and overruns (`ip -s link`, `ss -s`, `nstat`), qdisc backlog (`tc -s qdisc`) | `ip -s link` error counters, retransmits (`nstat -az TcpRetransSegs`) |
 
-The method turns a vague "it is slow" into a short checklist that finds **bottlenecks you would not have guessed**. In the exercises, exercise 1 showed **saturation without high utilisation** (run queue and CPU pressure on one CPU), exercise 2 a memory-bound program that looks 100% busy on the CPU but is really waiting for RAM, and exercise 3 where the time goes inside a program. Only after identifying the saturated resource do you tune: a faster CPU will not fix a memory-bound loop, and more RAM will not fix a single pinned CPU.
+The method turns a vague "it is slow" into a short checklist that finds **bottlenecks you would not have guessed**. In the exercises, exercise 1 showed **saturation without high utilization** (run queue and CPU pressure on one CPU), exercise 2 a memory-bound program that looks 100% busy on the CPU but is really waiting for RAM, and exercise 3 where the time goes inside a program. Only after identifying the saturated resource do you tune: a faster CPU will not fix a memory-bound loop, and more RAM will not fix a single pinned CPU.
 
 </details>
 
 ## Key takeaways
 
-1. Utilisation is not saturation: look at the run queue (`vmstat` `r`), per-CPU usage and PSI pressure files, not just the idle percentage.
+1. Utilization is not saturation: look at the run queue (`vmstat` `r`), per-CPU usage and PSI pressure files, not just the idle percentage.
 2. Memory access pattern can change runtime by 20x with identical arithmetic; walk arrays in the order they are stored.
-3. Profile before optimising: the hotspot is usually one function, and effort elsewhere is wasted (Amdahl's law).
+3. Profile before optimizing: the hotspot is usually one function, and effort elsewhere is wasted (Amdahl's law).
 4. Apply the USE method to every resource, and tune only the one that is saturated or erroring.

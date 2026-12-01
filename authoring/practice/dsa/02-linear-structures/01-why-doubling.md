@@ -5,7 +5,7 @@ module: Linear Structures
 difficulty: Medium
 ---
 
-A dynamic array starts with capacity 1. Count how many element **copies** `N` pushes cost if it grows (a) by doubling and (b) by a fixed +10. Predict the ratio for `N = 1,000,000` before running anything, then state the amortised cost per push for each strategy.
+A dynamic array starts with capacity 1. Count how many element **copies** `N` pushes cost if it grows (a) by doubling and (b) by a fixed +10. Predict the ratio for `N = 1,000,000` before running anything, then state the amortized cost per push for each strategy.
 
 ## Explanation
 
@@ -42,4 +42,4 @@ $ gcc -std=c17 -Wall -Wextra -o p2_growth p2_growth.c && ./p2_growth; rm -f p2_g
    1000000          1048575      49999600000
 ```
 
-Doubling copies about **N** elements in total (1,048,575 for a million pushes: 1 + 2 + 4 + ... + 2^19), so the amortised cost is about 1 copy per push: **O(1)**. Growing by a constant copies about N²/20 elements in total (50 billion for a million pushes), so each push costs O(N) amortised, roughly 48,000 times worse at this size. The deeper reason is that doubling makes the *copies a geometric series* whose sum is bounded by twice the last term; a fixed increment makes it an arithmetic series that grows quadratically. Real libraries use factors between 1.5 and 2.
+Doubling copies about **N** elements in total (1,048,575 for a million pushes: 1 + 2 + 4 + ... + 2^19), so the amortized cost is about 1 copy per push: **O(1)**. Growing by a constant copies about N²/20 elements in total (50 billion for a million pushes), so each push costs O(N) amortized, roughly 48,000 times worse at this size. The deeper reason is that doubling makes the *copies a geometric series* whose sum is bounded by twice the last term; a fixed increment makes it an arithmetic series that grows quadratically. Real libraries use factors between 1.5 and 2.

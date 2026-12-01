@@ -126,21 +126,21 @@ The absolute times depend on your machine (they are sample output from one run),
 
 1. **Use a monotonic clock** (`CLOCK_MONOTONIC`), not wall-clock time, which can jump when the system clock is adjusted.
 2. **Repeat and keep the minimum.** Other programs, interrupts and cold caches only ever make a run slower, so the fastest of several runs is the least disturbed.
-3. **Use the result.** The program stores the sum; if the result were never used, an optimising compiler could delete the whole loop and you would time nothing. Always check that the answer is correct as well.
-4. **Time the optimised build you will actually ship** (`-O2`), and compare variants under the same flags.
+3. **Use the result.** The program stores the sum; if the result were never used, an optimizing compiler could delete the whole loop and you would time nothing. Always check that the answer is correct as well.
+4. **Time the optimized build you will actually ship** (`-O2`), and compare variants under the same flags.
 5. **Compare ratios across sizes** instead of absolute seconds, and use sizes large enough to take milliseconds; too-small inputs measure timer noise.
 6. **Test more than one input shape**: sorted, reversed, random and all-equal inputs can behave differently (see *Searching and Sorting for Beginners*, where insertion sort changes by a factor of 1,000 between sorted and random input).
 
 ## What the experiment cannot tell you
 
 - **Constants matter** for small *n*: an O(n²) algorithm with tiny constants can beat an O(n log n) one for 20 items. That is why library sorts switch to insertion sort for small ranges.
-- **Memory behaviour** (cache misses) can make two algorithms of the same complexity differ by 10x.
+- **Memory behavior** (cache misses) can make two algorithms of the same complexity differ by 10x.
 - **Experiments sample inputs; proofs cover all of them.** A test might miss the worst case, which is why later notes prove bounds as well as measure.
 
 ## Pitfalls
 
 - **Timing a single run** and trusting it.
-- **Timing with the optimiser off** (`-O0`) and drawing conclusions about production speed.
+- **Timing with the optimizer off** (`-O0`) and drawing conclusions about production speed.
 - **A benchmark whose result is unused**, which the compiler removes.
 - **Including setup in the timing** (allocating and filling the array) when you meant to time only the algorithm.
 - **Believing a ratio from tiny sizes**; run bigger sizes until the pattern is stable.
@@ -149,5 +149,5 @@ The absolute times depend on your machine (they are sample output from one run),
 
 1. Double the input and watch the cost: ×2 is linear, a bit more than ×2 is n log n, ×4 is quadratic.
 2. Counting steps is machine-independent and exact; timing needs a monotonic clock, repetition and the minimum of several runs.
-3. Make sure the compiler cannot delete the work, and benchmark the optimised build on several input shapes.
+3. Make sure the compiler cannot delete the work, and benchmark the optimized build on several input shapes.
 4. Growth rate decides usability at scale; constants and caches decide the rest, so measure as well as prove.

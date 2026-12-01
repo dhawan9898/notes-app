@@ -169,7 +169,7 @@
  },
  {
   "term": "LSM tree",
-  "def": "A write-optimised store that buffers writes in memory and merges sorted files in the background (LevelDB, RocksDB, Cassandra).",
+  "def": "A write-optimized store that buffers writes in memory and merges sorted files in the background (LevelDB, RocksDB, Cassandra).",
   "track": "DSA",
   "see": "B-Trees, B+ Trees and LSM Trees"
  },
@@ -199,7 +199,7 @@
  },
  {
   "term": "Red-black tree",
-  "def": "A self-balancing binary search tree using node colours; the basis of many library maps.",
+  "def": "A self-balancing binary search tree using node colors; the basis of many library maps.",
   "track": "DSA",
   "see": "Self-Balancing Trees: AVL, Red-Black, Treaps and Skip Lists"
  },
@@ -253,7 +253,7 @@
  },
  {
   "term": "Buffer overflow",
-  "def": "Writing past the end of an array or buffer, corrupting neighbouring memory; a leading source of security bugs.",
+  "def": "Writing past the end of an array or buffer, corrupting neighboring memory; a leading source of security bugs.",
   "track": "C",
   "see": "Strings and Buffer Safety"
  },
@@ -427,7 +427,7 @@
  },
  {
   "term": "Filesystem",
-  "def": "The structure on a disk that organises data into files and directories (ext4, XFS, Btrfs).",
+  "def": "The structure on a disk that organizes data into files and directories (ext4, XFS, Btrfs).",
   "track": "Linux",
   "see": "ext4, XFS, Btrfs, Journaling and Durability (fsync)"
  },
@@ -697,7 +697,7 @@
  },
  {
   "term": "IGP / EGP",
-  "def": "Interior gateway protocols (OSPF, IS-IS) route inside one organisation; exterior ones (BGP) between organisations.",
+  "def": "Interior gateway protocols (OSPF, IS-IS) route inside one organization; exterior ones (BGP) between organizations.",
   "track": "Networking",
   "see": "Routing Fundamentals: Static Routes, Protocol Families and Convergence"
  },
@@ -883,7 +883,7 @@
  },
  {
   "term": "VXLAN",
-  "def": "A tunnel that carries Layer 2 frames over a Layer 3 network, used in data-centre overlays.",
+  "def": "A tunnel that carries Layer 2 frames over a Layer 3 network, used in data-center overlays.",
   "track": "Networking",
   "see": "VXLAN and BGP EVPN"
  },

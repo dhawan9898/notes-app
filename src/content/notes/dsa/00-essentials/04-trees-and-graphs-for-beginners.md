@@ -18,7 +18,7 @@ sources:
   - label: "Knuth — The Art of Computer Programming, Vol. 3, §6.2.2 (Binary Tree Searching)"
 ---
 
-Two shapes recur throughout computer science. A **tree** organises data hierarchically (folders inside folders, the structure of an expression, an index inside a database). A **graph** describes anything connected by relationships (roads between towns, friends in a network, packets between routers). This note builds one of each in C, using only what the earlier beginner notes covered: structs, pointers, recursion and queues.
+Two shapes recur throughout computer science. A **tree** organizes data hierarchically (folders inside folders, the structure of an expression, an index inside a database). A **graph** describes anything connected by relationships (roads between towns, friends in a network, packets between routers). This note builds one of each in C, using only what the earlier beginner notes covered: structs, pointers, recursion and queues.
 
 ## Trees: nodes with children
 
@@ -99,7 +99,7 @@ Study the output and the code:
 A **graph** is a set of **vertices** (the things) and **edges** (the connections). Edges may be undirected (a road, usable both ways) or directed (a one-way street, a web link). Trees are graphs without cycles. Two common ways to store a graph in memory are:
 
 - an **adjacency matrix**: a table where `adj[a][b]` is 1 if there is an edge from `a` to `b` (simple, O(1) edge test, uses n² memory);
-- an **adjacency list**: for each vertex, a list of its neighbours (compact for graphs with few edges, the usual choice for large graphs; see *Graph Representations and Traversals*).
+- an **adjacency list**: for each vertex, a list of its neighbors (compact for graphs with few edges, the usual choice for large graphs; see *Graph Representations and Traversals*).
 
 The most basic question about a graph is "what can I reach from here, and how far is it?". **Breadth-first search** (BFS) answers it using a **queue**: visit the start, then everything 1 edge away, then everything 2 edges away, and so on, because the queue serves vertices in the order they were discovered.
 

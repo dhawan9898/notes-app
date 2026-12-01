@@ -152,7 +152,7 @@ Unix permissions are the classic example: read = 4, write = 2, execute = 1, and 
 
 ### Masks: the netmask example
 
-An IPv4 address is one 32-bit number. A **netmask** such as `255.255.255.0` is 24 one-bits followed by 8 zero-bits (`/24` just counts the ones). ANDing the address with the mask keeps the **network part** and zeroes the host part: `192.168.10.77 & 255.255.255.0 = 192.168.10.0`. The program prints exactly that, and the part cleared by the mask (`ip & ~mask`) is the host number, 77. Once you see subnetting as "AND with a mask" it stops being memorisation (see *IPv4 Addressing, Subnetting, VLSM and CIDR*).
+An IPv4 address is one 32-bit number. A **netmask** such as `255.255.255.0` is 24 one-bits followed by 8 zero-bits (`/24` just counts the ones). ANDing the address with the mask keeps the **network part** and zeroes the host part: `192.168.10.77 & 255.255.255.0 = 192.168.10.0`. The program prints exactly that, and the part cleared by the mask (`ip & ~mask`) is the host number, 77. Once you see subnetting as "AND with a mask" it stops being memorization (see *IPv4 Addressing, Subnetting, VLSM and CIDR*).
 
 ## Negative numbers: two's complement
 
@@ -175,7 +175,7 @@ A number larger than one byte must be stored as several bytes, in some order. **
 | 32 | 0 … 4,294,967,295 | ≈ ±2.1 billion | `uint32_t` (an IPv4 address) |
 | 64 | 0 … ≈ 1.8 × 10^19 | ≈ ±9.2 × 10^18 | `uint64_t`, `size_t` |
 
-Powers of two worth memorising: `2^10 = 1,024`, `2^16 = 65,536`, `2^20 ≈ 1 million`, `2^32 ≈ 4.3 billion`.
+Powers of two worth memorizing: `2^10 = 1,024`, `2^16 = 65,536`, `2^20 ≈ 1 million`, `2^32 ≈ 4.3 billion`.
 
 ## Pitfalls
 

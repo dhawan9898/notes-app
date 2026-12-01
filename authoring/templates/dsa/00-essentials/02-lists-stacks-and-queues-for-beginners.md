@@ -43,7 +43,7 @@ Walk through the operations:
 | Insert/remove at the front | O(n) (shift) | O(1) |
 | Insert/remove after a node you already hold | O(n) | O(1) |
 | Memory per item | just the value | value + pointer, plus allocator overhead |
-| Cache behaviour | excellent (contiguous) | poor (nodes scattered) |
+| Cache behavior | excellent (contiguous) | poor (nodes scattered) |
 
 In practice arrays win more often than beginners expect, because modern CPUs read contiguous memory very fast. Reach for a list when you insert and remove in the middle a lot *and* already hold a pointer to the spot.
 

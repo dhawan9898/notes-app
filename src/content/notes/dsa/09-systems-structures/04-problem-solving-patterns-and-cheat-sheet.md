@@ -44,7 +44,7 @@ Keep a stack whose elements are monotone; each new element pops everything it do
 
 ### 5. Interval merging / sweep
 
-Sort intervals by start; scan, extending the current interval while the next one overlaps. `O(n log n)`, dominated by the sort. The sweep-line generalisation (sort events, process in order) solves meeting rooms, skyline, and "maximum overlap" problems (see greedy algorithms).
+Sort intervals by start; scan, extending the current interval while the next one overlaps. `O(n log n)`, dominated by the sort. The sweep-line generalization (sort events, process in order) solves meeting rooms, skyline, and "maximum overlap" problems (see greedy algorithms).
 
 ### 6. Binary search on the answer
 
@@ -169,20 +169,20 @@ Ask these questions in order:
 | Prefix / longest-prefix queries | trie, radix tree, DIR-24-8 for IPv4 | O(key length) |
 | Range sums with point updates | Fenwick tree | smallest and fastest |
 | Range min/max, static | sparse table | O(1) query |
-| Dynamic connectivity (only merges) | union–find | ~O(1) amortised |
+| Dynamic connectivity (only merges) | union–find | ~O(1) amortized |
 | Shortest paths | BFS / 0-1 BFS / Dijkstra / Bellman–Ford | depends on weights |
 | Dependency ordering | topological sort | O(V+E), reports cycles |
 | Many substrings/patterns | Aho–Corasick; `memmem` for one | O(n) scan |
 | Fixed-size objects, heavy churn | pool allocator | ~10x `malloc` |
 | Bounded cache of recent results | LRU (hash + list) / CLOCK | O(1) |
 | Write-heavy ordered store on disk | LSM tree | sequential I/O |
-| Optimisation with overlapping subproblems | dynamic programming | polynomial |
+| Optimization with overlapping subproblems | dynamic programming | polynomial |
 | NP-hard, small `n` | backtracking + pruning, bitmask DP | exact |
 | Producer/consumer between two threads | SPSC ring buffer | no locks, no CAS |
 
 ## Complexity of the structures built in this track
 
-(`n` = elements, `h` = tree height, `k` = key length, `B` = node fan-out, `α` = inverse Ackermann; "amort." = amortised, "exp." = expected.)
+(`n` = elements, `h` = tree height, `k` = key length, `B` = node fan-out, `α` = inverse Ackermann; "amort." = amortized, "exp." = expected.)
 
 | Structure | Search | Insert | Delete | Notes / where |
 |---|---|---|---|---|
@@ -194,11 +194,11 @@ Ask these questions in order:
 | Bloom / Count-Min / HyperLogLog | O(k hashes) | O(k hashes) | – (counting variants) | probabilistic structures |
 | Binary search tree | O(h) | O(h) | O(h) | h = n worst case |
 | AVL / red-black tree | O(log n) | O(log n) | O(log n) | self-balancing trees |
-| Treap / skip list | O(log n) exp. | O(log n) exp. | O(log n) exp. | randomised |
+| Treap / skip list | O(log n) exp. | O(log n) exp. | O(log n) exp. | randomized |
 | Binary heap | O(n) find | O(log n) (O(1) avg) | O(log n) extract-min | build O(n) |
 | Trie / radix tree | O(k) | O(k) | O(k) | independent of n |
 | B-tree / B+ tree | O(log_B n) | O(log_B n) | O(log_B n) | page-oriented |
-| LSM tree | O(levels) with Bloom filters | O(1) amort. (append) | tombstone | write-optimised |
+| LSM tree | O(levels) with Bloom filters | O(1) amort. (append) | tombstone | write-optimized |
 | Fenwick tree | O(log n) prefix | O(log n) point update | – | invertible operations |
 | Segment tree (lazy) | O(log n) range | O(log n) range update | – | any associative op |
 | Sparse table | O(1) range min | rebuild | – | O(n log n) memory |
@@ -292,7 +292,7 @@ A random access costs a few nanoseconds when the data sits in the L1 cache, tens
 
 ## Pitfalls
 
-- **Optimising before measuring.** Big-O guides the choice; a profiler and a benchmark decide it.
+- **Optimizing before measuring.** Big-O guides the choice; a profiler and a benchmark decide it.
 - **Using a pattern outside its precondition** (sliding window with negative numbers, two pointers on unsorted data, binary search on a non-monotone predicate): the code runs and returns wrong answers.
 - **Ignoring constants and memory hierarchy**: the better asymptotic structure loses at small `n` or with poor locality.
 - **Stopping at the first working complexity**: check whether the constraints permit a simpler `O(n log n)` solution before building a complicated `O(n)` one.

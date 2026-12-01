@@ -136,7 +136,7 @@ Two hosts can talk **directly** only if, using the same mask, their network addr
 - `192.168.10.77` and `192.168.10.100` are on the same `/26` (`.64` to `.127`): **True**.
 - `192.168.10.77` and `192.168.10.130` are *not* (`.130` is in the `.128` block): **False**, so traffic goes through a router.
 
-This decision, repeated by every host for every packet, is what makes routing work (*Forwarding: Routing Table, Longest-Prefix Match, Policy Routing and ECMP*). A wrong mask is one of the most common configuration mistakes: a host with a mask that is too long thinks its neighbours are "far away" and sends their traffic to the router, or one with a mask too short tries to reach faraway hosts directly and fails.
+This decision, repeated by every host for every packet, is what makes routing work (*Forwarding: Routing Table, Longest-Prefix Match, Policy Routing and ECMP*). A wrong mask is one of the most common configuration mistakes: a host with a mask that is too long thinks its neighbors are "far away" and sends their traffic to the router, or one with a mask too short tries to reach faraway hosts directly and fails.
 
 ## Private, public and special ranges
 
@@ -175,7 +175,7 @@ IPv4 has only about 4.3 billion addresses, which ran out. IPv6 uses 128-bit addr
 - **Forgetting that two addresses per subnet are unusable** (network and broadcast).
 - **Counting from the wrong octet** when the mask boundary is not at the last octet: find which octet is "interesting" first.
 - **Assuming `172.x` is private**: only `172.16.0.0/12` is.
-- **Ignoring the mask** when diagnosing: the same two addresses can be neighbours with one mask and strangers with another.
+- **Ignoring the mask** when diagnosing: the same two addresses can be neighbors with one mask and strangers with another.
 - **Overlapping subnets**: two networks that share addresses cannot be routed correctly.
 - **Doing arithmetic by gut feeling**: use the block-size method or the script and check.
 

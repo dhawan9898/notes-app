@@ -33,18 +33,18 @@ Two protocols distribute time: **NTP** (milliseconds across the Internet, sub-mi
 
 ## NTP architecture
 
-NTP (RFC 5905) works in a hierarchy of **strata**. **Stratum 0** devices are the reference clocks (GPS receivers, atomic clocks, radio clocks); a **stratum 1** server is directly attached to one; a stratum 2 server synchronises to stratum 1 servers, and so on up to stratum 15 (16 means "unsynchronised"). A client normally polls several servers (three to five is the rule of thumb) and chooses and combines them, which protects against one server being wrong. Public pools (`pool.ntp.org`), cloud providers and organisations' own servers (internal servers synchronised to GPS or to trusted upstreams) are typical choices. NTP runs on **UDP port 123** and uses 48-byte packets; the clients poll at intervals from 64 seconds (2⁶) to about 17 minutes (2¹⁰) or longer when stable.
+NTP (RFC 5905) works in a hierarchy of **strata**. **Stratum 0** devices are the reference clocks (GPS receivers, atomic clocks, radio clocks); a **stratum 1** server is directly attached to one; a stratum 2 server synchronizes to stratum 1 servers, and so on up to stratum 15 (16 means "unsynchronized"). A client normally polls several servers (three to five is the rule of thumb) and chooses and combines them, which protects against one server being wrong. Public pools (`pool.ntp.org`), cloud providers and organizations' own servers (internal servers synchronized to GPS or to trusted upstreams) are typical choices. NTP runs on **UDP port 123** and uses 48-byte packets; the clients poll at intervals from 64 seconds (2⁶) to about 17 minutes (2¹⁰) or longer when stable.
 
 ### The packet
 
 | Field | Meaning |
 |---|---|
-| Leap Indicator (2 bits) | warns of a coming leap second or an unsynchronised clock |
+| Leap Indicator (2 bits) | warns of a coming leap second or an unsynchronized clock |
 | Version, Mode | version 4; mode 3 = client request, 4 = server reply, 5 = broadcast |
 | Stratum | distance from the reference clock |
 | Poll, Precision | the poll interval and the clock's resolution (powers of two) |
 | Root Delay, Root Dispersion | accumulated round-trip delay and uncertainty to the stratum-1 source |
-| Reference ID | which source this server is synchronised to |
+| Reference ID | which source this server is synchronized to |
 | Reference, **Origin, Receive, Transmit** timestamps | four 64-bit timestamps (32 bits of seconds since 1900 plus 32 bits of fraction, ≈ 233 ps resolution) |
 
 The 32-bit seconds count wraps in **2036** (the end of "era 0"); NTPv4 timestamp handling keeps working beyond it by interpreting the era relative to the current time.
@@ -155,7 +155,7 @@ Between corrections the daemon also learns the local oscillator's **frequency er
 | **systemd-timesyncd** | a simple SNTP client in systemd (no server, no multi-source selection): fine for desktops, not for infrastructure that needs accuracy |
 | `ntpdate`/`sntp` | one-shot setters |
 
-Reference commands (chrony is not installed in the environment that produced the lab above, so these were not run for this note): `chronyc tracking` shows the **system time offset**, **frequency error** (ppm), **root delay** and **root dispersion** (the accumulated error bounds); `chronyc sources -v` lists servers with their reachability, stratum, last sample and estimated error; `timedatectl` shows whether the system clock is synchronised; a minimal client configuration is a few `server`/`pool` lines plus `makestep 1.0 3` (step the clock if it is off by more than a second during the first three updates).
+Reference commands (chrony is not installed in the environment that produced the lab above, so these were not run for this note): `chronyc tracking` shows the **system time offset**, **frequency error** (ppm), **root delay** and **root dispersion** (the accumulated error bounds); `chronyc sources -v` lists servers with their reachability, stratum, last sample and estimated error; `timedatectl` shows whether the system clock is synchronized; a minimal client configuration is a few `server`/`pool` lines plus `makestep 1.0 3` (step the clock if it is off by more than a second during the first three updates).
 
 ## Security
 
@@ -179,11 +179,11 @@ On Linux, NICs with hardware timestamping expose a **PTP hardware clock** (`/dev
 
 | Symptom | Likely cause | Check |
 |---|---|---|
-| Clock off by hours/years; TLS errors | no NTP, VM clock not synchronised, dead battery/RTC, wrong time zone | `timedatectl`, `chronyc tracking` |
-| Daemon never synchronises | UDP/123 blocked, DNS for the server fails, too few reachable sources, stratum 16 upstream | `chronyc sources`, firewall |
+| Clock off by hours/years; TLS errors | no NTP, VM clock not synchronized, dead battery/RTC, wrong time zone | `timedatectl`, `chronyc tracking` |
+| Daemon never synchronizes | UDP/123 blocked, DNS for the server fails, too few reachable sources, stratum 16 upstream | `chronyc sources`, firewall |
 | Time jumps back after resume or migration | VM pause/live migration or step correction | use the monotonic clock; allow slew only (`-x`) in sensitive systems |
 | Accuracy poor over a link with asymmetry | path asymmetry error `(d1 − d2)/2` | use closer or wired sources; PTP with hardware timestamping |
-| Logs from two devices disagree | one device unsynchronised or in the wrong time zone | compare to a reference; log in UTC |
+| Logs from two devices disagree | one device unsynchronized or in the wrong time zone | compare to a reference; log in UTC |
 | Smeared and unsmeared servers mixed | clients disagree by up to half a second around leap events | use one policy |
 
 ## Key takeaways

@@ -70,7 +70,7 @@ tshark -r trace.pcap -q -z conv,tcp                                       # conv
 tshark -r trace.pcap -q -z io,stat,1,"COUNT(tcp.analysis.retransmission)" # per-second statistics
 ```
 
-Always use `-nn` on a busy host (reverse DNS lookups during capture distort timing and generate their own traffic), capture whole packets (`-s 0` or a large snap length) unless privacy requires truncation, and write to a file (`-w`) so you can analyse repeatedly instead of reading scrolling text.
+Always use `-nn` on a busy host (reverse DNS lookups during capture distort timing and generate their own traffic), capture whole packets (`-s 0` or a large snap length) unless privacy requires truncation, and write to a file (`-w`) so you can analyze repeatedly instead of reading scrolling text.
 
 ## The pcap file format
 
@@ -131,7 +131,7 @@ What the analysis shows, and how to read each line:
 
 ## Encrypted traffic and privacy
 
-TLS hides the payload, but you can still see addresses, ports, timing, sizes, the unencrypted `ClientHello` (including the SNI hostname) and TCP behavior, which is enough for most network diagnosis. To read the application data of your *own* connections, make the client write TLS session secrets to a file (`SSLKEYLOGFILE`) and load that into Wireshark. A capture contains everything that crossed the wire, including passwords on unencrypted protocols and personal data: capture only what you are authorised to capture, restrict file permissions, and delete files you no longer need.
+TLS hides the payload, but you can still see addresses, ports, timing, sizes, the unencrypted `ClientHello` (including the SNI hostname) and TCP behavior, which is enough for most network diagnosis. To read the application data of your *own* connections, make the client write TLS session secrets to a file (`SSLKEYLOGFILE`) and load that into Wireshark. A capture contains everything that crossed the wire, including passwords on unencrypted protocols and personal data: capture only what you are authorized to capture, restrict file permissions, and delete files you no longer need.
 
 ## Capturing in Linux networking labs
 
@@ -143,7 +143,7 @@ Because namespaces and virtual interfaces are ordinary network devices, you can 
 - Reading checksum "errors" and oversized segments as faults when they are offload artifacts.
 - Forgetting **where** the capture was taken when interpreting loss and retransmissions.
 - Mis-reading windows, sequence numbers, or RTT without the handshake in the trace.
-- Clock differences between two capture hosts: compare relative times within each trace, or synchronise clocks (NTP/PTP).
+- Clock differences between two capture hosts: compare relative times within each trace, or synchronize clocks (NTP/PTP).
 - Capturing for hours into one file; use ring buffers.
 - Privacy and legal exposure.
 
@@ -151,7 +151,7 @@ Because namespaces and virtual interfaces are ordinary network devices, you can 
 
 1. Capture where the question can be answered, record where and how you captured, and ideally capture at both ends.
 2. Capture filters (BPF) decide what is stored; display filters decide what you look at; do not mix the syntaxes.
-3. A pcap file is a 24-byte header plus 16-byte record headers and raw packets; a script can analyse it.
+3. A pcap file is a 24-byte header plus 16-byte record headers and raw packets; a script can analyze it.
 4. Host captures are affected by offloads (large segments, bad checksums); the lab's 14,480-byte "segments" are an example.
 5. The handshake, retransmission and duplicate-ACK counts, the window values and the goodput over time give a quantitative diagnosis of a slow transfer.
 6. Follow a method: question, conversation, handshake, signature, comparison, evidence.

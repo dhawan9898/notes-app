@@ -1,11 +1,11 @@
 ---
-title: "Data-Centre Fabrics: Leaf-Spine Clos, eBGP Underlay and ECMP"
+title: "Data-Center Fabrics: Leaf-Spine Clos, eBGP Underlay and ECMP"
 track: networking
 module: Routing
 moduleOrder: 5
 order: 10
 level: expert
-summary: "Why data centres use a leaf-spine Clos instead of a core/aggregation tree, how oversubscription and scale are computed, the eBGP-everywhere underlay (RFC 7938), and a six-namespace Linux lab showing how ECMP hash policy decides load balance, why one flow never splits, and how a dead uplink is withdrawn."
+summary: "Why data centers use a leaf-spine Clos instead of a core/aggregation tree, how oversubscription and scale are computed, the eBGP-everywhere underlay (RFC 7938), and a six-namespace Linux lab showing how ECMP hash policy decides load balance, why one flow never splits, and how a dead uplink is withdrawn."
 prerequisites:
   - "Forwarding: Routing Table, Longest-Prefix Match, Policy Routing and ECMP"
   - "BGP-4 Fundamentals: Sessions, Messages, Attributes and Best-Path Selection"
@@ -26,7 +26,7 @@ sources:
     url: https://ieeexplore.ieee.org/document/6770468
 ---
 
-The classic campus design is a **tree**: access switches under distribution switches under a core. Traffic between two servers may have to climb to the top, so the top links carry the sum of everything below them, and spanning tree blocks the redundant links to avoid loops. That suits "north-south" traffic (clients to a few servers). Modern data centres are dominated by **east-west** traffic (servers talking to servers: storage replication, microservices, distributed training) and want predictable bandwidth and latency between *any* two servers. The answer is a **folded Clos network**, usually called **leaf-spine**.
+The classic campus design is a **tree**: access switches under distribution switches under a core. Traffic between two servers may have to climb to the top, so the top links carry the sum of everything below them, and spanning tree blocks the redundant links to avoid loops. That suits "north-south" traffic (clients to a few servers). Modern data centers are dominated by **east-west** traffic (servers talking to servers: storage replication, microservices, distributed training) and want predictable bandwidth and latency between *any* two servers. The answer is a **folded Clos network**, usually called **leaf-spine**.
 
 ## The leaf-spine topology
 
@@ -69,8 +69,8 @@ Practical details:
 
 | Topic | Typical choice |
 |---|---|
-| Neighbour discovery | **BGP unnumbered**: eBGP over IPv6 link-local with the IPv4 next hop carried per RFC 5549, so no /30 or /31 addresses to allocate per link |
-| Multipath across different ASes | enable multipath-relax (`bestpath as-path multipath-relax`) so paths via different neighbour ASNs of the same length count as equal |
+| Neighbor discovery | **BGP unnumbered**: eBGP over IPv6 link-local with the IPv4 next hop carried per RFC 5549, so no /30 or /31 addresses to allocate per link |
+| Multipath across different ASes | enable multipath-relax (`bestpath as-path multipath-relax`) so paths via different neighbor ASNs of the same length count as equal |
 | Timers | BFD (see the BFD note) or aggressive keepalive/hold timers; many fabrics rely on link-down detection |
 | Prefixes advertised | server subnets and loopbacks only; **no default** needed from leaf to spine, defaults only at the border |
 | Convergence | leaf failure affects its servers only; spine failure removes 1/*k* of the capacity and every leaf drops that next hop |
@@ -90,7 +90,7 @@ Consequences that surprise people:
 - **A single flow never exceeds one link**: a single TCP stream between two servers is limited to one 100G uplink even if there are 8 of them. Parallel streams (multiple connections, QUIC with varied ports, RoCE with varied UDP source ports) are how applications use the fabric.
 - **Elephant flows collide**: with few large flows, random hashing can put two on one link while another sits idle. The balance only evens out with *many* flows.
 - **Hash polarization**: if every tier uses the same hash function and fields, the flows that picked "uplink 1" at the leaf all pick "uplink 1" again at the spine, and some links stay empty. Switches avoid this with a per-switch hash seed.
-- **Failures reshuffle**: with plain modulo hashing, removing one of *k* next hops may remap many flows, not just those on the failed link; **resilient hashing** and consistent-hash schemes minimise this.
+- **Failures reshuffle**: with plain modulo hashing, removing one of *k* next hops may remap many flows, not just those on the failed link; **resilient hashing** and consistent-hash schemes minimize this.
 - **Alternatives**: flowlet switching, packet-spraying with reordering tolerance in the NIC, and adaptive routing (in AI/HPC fabrics) trade the per-flow guarantee for better balance.
 
 ## Lab: a four-switch fabric in namespaces
@@ -174,7 +174,7 @@ $ ip route show 10.2.0.0/24   (on l1)
 
 What the output shows:
 
-- **Policy 0 (L3)**: all 200 flows, and the single flow, use one spine. The hash sees only `10.1.0.2 → 10.2.0.2`, which is identical for every packet, so the "load balancing" is a no-op. This is the Linux default for forwarded IPv4 traffic, which is why a routed Linux box doing ECMP between two hosts uses just one path until you change the policy. (The one extra packet in the 201 count is the ARP/neighbour traffic that crossed the link first.)
+- **Policy 0 (L3)**: all 200 flows, and the single flow, use one spine. The hash sees only `10.1.0.2 → 10.2.0.2`, which is identical for every packet, so the "load balancing" is a no-op. This is the Linux default for forwarded IPv4 traffic, which is why a routed Linux box doing ECMP between two hosts uses just one path until you change the policy. (The one extra packet in the 201 count is the ARP/neighbor traffic that crossed the link first.)
 - **Policy 1 (L4)**: the 200 flows split about evenly (roughly 100/100; exact split varies with the ports used), but the **single flow still goes entirely to one spine**, as the per-flow rule demands.
 - **Link down**: the route is marked `dead linkdown` for the failed next hop; all traffic now uses the remaining spine. No routing protocol ran here; with a real protocol the dead next hop would be withdrawn through BGP/BFD, but the *kernel* reaction to the carrier loss is immediate if you set `net.ipv4.conf.<if>.ignore_routes_with_linkdown=1`, and in this case Linux already skipped the dead next hop of a multipath route.
 
@@ -182,7 +182,7 @@ What the output shows:
 
 - **Verify symmetry**: every leaf should see *k* next hops for every remote prefix. A missing next hop quietly halves capacity without breaking connectivity, so alert on next-hop count, not only reachability.
 - **Drain before maintenance**: set a community or AS-path prepend (or shut the BGP session gracefully with **graceful shutdown**, RFC 8326) so traffic moves off a device before it is touched.
-- **Watch link utilisation spread** across uplinks: a persistent imbalance means polarization, a hash that is missing the L4 ports, or a few elephant flows.
+- **Watch link utilization spread** across uplinks: a persistent imbalance means polarization, a hash that is missing the L4 ports, or a few elephant flows.
 - **MTU**: VXLAN adds about 50 bytes; set the underlay to jumbo (e.g. 9216) so the overlay can carry 1500-byte or 9000-byte tenant packets without fragmentation.
 - **Failure domains**: size pods so that losing one leaf or one spine is a routine event, and keep control-plane state (route counts per leaf) well below table limits.
 

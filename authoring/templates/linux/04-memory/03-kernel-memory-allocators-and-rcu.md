@@ -43,7 +43,7 @@ graph TD
 
 ### The page allocator and the buddy system
 
-Physical memory is divided into **zones** (DMA, DMA32, Normal, and others) because some devices can address only low memory. In each zone, free pages are kept in lists by **order**: order *n* is a block of 2^n contiguous pages (order 0 = 4 KiB, order 10 = 4 MiB). To allocate order *k*: take a block from the order-*k* list, or split a larger block into two **buddies** and use one. To free: if the block's buddy (its neighbour of the same size, found by flipping one address bit) is also free, merge them into the next order, repeating upward. That makes coalescing cheap and keeps large contiguous blocks available when possible.
+Physical memory is divided into **zones** (DMA, DMA32, Normal, and others) because some devices can address only low memory. In each zone, free pages are kept in lists by **order**: order *n* is a block of 2^n contiguous pages (order 0 = 4 KiB, order 10 = 4 MiB). To allocate order *k*: take a block from the order-*k* list, or split a larger block into two **buddies** and use one. To free: if the block's buddy (its neighbor of the same size, found by flipping one address bit) is also free, merge them into the next order, repeating upward. That makes coalescing cheap and keeps large contiguous blocks available when possible.
 
 `/proc/buddyinfo` shows, for each zone, how many free blocks exist at each order (the columns are orders 0 to 10). A healthy machine has non-zero counts in the high orders; a machine whose counts are concentrated in orders 0-2 is **fragmented**, and an allocation of a large contiguous block (a huge page, a driver's DMA buffer, a high-order skb) can fail or stall in compaction even though plenty of memory is free in total. `/proc/pagetypeinfo` further splits free blocks by **migrate type** (unmovable, movable, reclaimable), which is how the kernel groups pages so that movable ones can be migrated away to rebuild large blocks (compaction).
 
@@ -71,7 +71,7 @@ The common kernel bug here is allocating with `GFP_KERNEL` while holding a spinl
 
 ### SLUB, kmalloc and caches
 
-Most kernel objects are small and of a few fixed sizes. Asking the page allocator for a 4 KiB page for a 200-byte inode would waste memory and be slow. The **slab allocator** (default implementation **SLUB**) manages **caches**, one per object type (`task_struct`, `dentry`, `inode_cache`, `kmalloc-64`, ...). Each cache takes pages from the page allocator and carves them into equal objects. Allocation pops an object from the current CPU's freelist without a lock; free pushes it back. Benefits: no per-object header overhead, hot objects stay in the same CPU's cache, and a constructor-initialised object can stay initialised across reuse.
+Most kernel objects are small and of a few fixed sizes. Asking the page allocator for a 4 KiB page for a 200-byte inode would waste memory and be slow. The **slab allocator** (default implementation **SLUB**) manages **caches**, one per object type (`task_struct`, `dentry`, `inode_cache`, `kmalloc-64`, ...). Each cache takes pages from the page allocator and carves them into equal objects. Allocation pops an object from the current CPU's freelist without a lock; free pushes it back. Benefits: no per-object header overhead, hot objects stay in the same CPU's cache, and a constructor-initialized object can stay initialized across reuse.
 
 `kmalloc(size, gfp)` is a convenience that picks one of the generic `kmalloc-*` caches rounded up to a power-of-two-ish size (8, 16, 32, 64, 96, 128, 192, ... bytes), so a 65-byte request uses the 96-byte cache and wastes 31 bytes (internal fragmentation). For frequently allocated object types create a dedicated cache with `kmem_cache_create` and allocate with `kmem_cache_alloc`. Requests above a couple of pages go straight to the page allocator.
 
@@ -108,7 +108,7 @@ The recipe for updating a structure:
 
 Readers may see either the old or the new version, never a half-updated one, and they never block the writer from publishing. The cost moves to the writer, which waits for a grace period (typically milliseconds) and must allocate and copy. RCU therefore fits **read-mostly** data. Kernel variants: **RCU-bh/sched** merged into the main flavour, **SRCU** (sleepable readers, per-domain), **Tasks RCU** (for tracing trampolines), and list helpers such as `list_for_each_entry_rcu`, `hlist_add_head_rcu`.
 
-Rules readers must follow: no sleeping inside a normal read-side section (except SRCU); fetch the pointer with `rcu_dereference` once and use the local copy; do not keep the pointer after `rcu_read_unlock`. Writers must serialise among themselves with a normal lock (RCU coordinates readers and writers, not writers with each other).
+Rules readers must follow: no sleeping inside a normal read-side section (except SRCU); fetch the pointer with `rcu_dereference` once and use the local copy; do not keep the pointer after `rcu_read_unlock`. Writers must serialize among themselves with a normal lock (RCU coordinates readers and writers, not writers with each other).
 
 ### A user-space QSBR RCU you can run
 

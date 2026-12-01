@@ -62,7 +62,7 @@ $ stat -c "%A  octal %a  owner %U  group %G  %n" report.txt
 -rw-rw----  octal 660  owner alice  group staff  report.txt
 ```
 
-**Octal**: each triple is one digit made by adding `r`=4, `w`=2, `x`=1. So `rw-` is 6, `r--` is 4, `rwx` is 7, and `rw-rw----` is `660`. Memorise a few patterns:
+**Octal**: each triple is one digit made by adding `r`=4, `w`=2, `x`=1. So `rw-` is 6, `r--` is 4, `rwx` is 7, and `rw-rw----` is `660`. Memorize a few patterns:
 
 | Octal | Symbolic | Typical use |
 |---|---|---|

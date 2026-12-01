@@ -27,6 +27,8 @@ Return the index of `key` in the sorted array `a`, or -1 if it is not there.
 
 ## Explanation
 
-**Cost.** O(log n), O(1).
+**Idea: halve the search range each step.** Keep the range that could still contain `key`: `lo = 0`, `hi = n - 1`. Look at the middle element. If it is `key`, return its index. If it is smaller than `key`, everything to its left is smaller too (the array is sorted), so continue with `lo = mid + 1`. Otherwise continue with `hi = mid - 1`. When `lo > hi` the range is empty and `key` is not there: return -1.
 
-**Key idea.** `mid = lo + (hi - lo) / 2` avoids overflow of `lo + hi`.
+**Getting the details right.** The loop condition is `lo <= hi`, not `lo < hi`: with `<`, a range of exactly one element is never examined, so searching for the last remaining candidate fails (the tests include this case). Compute the middle as `mid = lo + (hi - lo) / 2`; the shorter `(lo + hi) / 2` can overflow `int` for very large arrays.
+
+**Cost.** Each step halves the range, so at most about log₂ n + 1 steps: O(log n) time, O(1) memory. A million elements need at most 20 comparisons.

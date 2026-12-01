@@ -66,7 +66,7 @@ lsblk                    # tree view
 
 | Object | Meaning |
 |---|---|
-| **PV** (physical volume) | a disk/partition/RAID device initialised for LVM |
+| **PV** (physical volume) | a disk/partition/RAID device initialized for LVM |
 | **VG** (volume group) | pool of PVs, divided into **physical extents** (PE, default 4 MiB) |
 | **LV** (logical volume) | a volume carved from the VG, appears as `/dev/<vg>/<lv>` = `/dev/mapper/<vg>-<lv>` |
 

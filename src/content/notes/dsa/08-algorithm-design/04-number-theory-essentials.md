@@ -291,7 +291,7 @@ The first block is the sanitizer build: both sieves reproduce the known prime-co
 ## Pitfalls
 
 - **Overflow in `a*b % m`** for `m > 2³²` (use `unsigned __int128`, Montgomery, or `fmod`-style tricks); **overflow in `(a % m + m) % m`** for `m > 2⁶²`.
-- **C's `%` is the remainder, not the mathematical modulus**: `-7 % 5 == -2`. Normalise with `r < 0 ? r + m : r`.
+- **C's `%` is the remainder, not the mathematical modulus**: `-7 % 5 == -2`. Normalize with `r < 0 ? r + m : r`.
 - **Signed shifts and sizes**: use `1ULL << k` for masks of 32 or more bits.
 - **Using the Fermat test** (or a few random Miller–Rabin rounds) where an adversary picks the number: Carmichael numbers and crafted pseudoprimes exist; use the deterministic base set (or at least a strong random test) for untrusted input.
 - **Modulus not prime**: Fermat inverses and Fermat's little theorem require a prime modulus; use extended Euclid otherwise.

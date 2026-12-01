@@ -65,7 +65,7 @@ pid: 1
       1 root     sh
       9 root     ps
 $ hostname        # in the host, unchanged
-dhawan-vm.example.com
+host.example.com
 ```
 
 ### PID

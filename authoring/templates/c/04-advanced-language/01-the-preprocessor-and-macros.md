@@ -211,12 +211,9 @@ When a macro needs all four of these to be safe, it is usually a sign that a `st
 
 ## Key takeaways
 
-- The preprocessor substitutes tokens before compilation; it has no types, no evaluation, no scope.
-- Parenthesize everything, never pass side effects to function-like macros, wrap statement macros in `do { } while (0)`, and use `gcc -E` to see the expansion.
-- Prefer `enum`/`constexpr`, `static inline`, and `_Generic` to macros; use macros for conditional compilation, X-macro tables, `#`/`##` and call-site capture (`__FILE__`, `__LINE__`).
-- Arguments are expanded before substitution except next to `#`/`##` (hence the two-level `STR`/`XSTR`); a macro never re-expands itself; the result is rescanned.
-- Read macro errors from the "expanded from" chain; `cc -E` shows the final text.
+- The preprocessor substitutes tokens before compilation; it has no types, no evaluation, no scope. Arguments are expanded before substitution except next to `#`/`##` (hence the two-level `STR`/`XSTR`); a macro never re-expands itself; the result is rescanned.
+- Parenthesize everything, never pass side effects to function-like macros, wrap statement macros in `do { } while (0)`; use `gcc -E` to see the expansion and read macro errors from the "expanded from" chain.
+- Prefer `enum`/`constexpr`, `static inline`, and `_Generic` to macros (with `__VA_OPT__`, `typeof` and `static_assert` they replace most of the old tricks); use macros for conditional compilation, X-macro tables, `#`/`##` and call-site capture (`__FILE__`, `__LINE__`).
 - Guard every header (or `#pragma once`), see the include tree with `-H`, and let `-MMD -MP` track header dependencies.
 - An undefined name in `#if` is `0`: build with `-Wundef`.
-- `_Generic`, `__VA_OPT__`, `typeof` and `static_assert` replace most of the old macro tricks.
 - Detect features, not compilers; compile every configuration in CI.

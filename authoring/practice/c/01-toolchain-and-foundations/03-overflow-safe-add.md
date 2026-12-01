@@ -26,7 +26,7 @@ hints:
     platforms).
 ---
 
-Signed integer overflow is undefined behaviour in C, so you cannot add first and look at the result afterwards. Write `bool safe_add(int a, int b, int *out)` that stores `a + b` in `*out` and returns `true` when the true sum fits in an `int`; otherwise it returns `false` and leaves `*out` untouched.
+Signed integer overflow is undefined behavior in C, so you cannot add first and look at the result afterwards. Write `bool safe_add(int a, int b, int *out)` that stores `a + b` in `*out` and returns `true` when the true sum fits in an `int`; otherwise it returns `false` and leaves `*out` untouched.
 
 Never perform an addition that overflows.
 

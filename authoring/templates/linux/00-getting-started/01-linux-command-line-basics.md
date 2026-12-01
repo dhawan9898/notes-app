@@ -40,7 +40,7 @@ The script below runs a series of the most useful commands in a throwaway direct
 
 ### What each group did
 
-**Creating and organising.** `mkdir -p` makes a directory (and parents); `echo "..." > file` writes text into a file (creating or **overwriting** it); `printf` is like `echo` with precise formatting; `cp` copies; `mv` moves **or renames**; `rm` deletes (**there is no recycle bin**); `rm -r` deletes a directory and everything in it; `ls` lists (add `-l` for details, `-a` for hidden files, `-h` for readable sizes).
+**Creating and organizing.** `mkdir -p` makes a directory (and parents); `echo "..." > file` writes text into a file (creating or **overwriting** it); `printf` is like `echo` with precise formatting; `cp` copies; `mv` moves **or renames**; `rm` deletes (**there is no recycle bin**); `rm -r` deletes a directory and everything in it; `ls` lists (add `-l` for details, `-a` for hidden files, `-h` for readable sizes).
 
 **Looking at files.** `cat` prints a file; `wc -l` counts lines; `stat` shows details: the first column in `-rw-r--r--` is the file type (`-` file, `d` directory) followed by permissions; `grep -n beta file` prints the lines containing a word with their line numbers; `find project -type f -name "*.txt"` searches a tree by name, type, size, date; `less file` (not shown, it is interactive) scrolls a long file, `q` to quit; `head` and `tail` show the first and last lines.
 

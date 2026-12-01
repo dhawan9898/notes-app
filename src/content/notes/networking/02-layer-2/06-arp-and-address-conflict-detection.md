@@ -48,7 +48,7 @@ The Ethernet frame is padded to 60 bytes (+4 FCS) because the ARP payload is onl
 
 ## The neighbor cache on Linux
 
-The kernel keeps ARP (and NDP) entries in the generic **neighbour** table with a small state machine:
+The kernel keeps ARP (and NDP) entries in the generic **neighbor** table with a small state machine:
 
 | State | Meaning |
 |---|---|

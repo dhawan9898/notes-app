@@ -5,7 +5,7 @@ module: Networking Essentials
 moduleOrder: 0.5
 order: 3
 level: beginner
-summary: "What each box in a typical home or small-office network actually does: the switch, the router, the wireless access point, DHCP and DNS helpers, NAT and the firewall, how a laptop's packet to the internet crosses them, and how this simple picture grows into the campus and data-centre designs in the main track."
+summary: "What each box in a typical home or small-office network actually does: the switch, the router, the wireless access point, DHCP and DNS helpers, NAT and the firewall, how a laptop's packet to the internet crosses them, and how this simple picture grows into the campus and data-center designs in the main track."
 prerequisites:
   - What Is a Network?
   - "How the Internet Works: From a Browser Click to a Web Page"

@@ -40,7 +40,7 @@ $ gcc -E hello_stages.c | tail -3
 int main(void) { puts("hello"); return 0; }
 ```
 
-**2. Compile** (`gcc -S`): translates C into **assembly**, the human-readable form of the CPU's instructions. This is where type checking, optimisation and most warnings happen. The program becomes: reserve a little stack, load the address of the string, call `puts`, put 0 in the return register, return.
+**2. Compile** (`gcc -S`): translates C into **assembly**, the human-readable form of the CPU's instructions. This is where type checking, optimization and most warnings happen. The program becomes: reserve a little stack, load the address of the string, call `puts`, put 0 in the return register, return.
 
 ```text
 $ gcc -S -O1 -fno-asynchronous-unwind-tables hello_stages.c -o - | sed -n 1,16p
@@ -131,7 +131,7 @@ heap   (malloc)           0x563ad21312a0
 stack  (local variable)   0x7ffd765e9164
 ```
 
-Reading the numbers (they change on every run, because the system randomises the layout, called **ASLR**; the *order and relative distances* are what matter):
+Reading the numbers (they change on every run, because the system randomizes the layout, called **ASLR**; the *order and relative distances* are what matter):
 
 | Region | Grows? | What lives there | Lifetime |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Notice the very large gap between the heap's address and the stack's: they sit a
 This one table explains most beginner bugs:
 
 - **Returning a pointer to a local variable**: the variable lived in a stack frame that is gone after the function returns (dangling pointer).
-- **Writing past the end of a local array**: neighbouring stack data, possibly the return address, is overwritten (stack buffer overflow).
+- **Writing past the end of a local array**: neighboring stack data, possibly the return address, is overwritten (stack buffer overflow).
 - **Forgetting `free`**: heap memory is never reclaimed until the process exits (memory leak).
 - **Using memory after `free`**: the heap block may be reused by someone else (use-after-free).
 - **Writing to a string literal** (`char *s = "abc"; s[0] = 'x';`): it lives in read-only memory, so the program crashes.
@@ -156,7 +156,7 @@ This one table explains most beginner bugs:
 
 1. The shell asks the kernel to start the program (`fork` and `exec`, see *Process Lifecycle — fork, exec, wait* in the Linux track).
 2. The kernel maps the code, data and bss sections into a fresh address space, sets up a stack with `argc`/`argv`, and starts the **C runtime** startup code.
-3. That startup code initialises the C library and then calls your `main`.
+3. That startup code initializes the C library and then calls your `main`.
 4. When `main` returns, the value becomes the process's **exit status** and the kernel reclaims all of its memory and open files.
 
 ## Where to go next

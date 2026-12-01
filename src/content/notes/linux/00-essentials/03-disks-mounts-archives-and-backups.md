@@ -25,7 +25,7 @@ Linux presents all storage as one tree starting at `/`. A USB stick, a second di
 
 1. A **block device** is a disk as the kernel sees it: `/dev/sda`, `/dev/nvme0n1`, `/dev/vda` in a virtual machine.
 2. It may be split into **partitions** (`/dev/sda1`, `/dev/nvme0n1p2`).
-3. A partition holds a **filesystem** (ext4, xfs, btrfs, vfat, ntfs) which organises files.
+3. A partition holds a **filesystem** (ext4, xfs, btrfs, vfat, ntfs) which organizes files.
 4. The filesystem is attached with `mount` at a **mount point**, an ordinary (usually empty) directory.
 
 `lsblk` shows devices and where they are mounted, and `findmnt` shows what is mounted where:
@@ -97,7 +97,7 @@ Formatting (`mkfs.ext4 /dev/sdb1`) **destroys everything on the partition**. Tri
 
 ## Archives with `tar` and compression with `gzip`
 
-`tar` bundles many files into one archive file (it does not compress by itself); adding `z` compresses with gzip. The three commands to remember are **c**reate, **t**est (list) and e**x**tract:
+`tar` bundles many files into one archive file (it does not compress by itself); adding `z` compresses with gzip. The three operations to remember are **c** (create), **t** (list the contents, from "table of contents") and **x** (extract):
 
 ```text
 $ tar -czf project.tar.gz project && ls -lh project.tar.gz

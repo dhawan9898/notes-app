@@ -30,7 +30,7 @@ sources:
     url: http://www.net-snmp.org/docs/man/
 ---
 
-You cannot manage what you cannot see. Network monitoring answers four kinds of questions: **Is it up?** (availability), **How much is flowing?** (utilisation and errors), **Who and what is using it?** (traffic composition), and **What just happened?** (events). Different protocols are good at different questions:
+You cannot manage what you cannot see. Network monitoring answers four kinds of questions: **Is it up?** (availability), **How much is flowing?** (utilization and errors), **Who and what is using it?** (traffic composition), and **What just happened?** (events). Different protocols are good at different questions:
 
 | Question | Typical tool | Data model |
 |---|---|---|
@@ -95,7 +95,7 @@ What happened:
 - **Counters accumulate; the rate is a difference.** `ifHCInOctets` only ever grows. To get bits per second, poll twice and compute `(delta × 8) / seconds`. The delta here was about 40 MB, matching the 40 MB the poller sent plus header overhead, and it agrees with the kernel's own receive-byte counter (`ip -s link`, last lines) to within the traffic of the SNMP requests themselves.
 - **The 32-bit counter wraps.** A `Counter32` counts modulo 2³², about 4.29 GB. At 1 Gbit/s that is every 34 seconds; at 10 Gbit/s every 3.4 s. If a poll interval contains more than one wrap, the arithmetic silently gives a wrong (too small) value, which is why every modern interface uses the 64-bit `ifHC*` counters (which wrap in centuries). The poller prints the 32-bit and 64-bit deltas side by side; they agree only because fewer than 4.29 GB moved.
 - **Agent caching.** The poll made immediately after the burst returned a delta of **zero**: the agent keeps interface statistics in a cache and refreshes it only every few seconds. A poller that asks more often than the agent updates sees flat lines followed by spikes. Match the polling interval to the agent's update granularity.
-- **Averages hide bursts.** The 40 MB moved in a fraction of a second, but the 7-second polling interval turns it into an average of about 45 Mbit/s. SNMP at 1 to 5 minute intervals cannot see microbursts that overflow buffers and cause drops while the link graph shows 10 % utilisation. Look at **drop/discard counters** (`ifOutDiscards`, queue statistics) and finer-grained telemetry for that.
+- **Averages hide bursts.** The 40 MB moved in a fraction of a second, but the 7-second polling interval turns it into an average of about 45 Mbit/s. SNMP at 1 to 5 minute intervals cannot see microbursts that overflow buffers and cause drops while the link graph shows 10 % utilization. Look at **drop/discard counters** (`ifOutDiscards`, queue statistics) and finer-grained telemetry for that.
 
 ### Practical SNMP rules
 
@@ -150,7 +150,7 @@ Polling has fundamental limits: it is request/response, per-device CPU-heavy, co
 
 | Need | Use |
 |---|---|
-| Up/down and basic utilisation for everything, including old gear | SNMP polling (v3) with 64-bit counters |
+| Up/down and basic utilization for everything, including old gear | SNMP polling (v3) with 64-bit counters |
 | Fast, fine-grained, on-change interface and protocol state | streaming telemetry (gNMI) |
 | Who is using the bandwidth; capacity planning; DDoS detection | IPFIX/NetFlow/sFlow with appropriate sampling |
 | What happened at 02:13? | syslog and device event logs, correlated by time |
@@ -163,7 +163,7 @@ A healthy monitoring design stores **raw counters**, derives rates in the query 
 
 | Symptom | Likely cause |
 |---|---|
-| Utilisation graph shows impossible values or drops to zero | counter wrap (32-bit) or reset after a reboot not handled |
+| Utilization graph shows impossible values or drops to zero | counter wrap (32-bit) or reset after a reboot not handled |
 | Rate is flat then spikes | polling faster than the agent's cache refresh |
 | "Timeout" from SNMP | wrong community or v3 user (agents stay silent), ACL blocking the manager, UDP/161 firewalled, agent overloaded |
 | Link looks idle but users complain | microbursts and drops invisible at 5-minute averages |

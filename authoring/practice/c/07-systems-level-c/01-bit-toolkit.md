@@ -29,7 +29,7 @@ hints:
 
 Implement seven small bit operations on `uint32_t`: `popcount32`, `is_pow2`, `rotl32` (rotate left), `set_bit`, `clear_bit`, `toggle_bit` and `byte_swap`.
 
-All must be free of undefined behaviour: in particular a rotate by 0 and shifts by large counts need care.
+All must be free of undefined behavior: in particular a rotate by 0 and shifts by large counts need care.
 
 ## Explanation
 

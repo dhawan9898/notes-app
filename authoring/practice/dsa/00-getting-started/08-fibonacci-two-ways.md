@@ -26,4 +26,10 @@ Write `fib_rec` (a direct recursive definition) and `fib_iter` (a loop). `fib(0)
 
 ## Explanation
 
-**Cost.** recursive O(2ⁿ) vs iterative O(n).
+**Recursive version.** `fib_rec(n)` returns `n` for 0 and 1, otherwise `fib_rec(n-1) + fib_rec(n-2)`. It is a direct copy of the definition, which makes it easy to trust, but it recomputes the same values again and again: `fib_rec(5)` computes `fib_rec(3)` twice and `fib_rec(2)` three times. The number of calls grows roughly like 1.6ⁿ, so `n = 50` would take billions of calls.
+
+**Iterative version.** Keep only the last two values. Start with `a = 0` (fib 0) and `b = 1` (fib 1); each step replaces them with `b` and `a + b`. After `n` steps, `a` holds fib(n). That is `n` additions and two variables.
+
+**Why `long long`.** fib(50) = 12 586 269 025, larger than a 32-bit `int` can hold (about 2.1 × 10⁹), so the values must be `long long` (at least 64 bits), which holds fib(n) up to n = 92.
+
+**Cost.** Recursive: exponential time, O(2ⁿ) as an upper bound, and O(n) stack depth. Iterative: O(n) time and O(1) memory. This gap is the reason memoization and dynamic programming exist.

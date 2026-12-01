@@ -28,7 +28,7 @@ An array of arrays is a table: `int grid[3][4]` is 3 rows of 4 ints. You index i
 
 {{run c/essentials :: gcc -std=c17 -Wall -Wextra -o arrays2d arrays2d.c && ./arrays2d}}
 
-In memory there is no table: the rows are laid out one after another in a single run of 48 bytes, so `flat[5]` and `grid[1][1]` are the same cell. That is why loops should run with the **row index outermost**: walking along a row visits neighbouring bytes, which the CPU cache loves (see *Performance-Oriented C*). Use named constants (`ROWS`, `COLS`) instead of repeating 3 and 4, so a size change happens in one place. When you pass a 2-D array to a function, the column count must be part of the parameter type (`int g[][COLS]`).
+In memory there is no table: the rows are laid out one after another in a single run of 48 bytes, so `flat[5]` and `grid[1][1]` are the same cell. That is why loops should run with the **row index outermost**: walking along a row visits neighboring bytes, which the CPU cache loves (see *Performance-Oriented C*). Use named constants (`ROWS`, `COLS`) instead of repeating 3 and 4, so a size change happens in one place. When you pass a 2-D array to a function, the column count must be part of the parameter type (`int g[][COLS]`).
 
 ## Strings: the five operations you need
 

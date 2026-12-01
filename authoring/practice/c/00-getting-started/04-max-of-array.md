@@ -26,4 +26,10 @@ Write `int max_of(const int *v, int count)` that returns the largest element of 
 
 ## Explanation
 
-Start with the first element as the best, scan the rest and replace the best when you see a larger one.
+**Idea: remember the best so far.** Start with the first element as the current best, then look at the remaining elements one by one and replace the best whenever an element is larger. After the loop, the best is the largest element.
+
+**Why start with the first element and not 0.** If every element is negative, a best that starts at 0 would wrongly return 0, a value that is not even in the array. Starting from `v[0]` means the answer is always one of the elements. (The problem guarantees `count >= 1`, so `v[0]` exists.)
+
+**Common mistakes.** Looping to `i <= count`, which reads one element past the end of the array: C does not check bounds, so this is undefined behavior rather than an error message. Returning the *index* of the largest element instead of its value.
+
+**Cost.** One pass over the array: O(n) time and O(1) memory.

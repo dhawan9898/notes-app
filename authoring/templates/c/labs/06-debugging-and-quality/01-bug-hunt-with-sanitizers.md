@@ -37,7 +37,7 @@ The helper builds with `-fsanitize=address,undefined -g`, runs the program and p
 
 {{include c/practice/p6_bug2.c}}
 
-**3.** Two different undefined behaviours; find both.
+**3.** Two different undefined behaviors; find both.
 
 {{include c/practice/p6_bug3.c}}
 
@@ -60,7 +60,7 @@ Try before opening.
 
 {{run c/practice :: ./san.sh p6_bug1.c}}
 
-`malloc(5)` holds four letters and a terminator, but `"Alice"` needs six bytes (five letters and the NUL). The report reads: a **WRITE of size 6** at an address **0 bytes after a 5-byte region**, inside `memcpy` (which `strcpy` became). The compiler even warned at build time ("writing 6 bytes into a region of size 5"): **always read warnings**. Fix: allocate `strlen(s) + 1` bytes, or better use `strdup` / `snprintf` with the size. Overwriting the byte after a heap block corrupts the allocator's bookkeeping or a neighbour, so the crash may come much later and elsewhere, which is why sanitizers beat guessing.
+`malloc(5)` holds four letters and a terminator, but `"Alice"` needs six bytes (five letters and the NUL). The report reads: a **WRITE of size 6** at an address **0 bytes after a 5-byte region**, inside `memcpy` (which `strcpy` became). The compiler even warned at build time ("writing 6 bytes into a region of size 5"): **always read warnings**. Fix: allocate `strlen(s) + 1` bytes, or better use `strdup` / `snprintf` with the size. Overwriting the byte after a heap block corrupts the allocator's bookkeeping or a neighbor, so the crash may come much later and elsewhere, which is why sanitizers beat guessing.
 
 **2. Heap use after free.**
 
@@ -72,7 +72,7 @@ The report has three stacks you should read in this order: *where it was used* (
 
 {{run c/practice :: ./san.sh p6_bug3.c}}
 
-UBSan reports two *runtime errors*: `a + b` overflows `int` (undefined, and with optimisation the compiler may assume it cannot happen), and `1 << 32` shifts by the full width of a 32-bit type (undefined; the compiler warned at build time). Fixes: compute the average without overflow (`a + (b - a) / 2`, or use `long long`, or `unsigned` arithmetic where wraparound is acceptable), and use `1u << n` only with `n` below the width (`n < 32`), or `1ull << n` for wider values. UBSan does not stop the program by default, so *check the output for "runtime error"*; use `-fno-sanitize-recover=undefined` to make the first one fatal in tests.
+UBSan reports two *runtime errors*: `a + b` overflows `int` (undefined, and with optimization the compiler may assume it cannot happen), and `1 << 32` shifts by the full width of a 32-bit type (undefined; the compiler warned at build time). Fixes: compute the average without overflow (`a + (b - a) / 2`, or use `long long`, or `unsigned` arithmetic where wraparound is acceptable), and use `1u << n` only with `n` below the width (`n < 32`), or `1ull << n` for wider values. UBSan does not stop the program by default, so *check the output for "runtime error"*; use `-fno-sanitize-recover=undefined` to make the first one fatal in tests.
 
 **4. Double free (found two ways).**
 
@@ -105,4 +105,4 @@ The loop condition `i <= n` visits index 4 of a 4-element array: one **READ of s
 1. Read sanitizer reports in order: the bug class, the faulting access (read or write, size), the location relative to the object, then the allocation and free stacks.
 2. Silent corruption (use after free, small overflows) can pass normal tests; sanitizers make it loud.
 3. UBSan shows undefined arithmetic (signed overflow, bad shifts) but does not stop by default, so check the output.
-4. Static analysis (`-fanalyzer`) covers paths tests miss; sanitizers confirm real behaviour. Use both.
+4. Static analysis (`-fanalyzer`) covers paths tests miss; sanitizers confirm real behavior. Use both.

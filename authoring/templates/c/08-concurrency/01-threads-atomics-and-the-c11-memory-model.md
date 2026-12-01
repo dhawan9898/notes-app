@@ -5,7 +5,7 @@ module: Concurrency in C
 moduleOrder: 8
 order: 1
 level: expert
-summary: "Data races as undefined behaviour, pthreads vs C11 threads, _Atomic and the six memory orders, release/acquire message passing, what each order costs on x86-64 (read from real compiler output), a spinlock, ThreadSanitizer, and the ABA and false-sharing traps."
+summary: "Data races as undefined behavior, pthreads vs C11 threads, _Atomic and the six memory orders, release/acquire message passing, what each order costs on x86-64 (read from real compiler output), a spinlock, ThreadSanitizer, and the ABA and false-sharing traps."
 prerequisites:
   - "C Standards, the Abstract Machine and Undefined Behavior"
   - "Qualifiers, Storage Classes, Scope and Linkage"
@@ -29,9 +29,9 @@ sources:
 
 Before C11 the language had no concept of a thread: concurrency was a library (POSIX threads) whose rules lived outside the standard, and compilers could not be told what a "shared variable" was. C11 added a **memory model**, `<threads.h>` and `<stdatomic.h>`. The model answers one question: *when a thread writes a variable, when must another thread see it, and in what order?*
 
-## Data races are undefined behaviour
+## Data races are undefined behavior
 
-Two accesses to the same object **conflict** if at least one is a write. They form a **data race** if they come from different threads and are not ordered by *happens-before* (§5.1.2.4). A data race is **undefined behaviour**, not "a stale value". The compiler is entitled to assume there are none: it can keep a shared variable in a register across a loop (so a `while (!flag);` spins forever), reorder, split or duplicate accesses.
+Two accesses to the same object **conflict** if at least one is a write. They form a **data race** if they come from different threads and are not ordered by *happens-before* (§5.1.2.4). A data race is **undefined behavior**, not "a stale value". The compiler is entitled to assume there are none: it can keep a shared variable in a register across a loop (so a `while (!flag);` spins forever), reorder, split or duplicate accesses.
 
 Three things people reach for that do **not** fix a race:
 
@@ -50,7 +50,7 @@ graph LR
 
 POSIX `pthread_create`/`pthread_join`/`pthread_mutex_*`/`pthread_cond_*` is what real code uses on Linux and macOS (link with `-pthread`). C11's optional `<threads.h>` (`thrd_create`, `mtx_lock`, `cnd_wait`) mirrors it but is optional and absent on some platforms (glibc added it only in 2.28). Prefer pthreads unless you target a toolchain that has `<threads.h>` and need portability beyond POSIX.
 
-Rules worth memorising: always join or detach every thread; condition variables need a predicate loop (`while (!cond) pthread_cond_wait(...)`) because of spurious wakeups; never hold a lock across a blocking call you can avoid; define one global lock order to prevent deadlock; `fork()` in a multithreaded process leaves only the calling thread in the child, and only async-signal-safe functions are safe afterward.
+Rules worth memorizing: always join or detach every thread; condition variables need a predicate loop (`while (!cond) pthread_cond_wait(...)`) because of spurious wakeups; never hold a lock across a blocking call you can avoid; define one global lock order to prevent deadlock; `fork()` in a multithreaded process leaves only the calling thread in the child, and only async-signal-safe functions are safe afterward.
 
 ## Atomics and the memory orders
 
@@ -103,7 +103,7 @@ Each x86 core buffers its stores, so a core can read a later location before its
 
 {{run c/concurrency :: gcc -O2 -Wall -Wextra -pthread litmus.c -o litmus && ./litmus}}
 
-Be careful about what this does and does not show. In this run the "both read 0" outcome did not appear for any order, including relaxed, although the CPU permits it: the window is a few nanoseconds wide and depends on how tightly the two threads start together, which a VM with noisy neighbours does not give. **A test that fails to show a reordering proves nothing**; the model, not the experiment, defines what is allowed. Tools like `herd7` and `litmus7` enumerate the outcomes exhaustively, and ThreadSanitizer finds the race that makes such code incorrect.
+Be careful about what this does and does not show. In this run the "both read 0" outcome did not appear for any order, including relaxed, although the CPU permits it: the window is a few nanoseconds wide and depends on how tightly the two threads start together, which a VM with noisy neighbors does not give. **A test that fails to show a reordering proves nothing**; the model, not the experiment, defines what is allowed. Tools like `herd7` and `litmus7` enumerate the outcomes exhaustively, and ThreadSanitizer finds the race that makes such code incorrect.
 
 ## A spinlock from atomics
 
@@ -132,13 +132,13 @@ The first reports races on the plain counter (the exact number depends on how ma
 - **Memory reclamation** is the hard part of lock-free structures, not the CAS. If you do not need lock-freedom, use a mutex.
 - **Lock-free is not wait-free**: lock-free guarantees system-wide progress; an individual thread may starve.
 - **Signal handlers** may only use `volatile sig_atomic_t` or lock-free atomics.
-- **Initialisation once**: use `pthread_once` or a function-local static guarded by a C11 `call_once`; double-checked locking without atomics is broken.
-- **Thread-local storage** (`_Thread_local`, `__thread`) removes the need to synchronise at all; prefer per-thread data merged at the end over shared counters.
+- **Initialization once**: use `pthread_once` or a function-local static guarded by a C11 `call_once`; double-checked locking without atomics is broken.
+- **Thread-local storage** (`_Thread_local`, `__thread`) removes the need to synchronize at all; prefer per-thread data merged at the end over shared counters.
 - **`_Atomic` struct** operations may fall back to a hidden lock; check `atomic_is_lock_free()` and link `-latomic` where needed.
 
 ## Key takeaways
 
-- A data race is undefined behaviour. `volatile` does not fix it; mutexes, atomics and thread joins do.
+- A data race is undefined behavior. `volatile` does not fix it; mutexes, atomics and thread joins do.
 - Every atomic operation has a memory order; default `seq_cst` is correct, `release`/`acquire` is the idiom for publishing data, `relaxed` is only for independent counters.
 - x86-64's strong ordering hides missing barriers; the same code can break on ARM. Reason from the C11 model, not from the machine you tested on.
 - Test absence of reordering proves nothing; use ThreadSanitizer for races and model checkers for litmus-level questions.

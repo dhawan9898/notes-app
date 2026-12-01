@@ -97,7 +97,7 @@ Kernel structures change between versions, and tracing programs read them direct
 | **libbpf + bpftool** | C skeleton workflow (`bpftool gen skeleton`) | production tools; Rust (`aya`, `libbpf-rs`), Go (`cilium/ebpf`, `libbpfgo`) |
 | **bpftool** | inspect/manage | `bpftool prog show`, `map dump`, `net`, `btf dump`, `feature probe` |
 | **perf, ftrace** | complementary | stack sampling, function graphs (see tracing note) |
-| Products | Cilium/Hubble (K8s networking & visibility), Falco/Tetragon (runtime security), Pixie, Parca/Pyroscope (continuous profiling), Katran (L4 LB) |
+| **Products** | built on the above | Cilium/Hubble (K8s networking & visibility), Falco/Tetragon (runtime security), Pixie, Parca/Pyroscope (continuous profiling), Katran (L4 LB) |
 
 ### bpftrace one-liners
 

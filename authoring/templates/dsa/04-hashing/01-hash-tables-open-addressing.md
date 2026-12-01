@@ -115,7 +115,7 @@ Kicks per insert grow as the load approaches 50% (the last row), and past that t
 
 Everything above assumes keys hash uniformly. If an attacker chooses the keys and knows the hash function, they can make **every key collide**, turning O(1) into O(n) per operation and the whole build into O(n²). This is a real, practical attack (Crosby & Wallach 2003; the 2011 "hash collision" disclosures hit PHP, Java, Ruby, Python and ASP.NET; one small POST body with a few thousand crafted parameter names stalled a server).
 
-The demonstration uses the polynomial hash `h = 31·h + c` (Java's `String.hashCode`). Because `"Aa"` and `"BB"` both hash to 2112, *any* concatenation of those two blocks collides with any other of the same length, so *k* blocks give 2^k colliding strings. The defence is a **keyed** hash with a secret, per-process random key, e.g. **SipHash-2-4**, which is designed so that without the key an attacker cannot predict collisions.
+The demonstration uses the polynomial hash `h = 31·h + c` (Java's `String.hashCode`). Because `"Aa"` and `"BB"` both hash to 2112, *any* concatenation of those two blocks collides with any other of the same length, so *k* blocks give 2^k colliding strings. The defense is a **keyed** hash with a secret, per-process random key, e.g. **SipHash-2-4**, which is designed so that without the key an attacker cannot predict collisions.
 
 {{include dsa/hashing/siphash.h}}
 

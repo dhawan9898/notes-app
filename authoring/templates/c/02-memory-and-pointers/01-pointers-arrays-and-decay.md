@@ -281,12 +281,9 @@ Forming a pointer to **one past the last element** is valid and common (`for (p 
 
 ## Key takeaways
 
-- A pointer carries a type and (conceptually) provenance; it is not just an address.
-- Arrays decay to a pointer to the first element, except under `sizeof`, `&` and string-literal initializers.
-- Array parameters are really pointers.
+- A pointer carries a type and (conceptually) provenance; it is not just an address. Arrays decay to a pointer to the first element, except under `sizeof`, `&` and string-literal initializers, which is why array parameters are really pointers.
 - Pointer arithmetic is scaled and valid only within one array plus one-past-the-end; the same bounds apply to subtraction and ordering.
 - Use `memcpy` for unaligned or type-punned reads; know `restrict` and strict aliasing before touching optimized code. Aliasing bugs are the ones that pass at `-O0` and fail at `-O2`.
-- Pass a `T **` when the callee must change the caller's pointer; a `struct node **` removes the head-of-list special case.
-- `char **` does not convert to `const char **` (that would let you modify a const object); C needs a cast even for the safe `const char *const *`.
+- Pass a `T **` when the callee must change the caller's pointer; a `struct node **` removes the head-of-list special case. `char **` does not convert to `const char **` (that would let you modify a const object), and C needs a cast even for the safe `const char *const *`.
 - Null is checked *before* the dereference; after it, the compiler may delete the check.
 - A pointer dies with its object, and `realloc` kills every pointer into the old block: keep indices into anything that grows.

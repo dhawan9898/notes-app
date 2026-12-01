@@ -21,3 +21,8 @@ The automated gates (`npm run check`, build, `check:dist`, `test:ui`, `starters`
 ## Content
 - [ ] Spot-check standards claims in the lessons you touched against the cited documents (`docs/fact-check-log.md`).
 - [ ] Source links alive (`python3 scripts/check-links.py`).
+
+## Look, motion and onboarding
+- [ ] Liquid glass on a mid-range Android phone: scrolling a long track page and the glossary stays smooth; text on glass is readable in light and dark over every part of the backdrop; You → Look → Solid removes all translucency.
+- [ ] Page transitions (View Transitions) cross-fade and the tab pill slides between tabs in Chrome and the Android WebView; with reduce-motion on, pages switch instantly.
+- [ ] Get started (`/start/`): answering both questions shows a plan; following it makes Home show "Your first lesson" and the plan line.

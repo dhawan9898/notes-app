@@ -73,7 +73,7 @@ swap: x = 2, y = 1
 sizeof(int) = 4 bytes, sizeof(int *) = 8 bytes (an address is a 64-bit number here)
 ```
 
-Read the output line by line: `*p` reads `age` through the pointer; `*p = 31` *writes* `age` through the pointer; and `p == &age` is true because `p` holds exactly that address. A pointer on a 64-bit system is 8 bytes, because an address is a 64-bit number.
+Read the output line by line: `*p` reads `age` through the pointer; `*p = 31` *writes* `age` through the pointer; and `p == &age` is true because `p` holds exactly that address. A pointer on a 64-bit system is 8 bytes, because an address is a 64-bit number. (If you press Run in this app, you will see 4: the in-browser compiler targets a 32-bit machine, where addresses are 32 bits.)
 
 ## Why do we need them? Functions get copies
 
@@ -83,7 +83,7 @@ When you call `f(age)`, C passes a **copy** of `age`. The function can scribble 
 
 An array is a row of same-typed boxes in consecutive memory. The name of an array, used in an expression, becomes **a pointer to its first element**. That is why `a[2]`, `*(p + 2)` and `p[2]` all mean the same thing. Adding to a pointer moves it by **whole elements**, not bytes: `p + 1` is the next `int`, 4 bytes along. You can walk an array with a pointer, as the loop in the program shows.
 
-Important: an array is **not** a pointer. `sizeof a` gives the whole array's size, `sizeof p` gives 8. The two stories are told in full in *Pointers, Arrays and Decay* later in the track.
+Important: an array is **not** a pointer. `sizeof a` gives the whole array's size, `sizeof p` gives the size of one address (8 on a 64-bit system, 4 in this app's compiler). The two stories are told in full in *Pointers, Arrays and Decay* later in the track.
 
 ## Getting memory at run time: malloc and free
 
@@ -198,9 +198,9 @@ The first report says the program read 4 bytes from memory that had been freed (
 
 - Forgetting `&` when passing a variable the function should modify.
 - `int *a, b;` declares one pointer and one plain `int`.
-- Using an uninitialised pointer (random address): initialise to `NULL` or a valid address.
+- Using an uninitialized pointer (random address): initialize to `NULL` or a valid address.
 - Returning a pointer to a local variable.
-- Using `sizeof` on a pointer parameter expecting the array size (it gives 8).
+- Using `sizeof` on a pointer parameter expecting the array size (it gives the pointer's size, typically 8).
 - Freeing twice, or freeing a pointer you did not get from `malloc`.
 - Pointer arithmetic outside the array.
 

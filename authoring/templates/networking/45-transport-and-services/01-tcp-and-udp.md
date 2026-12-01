@@ -119,7 +119,7 @@ The states you will meet in practice:
 - **ESTABLISHED**: normal operation.
 - **CLOSE_WAIT**: the *peer* closed, but **your application has not closed its side yet**. A pile of CLOSE_WAIT sockets is almost always an application bug (forgot to `close`).
 - **TIME_WAIT**: the side that closes first lingers (Linux: 60 seconds, twice the maximum segment lifetime) so that a late duplicate segment cannot be mistaken for part of a new connection with the same 5-tuple and so a lost final ACK can be re-sent. Thousands of TIME_WAIT entries on a busy client or proxy are normal; running out of ephemeral ports because of them is a real failure mode (see pitfalls).
-- **SYN_RECV**: server received a SYN. A flood of these is a **SYN flood**; the defence is **SYN cookies** (RFC 4987), which encode the state in the ISN so the server keeps no memory per half-open connection.
+- **SYN_RECV**: server received a SYN. A flood of these is a **SYN flood**; the defense is **SYN cookies** (RFC 4987), which encode the state in the ISN so the server keeps no memory per half-open connection.
 - **RST**: an abort (`RST` flag): the connection does not exist or the application refused it (closed port), or the peer crashed. The sender of an RST gets no acknowledgment.
 
 ## Reliability: sequence numbers, ACKs and retransmission

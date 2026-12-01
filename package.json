@@ -23,7 +23,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "fetch-linux": "node scripts/fetch-linux.mjs",
     "terminal:verify": "node scripts/verify-terminal.mjs",
-    "terminal:blocks": "node scripts/verify-terminal.mjs --blocks"
+    "terminal:blocks": "node scripts/verify-terminal.mjs --blocks",
+    "audit": "node scripts/audit-content.mjs"
   },
   "keywords": [],
   "author": "",

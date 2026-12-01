@@ -35,7 +35,7 @@ People use names; packets use addresses. The **Domain Name System** is the distr
 
 ## The hierarchy
 
-A name such as `www.example.test.` is read right to left: the final dot is the **root**; `test` is a **top-level domain (TLD)**; `example.test` is a **zone** an organisation controls; `www` is a host in it. The tree is divided into **zones**, each served by **authoritative name servers** that hold the real data for their part of the tree and **delegate** the rest by naming the servers of the child zone (an `NS` record). No server holds everything:
+A name such as `www.example.test.` is read right to left: the final dot is the **root**; `test` is a **top-level domain (TLD)**; `example.test` is a **zone** an organization controls; `www` is a host in it. The tree is divided into **zones**, each served by **authoritative name servers** that hold the real data for their part of the tree and **delegate** the rest by naming the servers of the child zone (an `NS` record). No server holds everything:
 
 - the **root servers** know where to find each TLD's servers;
 - the **TLD servers** (`com`, `org`, `uk`...) know where to find the servers of each registered domain;
@@ -321,7 +321,7 @@ DNS runs over **UDP port 53** for ordinary queries (one request, one response, n
 ## Security and privacy
 
 - **Spoofing and DNSSEC.** A plain DNS answer can be forged by anyone who can inject packets, and caches could then serve poisoned data. **DNSSEC** (RFC 4033 family) signs records (`RRSIG`) with zone keys (`DNSKEY`) chained from the root through `DS` records in each parent: a validating resolver can prove an answer is genuine and that a name does not exist. It authenticates data but does not encrypt it.
-- **Randomisation**: random query IDs and random source ports (the Kaminsky attack of 2008 made source-port randomisation standard) make blind forgery hard.
+- **Randomization**: random query IDs and random source ports (the Kaminsky attack of 2008 made source-port randomization standard) make blind forgery hard.
 - **Privacy.** Classic DNS queries are visible on the path. **DNS over TLS** (port 853) and **DNS over HTTPS** encrypt the stub-to-resolver hop; **QUIC**-based variants exist too. They hide queries from the network but not from the resolver.
 - **Amplification.** Small spoofed UDP queries can trigger large responses toward a victim; authoritative servers apply response-rate limiting, and operators should not run open recursive resolvers.
 - **Anycast**: the root servers and large resolvers use the same IP address announced from many sites by BGP, so queries reach the nearest one (see *BGP at Scale*).

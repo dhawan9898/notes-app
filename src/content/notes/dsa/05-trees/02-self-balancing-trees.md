@@ -131,7 +131,7 @@ A red-black tree trades strictness for cheaper updates. Each node is red or blac
 
 Rule 4 plus rule 3 give height at most `2·log2(n+1)`: the shortest root-to-leaf path is all black (length `bh`), and the longest alternates red and black, at most twice as long. This bound is weaker than AVL's `1.44`, so red-black trees are somewhat taller on average — but **insertion needs at most 2 rotations and deletion at most 3**, with the remaining work being recolouring that can run up the tree in amortized O(1). That bounded structural change is why most library maps choose them: C++ `std::map`/`std::set` (in all mainstream implementations), Java's `TreeMap`, and the Linux kernel's `rbtree`.
 
-Insertion colours the new node red (which never breaks rule 4) and repairs a possible red-red violation by looking at the **uncle**:
+Insertion colors the new node red (which never breaks rule 4) and repairs a possible red-red violation by looking at the **uncle**:
 
 | Case | Uncle | Action |
 |---|---|---|
@@ -139,7 +139,7 @@ Insertion colours the new node red (which never breaks rule 4) and repairs a pos
 | 2 | black, node is an "inner" child | rotate at the parent so it becomes the outer case |
 | 3 | black, node is an "outer" child | recolour parent black / grandparent red, rotate at the grandparent — done |
 
-Deletion is the notorious part. Removing a red node is free; removing a black node leaves a path one black short, modelled as an "extra black" on the replacement node `x`, pushed upward by four cases based on the **sibling** `w`: a red sibling is rotated into a black-sibling case; a black sibling with black children simply recolours red and moves the problem up; otherwise one or two rotations discharge it. The code follows CLRS and uses a single shared black sentinel `NIL`, so no case needs a null check.
+Deletion is the notorious part. Removing a red node is free; removing a black node leaves a path one black short, modeled as an "extra black" on the replacement node `x`, pushed upward by four cases based on the **sibling** `w`: a red sibling is rotated into a black-sibling case; a black sibling with black children simply recolours red and moves the problem up; otherwise one or two rotations discharge it. The code follows CLRS and uses a single shared black sentinel `NIL`, so no case needs a null check.
 
 ```c
 #ifndef RB_H
@@ -538,7 +538,7 @@ What the numbers say (absolute values depend on the machine; the ratios are what
 
 ### In the Linux kernel
 
-The kernel's `rbtree` is intrusive: you embed a `struct rb_node` in your own struct and supply your own search and insert loops with `rb_link_node()` and `rb_insert_color()`. The node colour is stored in the low bit of the parent pointer, so the node is only three words. It underlies the deadline/CFS-style scheduler runqueues (keyed by virtual runtime or deadline), epoll's interest list, and many other ordered indexes. See the *Linked lists* note for the same `container_of` pattern.
+The kernel's `rbtree` is intrusive: you embed a `struct rb_node` in your own struct and supply your own search and insert loops with `rb_link_node()` and `rb_insert_color()`. The node color is stored in the low bit of the parent pointer, so the node is only three words. It underlies the deadline/CFS-style scheduler runqueues (keyed by virtual runtime or deadline), epoll's interest list, and many other ordered indexes. See the *Linked lists* note for the same `container_of` pattern.
 
 ## Choosing
 

@@ -23,7 +23,7 @@ A **graph** `G = (V, E)` is a set of vertices and a set of edges between them; e
 
 ## Representations
 
-| Representation | Space | Edge `(u,v)`? | Iterate neighbours of `u` | Add edge | Best for |
+| Representation | Space | Edge `(u,v)`? | Iterate neighbors of `u` | Add edge | Best for |
 |---|---|---|---|---|---|
 | Adjacency matrix | `V²` bits/bytes | O(1) | O(V) | O(1) | Dense graphs, small `V`, bit-parallel algorithms (Floyd–Warshall) |
 | Adjacency list (linked) | `V + E` nodes of 16 B+ | O(deg) | O(deg), pointer chasing | O(1) | Dynamic graphs |
@@ -31,7 +31,7 @@ A **graph** `G = (V, E)` is a set of vertices and a set of edges between them; e
 | **CSR** (compressed sparse row) | `V + 1 + E` words, two arrays | O(deg) (O(log deg) if sorted) | O(deg), contiguous | rebuild | **Static** graphs, performance |
 | Edge list | `E` pairs | O(E) | O(E) | O(1) | Input format, Kruskal, sorting edges |
 
-CSR stores all neighbours of all vertices in one array `adj`, with `off[u] … off[u+1]` delimiting vertex `u`'s slice. Building it is a counting sort: count degrees, prefix-sum them into offsets, scatter the edges. It is the format used by high-performance graph libraries, sparse-matrix code (it *is* the CSR sparse matrix) and graph databases' analytic engines.
+CSR stores all neighbors of all vertices in one array `adj`, with `off[u] … off[u+1]` delimiting vertex `u`'s slice. Building it is a counting sort: count degrees, prefix-sum them into offsets, scatter the edges. It is the format used by high-performance graph libraries, sparse-matrix code (it *is* the CSR sparse matrix) and graph databases' analytic engines.
 
 ```c
 #ifndef GRAPH_H
@@ -167,7 +167,7 @@ recursive DFS on a path graph with L vertices, default 8 MB stack (run in a chil
   L =  1000000: crashed (stack overflow, SIGSEGV)
 ```
 
-- **CSR needs about a quarter of the memory** (two integer arrays) and BFS runs several times faster (**roughly 6–9×** in typical runs), because neighbours of a vertex sit in consecutive cache lines instead of being scattered pool nodes. Building is also faster than one-`malloc`-per-edge.
+- **CSR needs about a quarter of the memory** (two integer arrays) and BFS runs several times faster (**roughly 6–9×** in typical runs), because neighbors of a vertex sit in consecutive cache lines instead of being scattered pool nodes. Building is also faster than one-`malloc`-per-edge.
 - Linked lists with one `malloc` per edge are the slowest to build (allocator overhead) and add 16+ bytes of malloc metadata per node, not counted in the memory column.
 - A **dense matrix** for a million vertices would need a terabyte even at one byte per pair, which is why matrices are only for small or truly dense graphs.
 - The BFS visits every vertex and arc exactly once, `O(V + E)`; the speed difference is entirely memory behavior — the lesson of the linked-list note again.
@@ -185,7 +185,7 @@ DFS follows an edge as deep as possible before backing up, using a stack (explic
 | Edge type | When `v` is… | Meaning |
 |---|---|---|
 | Tree | undiscovered | part of the DFS forest |
-| Back | an ancestor of `u` (still "grey") | closes a **cycle** |
+| Back | an ancestor of `u` (still "gray") | closes a **cycle** |
 | Forward | a finished descendant of `u` | directed graphs only |
 | Cross | finished, neither ancestor nor descendant | directed graphs only |
 
@@ -196,8 +196,8 @@ The iterative form below keeps a per-vertex cursor to the next unexamined edge, 
 ## Components, bipartite graphs, topological order
 
 - **Connected components** (undirected): run BFS or DFS from each unvisited vertex; each run labels one component. `O(V + E)`. (Union–find solves the same problem incrementally — next-but-one note.)
-- **Bipartite** (two-colourable) graphs have no odd cycle. Two-colour during BFS; an edge between two vertices of the same colour proves an odd cycle. Applications: matching problems, scheduling with two resource classes, and (fittingly) checking that a graph can be drawn with two groups.
-- **Topological sort** orders the vertices of a **DAG** so that every edge goes from earlier to later. Two linear-time algorithms: **Kahn's** removes vertices with in-degree 0 and decrements their neighbours — if some vertices are never freed, they lie on or behind a cycle; **DFS-based** emits vertices in reverse finish order and detects cycles through grey-vertex back edges. Both are implemented and are checked against each other.
+- **Bipartite** (two-colourable) graphs have no odd cycle. Two-color during BFS; an edge between two vertices of the same color proves an odd cycle. Applications: matching problems, scheduling with two resource classes, and (fittingly) checking that a graph can be drawn with two groups.
+- **Topological sort** orders the vertices of a **DAG** so that every edge goes from earlier to later. Two linear-time algorithms: **Kahn's** removes vertices with in-degree 0 and decrements their neighbors — if some vertices are never freed, they lie on or behind a cycle; **DFS-based** emits vertices in reverse finish order and detects cycles through gray-vertex back edges. Both are implemented and are checked against each other.
 
 ```c
 #include <assert.h>
@@ -426,5 +426,5 @@ Recursive DFS uses stack space proportional to the longest path, not to `V`. The
 2. BFS and DFS both run in `O(V + E)`; BFS gives layers and shortest unweighted paths, DFS gives edge classification, cycle detection and finish orders.
 3. Mark a vertex when it is first discovered; always loop over all start vertices.
 4. A directed graph is acyclic iff DFS has no back edge; Kahn's algorithm and reverse-finish-order DFS both produce topological orders.
-5. A graph is bipartite iff it has no odd cycle; BFS two-colouring decides it in linear time.
+5. A graph is bipartite iff it has no odd cycle; BFS two-coloring decides it in linear time.
 6. Use an explicit stack for deep graphs: recursive DFS dies on a million-vertex path.

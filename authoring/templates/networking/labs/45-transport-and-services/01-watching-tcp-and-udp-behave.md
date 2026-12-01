@@ -10,7 +10,7 @@ env: browser
 terminal:
   - ip link set lo up
   - ./transport
-summary: "Four exercises that make transport-layer behaviour visible with a short C program that reads the kernel's TCP table (/proc/net/tcp, the data `ss` shows): the states of a connection from LISTEN to TIME-WAIT, the difference between connection refused and a timeout, why TCP is a byte stream that merges writes while UDP keeps datagram boundaries, and what UDP does when nobody is listening."
+summary: "Four exercises that make transport-layer behavior visible with a short C program that reads the kernel's TCP table (/proc/net/tcp, the data `ss` shows): the states of a connection from LISTEN to TIME-WAIT, the difference between connection refused and a timeout, why TCP is a byte stream that merges writes while UDP keeps datagram boundaries, and what UDP does when nobody is listening."
 prerequisites:
   - "TCP and UDP: The Transport Layer"
   - "DNS: Names, Resolvers and Records"

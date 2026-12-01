@@ -65,7 +65,7 @@
     "id": "performance-reliability",
     "title": "Performance and reliability",
     "audience": "Experienced engineers who tune and run production systems",
-    "summary": "Data structures with cache and system behaviour in mind, then measurement, containers and the network stack.",
+    "summary": "Data structures with cache and system behavior in mind, then measurement, containers and the network stack.",
     "modules": [
       { "track": "dsa", "module": "Foundations" },
       { "track": "dsa", "module": "Searching and Sorting" },

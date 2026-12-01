@@ -52,7 +52,7 @@ What to notice:
 
 ## CMake
 
-CMake generates build files (Makefiles, Ninja) from a declarative description centred on **targets** with usage requirements that propagate:
+CMake generates build files (Makefiles, Ninja) from a declarative description centered on **targets** with usage requirements that propagate:
 
 {{include c/build/CMakeLists.txt}}
 

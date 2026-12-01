@@ -22,7 +22,7 @@ sources:
     url: https://www.kernel.org/doc/html/latest/scheduler/sched-deadline.html
 ---
 
-A **greedy algorithm** builds a solution by repeatedly making the choice that looks best *right now* and never reconsidering. It is the simplest and fastest algorithmic paradigm — usually a sort plus a scan, `O(n log n)` — and it is correct only for problems with special structure. The craft of greedy algorithms is therefore mostly about **proof**: knowing when the local choice is safe, and recognising when it is not (see the counterexamples below, and the coin-change failure in the dynamic-programming note).
+A **greedy algorithm** builds a solution by repeatedly making the choice that looks best *right now* and never reconsidering. It is the simplest and fastest algorithmic paradigm — usually a sort plus a scan, `O(n log n)` — and it is correct only for problems with special structure. The craft of greedy algorithms is therefore mostly about **proof**: knowing when the local choice is safe, and recognizing when it is not (see the counterexamples below, and the coin-change failure in the dynamic-programming note).
 
 ## Why a greedy choice can be safe
 
@@ -31,7 +31,7 @@ Two standard proof techniques cover almost every case.
 - **Greedy-choice property via an exchange argument.** Take any optimal solution `O`. Show that you can *swap* its first decision for the greedy one without making it worse. Then some optimal solution begins with the greedy choice, and by optimal substructure the rest of the problem is the same problem, smaller.
 - **Greedy stays ahead.** Show that after each step the greedy solution is at least as good as any other partial solution by some measure, and conclude that it ends at least as good.
 
-If a problem has optimal substructure but the exchange argument fails, you need dynamic programming. The theory of **matroids** (Edmonds, 1971) characterises exactly when the simple "sort by weight, take whatever stays independent" greedy is optimal: it covers minimum spanning trees (the previous graph note), scheduling with deadlines and several other problems, and is why Kruskal's algorithm works. Dijkstra's algorithm is also greedy: the closest unsettled vertex is final because weights are non-negative.
+If a problem has optimal substructure but the exchange argument fails, you need dynamic programming. The theory of **matroids** (Edmonds, 1971) characterizes exactly when the simple "sort by weight, take whatever stays independent" greedy is optimal: it covers minimum spanning trees (the previous graph note), scheduling with deadlines and several other problems, and is why Kruskal's algorithm works. Dijkstra's algorithm is also greedy: the closest unsettled vertex is final because weights are non-negative.
 
 ## Four classic problems
 
@@ -49,7 +49,7 @@ Unit-time jobs have deadlines and profits; at most one job runs per time slot an
 
 ### Earliest-deadline-first scheduling
 
-A real-time cousin: for a single processor and jobs with deadlines, running the job with the **earliest deadline** first schedules everything whenever any schedule can (Liu & Layland showed EDF is optimal for preemptive uniprocessor scheduling, schedulable up to 100 % utilisation). Linux implements it as the `SCHED_DEADLINE` policy.
+A real-time cousin: for a single processor and jobs with deadlines, running the job with the **earliest deadline** first schedules everything whenever any schedule can (Liu & Layland showed EDF is optimal for preemptive uniprocessor scheduling, schedulable up to 100 % utilization). Linux implements it as the `SCHED_DEADLINE` policy.
 
 ```c
 #include <assert.h>
@@ -337,10 +337,10 @@ Practical notes: real formats **limit the code length** (DEFLATE: 15 bits) using
 | 0/1 knapsack by value/weight ratio | the (10,60), (20,100), (30,120) example above |
 | Interval scheduling by earliest start or shortest length | the random instances above |
 | Shortest path by always taking the cheapest next edge | graphs where an expensive first edge leads to cheap rest (Dijkstra tracks *accumulated* distance, not edge cost) |
-| Travelling salesman: nearest neighbour | by arbitrary factors (it has no constant approximation guarantee) |
-| Graph colouring: first fit | can use `n/2` colours on a bipartite graph in bad vertex order |
+| Travelling salesman: nearest neighbor | by arbitrary factors (it has no constant approximation guarantee) |
+| Graph coloring: first fit | can use `n/2` colors on a bipartite graph in bad vertex order |
 
-Greedy is also a respectable **approximation** technique when exact greedy fails: greedy set cover is within a factor `ln n` of optimal (and that is essentially the best possible unless P = NP); greedy for submodular maximisation gives `1 − 1/e`; Graham's list scheduling is a 2-approximation for makespan.
+Greedy is also a respectable **approximation** technique when exact greedy fails: greedy set cover is within a factor `ln n` of optimal (and that is essentially the best possible unless P = NP); greedy for submodular maximization gives `1 − 1/e`; Graham's list scheduling is a 2-approximation for makespan.
 
 ## Pitfalls
 

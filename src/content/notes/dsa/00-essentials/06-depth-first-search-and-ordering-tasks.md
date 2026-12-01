@@ -19,7 +19,7 @@ sources:
 
 ## The idea: go deep, then back up
 
-Imagine exploring a maze with a ball of string. At every junction you take an unexplored corridor and keep going; at a dead end (or a place you have already been) you retrace your steps to the last junction with an unexplored corridor. In code, the retracing is free: a **recursive function** that calls itself for each unvisited neighbour remembers where to resume, using the call stack (see *More Control Flow* for how recursion uses the stack).
+Imagine exploring a maze with a ball of string. At every junction you take an unexplored corridor and keep going; at a dead end (or a place you have already been) you retrace your steps to the last junction with an unexplored corridor. In code, the retracing is free: a **recursive function** that calls itself for each unvisited neighbor remembers where to resume, using the call stack (see *More Control Flow* for how recursion uses the stack).
 
 ```c
 #include <stdio.h>
@@ -80,9 +80,9 @@ task order (reverse of finishing order): F G A C B D E
 
 The graph has arrows A→B, A→C, B→D, C→D, D→E and, separately, F→G. The program prints each vertex when it is first reached, indented by its depth:
 
-1. Start at **A**. Its first neighbour is B, so go deeper to **B**; B's neighbour is D, so go to **D**, then **E**.
+1. Start at **A**. Its first neighbor is B, so go deeper to **B**; B's neighbor is D, so go to **D**, then **E**.
 2. E has no outgoing edges: dead end. Back up to D (nothing else), back to B (nothing else), back to A.
-3. A's next neighbour is **C**. C's neighbour D is already visited, so C is a dead end too. Back at A there is nothing left, so DFS from A is finished.
+3. A's next neighbor is **C**. C's neighbor D is already visited, so C is a dead end too. Back at A there is nothing left, so DFS from A is finished.
 
 Two details are essential:
 
@@ -106,7 +106,7 @@ Both visit each vertex and each edge once: O(V + E) with adjacency lists (O(V²)
 
 Many real problems are "do these things, but some must come before others": compiling files that depend on headers, installing packages, taking courses with prerequisites. Model the tasks as a graph with an arrow *before → after*. A valid order, with every prerequisite before the task that needs it, is a **topological order**, and DFS finds one almost for free:
 
-- Record each vertex **after** all the vertices it points to have been finished (the `order[pos++] = v` line placed *after* the loop over neighbours).
+- Record each vertex **after** all the vertices it points to have been finished (the `order[pos++] = v` line placed *after* the loop over neighbors).
 - **Reverse** that finishing order.
 
 Why it works: a vertex finishes only after everything it points to has finished, so in the finishing order every vertex appears *after* its successors; reversing puts it *before* them. The program's last line prints one valid order, `F G A C B D E`: A before B and C, B and C before D, D before E, and F before G. Several valid orders exist (the earlier BFS-based Kahn algorithm in *Practice: Graph Algorithms* would give another), and any of them is correct.

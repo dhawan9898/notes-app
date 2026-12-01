@@ -1,5 +1,5 @@
 ---
-title: IPv6 Addresses and Neighbour Discovery
+title: IPv6 Addresses and Neighbor Discovery
 track: networking
 module: IPv6
 moduleOrder: 4
@@ -9,7 +9,7 @@ minutes: 45
 env: browser
 terminal:
   - ./ipv6_practice
-summary: "Five exercises on the IPv6 module: writing and compressing addresses, classifying address types, deriving an EUI-64 interface ID and a solicited-node multicast address, planning /64 subnets, and watching link-local addressing and neighbour discovery work in a two-host lab, with a verified C program and captured output."
+summary: "Five exercises on the IPv6 module: writing and compressing addresses, classifying address types, deriving an EUI-64 interface ID and a solicited-node multicast address, planning /64 subnets, and watching link-local addressing and neighbor discovery work in a two-host lab, with a verified C program and captured output."
 prerequisites:
   - "IPv6 Header, Extension Headers and Addressing"
   - "ICMPv6, Neighbor Discovery, SLAAC and DAD"
@@ -34,11 +34,11 @@ IPv6 looks intimidating until you notice it is the same ideas as IPv4 with more 
 
 **3. EUI-64.** Build the interface ID that SLAAC derives from MAC `00:1a:2b:3c:4d:5e` and the resulting address in `2001:db8:1:2::/64`. Why do modern systems usually avoid this method?
 
-**4. Solicited-node multicast.** To resolve `2001:db8::1a:2b3c:4d5e`, which multicast address does the neighbour solicitation go to, and why is that better than a broadcast?
+**4. Solicited-node multicast.** To resolve `2001:db8::1a:2b3c:4d5e`, which multicast address does the neighbor solicitation go to, and why is that better than a broadcast?
 
 **5. Subnet planning.** How many `/64` subnets does a `/48` contain, what are the first three, and how many addresses are in one `/64`? Why are `/64`s used even for a link between two routers?
 
-**6. Lab: neighbours without configuration.** Connect two hosts with a virtual cable, change nothing, and show their addresses, ping one from the other, read the neighbour table and ping the all-nodes multicast address. (This part needs network namespaces and virtual Ethernet pairs, which the in-browser Linux does not have: do it on your own Linux machine or virtual machine; the transcript below was captured on one.)
+**6. Lab: neighbors without configuration.** Connect two hosts with a virtual cable, change nothing, and show their addresses, ping one from the other, read the neighbor table and ping the all-nodes multicast address. (This part needs network namespaces and virtual Ethernet pairs, which the in-browser Linux does not have: do it on your own Linux machine or virtual machine; the transcript below was captured on one.)
 
 ## Answers
 
@@ -59,9 +59,9 @@ Try before opening.
 
 **3.** EUI-64 splits the 48-bit MAC in two, inserts `ff:fe` in the middle, and **flips the universal/local bit** (the second-lowest bit of the first byte): `00:1a:2b:3c:4d:5e` becomes `021a:2bff:fe3c:4d5e`, giving `2001:db8:1:2:21a:2bff:fe3c:4d5e`. It is deterministic and needs no state, but the interface ID reveals the hardware address and stays the same on every network, so a device can be **tracked** wherever it goes. Modern systems use stable-privacy addresses (RFC 7217) and temporary random addresses (RFC 8981) instead.
 
-**4.** The solicited-node address is the fixed prefix `ff02::1:ff00:0/104` plus the **last 24 bits** of the unicast address: here `ff02::1:ff3c:4d5e`. Only hosts whose address ends in the same 24 bits listen to that group, so a neighbour solicitation interrupts one or a few hosts instead of every host on the link, which is what an ARP broadcast does. Switches that snoop multicast can forward it to just those ports. This is how IPv6 neighbour discovery replaces ARP.
+**4.** The solicited-node address is the fixed prefix `ff02::1:ff00:0/104` plus the **last 24 bits** of the unicast address: here `ff02::1:ff3c:4d5e`. Only hosts whose address ends in the same 24 bits listen to that group, so a neighbor solicitation interrupts one or a few hosts instead of every host on the link, which is what an ARP broadcast does. Switches that snoop multicast can forward it to just those ports. This is how IPv6 neighbor discovery replaces ARP.
 
-**5.** A `/48` has 2^(64−48) = 65,536 `/64` subnets (`2001:db8:abcd::/64`, `2001:db8:abcd:1::/64`, ...). One `/64` holds 2^64 addresses, so you never count hosts per subnet. The `/64` boundary is hard-wired into SLAAC, neighbour discovery and many implementations, so even point-to-point links usually get a `/64` (some networks use `/127` on router links, RFC 6164, to avoid ping-pong attacks and neighbour-table exhaustion). Plan with the *nibble boundary* (`/48`, `/52`, `/56`, `/60`, `/64`) so the prefix is readable in hexadecimal and reverse DNS (`ip6.arpa`) delegates cleanly.
+**5.** A `/48` has 2^(64−48) = 65,536 `/64` subnets (`2001:db8:abcd::/64`, `2001:db8:abcd:1::/64`, ...). One `/64` holds 2^64 addresses, so you never count hosts per subnet. The `/64` boundary is hard-wired into SLAAC, neighbor discovery and many implementations, so even point-to-point links usually get a `/64` (some networks use `/127` on router links, RFC 6164, to avoid ping-pong attacks and neighbor-table exhaustion). Plan with the *nibble boundary* (`/48`, `/52`, `/56`, `/60`, `/64`) so the prefix is readable in hexadecimal and reverse DNS (`ip6.arpa`) delegates cleanly.
 
 **6. The lab.** Start a scratch environment, then run the commands (shown with the output of a real run; MAC-derived addresses differ every time, so they appear as `<...>`):
 
@@ -110,13 +110,13 @@ b: fe80::7422:f3ff:fe78:6dd6/64 scope link
 fe80::/64 dev ea metric 256
 ```
 
-What to notice: both interfaces **configured themselves** with a link-local `fe80::` address as soon as they came up (here derived from the MAC, which is why `ff:fe` appears in the middle), which is how IPv6 hosts can talk on a link before any router or DHCP server exists. A link-local address is ambiguous on a host with several interfaces (every link has an `fe80::/64`), so you must say which interface with `%ea`. The neighbour table shows IPv6's ARP replacement: `REACHABLE` means a recent confirmation that the neighbour answers. `ff02::1` reaches all hosts on the link. Adding `2001:db8:1::1/64` created the on-link route `2001:db8:1::/64` automatically; the `nodad` option skipped duplicate address detection to avoid a one-second wait in the lab (never do that on real networks).
+What to notice: both interfaces **configured themselves** with a link-local `fe80::` address as soon as they came up (here derived from the MAC, which is why `ff:fe` appears in the middle), which is how IPv6 hosts can talk on a link before any router or DHCP server exists. A link-local address is ambiguous on a host with several interfaces (every link has an `fe80::/64`), so you must say which interface with `%ea`. The neighbor table shows IPv6's ARP replacement: `REACHABLE` means a recent confirmation that the neighbor answers. `ff02::1` reaches all hosts on the link. Adding `2001:db8:1::1/64` created the on-link route `2001:db8:1::/64` automatically; the `nodad` option skipped duplicate address detection to avoid a one-second wait in the lab (never do that on real networks).
 
 </details>
 
 ## Key takeaways
 
-1. Drop leading zeros, compress the longest zero run once with `::`, and recognise the prefix families: `fe80::/10` link-local, `fc00::/7` unique local, `2000::/3` global, `ff00::/8` multicast.
+1. Drop leading zeros, compress the longest zero run once with `::`, and recognize the prefix families: `fe80::/10` link-local, `fc00::/7` unique local, `2000::/3` global, `ff00::/8` multicast.
 2. EUI-64 and solicited-node addresses are pure bit manipulation of the MAC or unicast address; EUI-64 leaks identity, so privacy addresses are used instead.
 3. A `/48` holds 65,536 `/64`s, and the `/64` is the standard subnet size.
-4. IPv6 hosts self-configure link-local addresses, find neighbours with multicast neighbour discovery instead of ARP, and need `%interface` for link-local destinations.
+4. IPv6 hosts self-configure link-local addresses, find neighbors with multicast neighbor discovery instead of ARP, and need `%interface` for link-local destinations.

@@ -51,7 +51,7 @@ The C standard library is small, old and sharp. Many of its functions were desig
 Observations:
 
 - `atoi("abc")` and `atoi("12abc")` give 0 and 12 with no way to detect the problem.
-- `strtol` with **base 0** recognises `0x` (hex) and leading `0` (octal); with base 10 the `0x1f` string stops at the `x`. Be careful when parsing user input that might start with a zero: with base 0 `"010"` means 8.
+- `strtol` with **base 0** recognizes `0x` (hex) and leading `0` (octal); with base 10 the `0x1f` string stops at the `x`. Be careful when parsing user input that might start with a zero: with base 0 `"010"` means 8.
 - The **`qsort` comparator `a - b`** is a classic bug: for `INT_MAX` and `INT_MIN` the subtraction overflows (undefined behavior), so the first output is not sorted. Return `(a > b) - (a < b)` instead. Note too that `qsort` is not guaranteed stable, and `bsearch` requires an array sorted with the *same* comparator.
 
 ## Strings and memory functions

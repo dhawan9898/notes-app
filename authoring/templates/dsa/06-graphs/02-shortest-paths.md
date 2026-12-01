@@ -80,7 +80,7 @@ Observe:
 
 Bellman–Ford relaxes **every edge**, `V − 1` times. After pass `i` all shortest paths with at most `i` edges are correct, and a simple path has at most `V − 1` edges. If a further pass still improves some distance, a **negative cycle** is reachable from the source and shortest paths are undefined (you can loop forever lowering the cost). It stops early when a pass changes nothing.
 
-It is slower (`O(V·E)`) but handles negative weights, and — more importantly for networking — it is the algorithm that *distributes*. In a **distance-vector** protocol such as RIP (see *Distance-Vector Routing and RIP*), each router repeatedly relaxes "my cost to destination `d` via neighbour `n` is `n`'s advertised cost plus the link": exactly one Bellman–Ford pass over the network per update interval. Its known failure mode is also Bellman–Ford's: without negative edges but with a topology change, costs can "count to infinity", which RIP bounds by declaring 16 hops unreachable (RFC 2453).
+It is slower (`O(V·E)`) but handles negative weights, and — more importantly for networking — it is the algorithm that *distributes*. In a **distance-vector** protocol such as RIP (see *Distance-Vector Routing and RIP*), each router repeatedly relaxes "my cost to destination `d` via neighbor `n` is `n`'s advertised cost plus the link": exactly one Bellman–Ford pass over the network per update interval. Its known failure mode is also Bellman–Ford's: without negative edges but with a topology change, costs can "count to infinity", which RIP bounds by declaring 16 hops unreachable (RFC 2453).
 
 Negative edges are rare in practice, but they appear in currency arbitrage detection (log-transformed exchange rates produce negative cycles), difference-constraint systems in schedulers and static analysis, and as reduced edge weights inside Johnson's algorithm.
 
@@ -113,7 +113,7 @@ Real systems extend this: **bidirectional search**, **ALT** (A* with landmarks a
 
 Every router in an OSPF area (and every IS-IS level) holds the same link-state database, builds the graph, and runs Dijkstra with itself as the root — the "SPF calculation" in RFC 2328 §16.1 (see *OSPFv2 Operation: Neighbors, DR/BDR, Flooding and SPF*). Link costs are the non-negative interface metrics, so Dijkstra applies directly. Two additions matter for routers:
 
-- Besides the distance, each vertex records its **next hop(s)** — the first-hop neighbours of the root on the shortest paths. When several paths tie, all first hops are kept: **ECMP**, which the forwarding table then load-balances over.
+- Besides the distance, each vertex records its **next hop(s)** — the first-hop neighbors of the root on the shortest paths. When several paths tie, all first hops are kept: **ECMP**, which the forwarding table then load-balances over.
 - The result is a tree of next hops, installed in the RIB/FIB; the SPF is rerun (after a throttle delay) whenever the LSDB changes.
 
 The program below computes the SPF tree for a seven-router topology with the classic array-based `O(V²)` Dijkstra (as in the RFC's pseudocode), merging next-hop sets on equal-cost ties.
@@ -122,7 +122,7 @@ The program below computes the SPF tree for a seven-router topology with the cla
 
 {{run dsa/paths :: gcc -std=gnu11 -O2 -Wall -Wextra spf.c -o spf && ./spf}}
 
-`R4` is reachable at cost 20 through both `R2` and `R3` (two equal-cost paths through different neighbours), so R1 installs both next hops for `R4` and everything behind it. `R6` shows a subtlety: its best cost 50 is reached both via `R5` (30 + 20) and via `R7` (40 + 10); both routes share the same first hops so the next-hop set is the same, but a router implementing per-path accounting would keep two distinct paths — as would multipath-aware weights. BGP, by contrast, is not a shortest-path algorithm: it is *path-vector* with policy (see the BGP notes).
+`R4` is reachable at cost 20 through both `R2` and `R3` (two equal-cost paths through different neighbors), so R1 installs both next hops for `R4` and everything behind it. `R6` shows a subtlety: its best cost 50 is reached both via `R5` (30 + 20) and via `R7` (40 + 10); both routes share the same first hops so the next-hop set is the same, but a router implementing per-path accounting would keep two distinct paths — as would multipath-aware weights. BGP, by contrast, is not a shortest-path algorithm: it is *path-vector* with policy (see the BGP notes).
 
 ## Pitfalls
 

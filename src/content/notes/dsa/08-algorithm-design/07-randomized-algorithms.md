@@ -126,7 +126,7 @@ Reading the results:
 - Over 200 runs the cost varies between roughly 310,000 and 394,000: **the running time is a random variable, but the output is always sorted.** That is what Las Vegas means.
 - Quickselect found the correct k-th element in all 200 random trials (checked against a full sort), with about 3 comparisons per element, matching the bound.
 
-**Generating random numbers correctly** is part of the algorithm. `rnd_below(n)` above uses rejection to avoid *modulo bias*: `x % n` for a 64-bit `x` slightly favours small residues unless `n` divides 2⁶⁴, which for large `n` is a measurable skew. Use a good generator (xorshift64, PCG, `getrandom` for security) and never `rand() % n` when quality matters. Shuffling uses **Fisher–Yates** (swap element *i* with a random element of positions 0..i), which produces each permutation with equal probability; the common bug of swapping each element with a random element of the *whole* array makes some permutations more likely than others.
+**Generating random numbers correctly** is part of the algorithm. `rnd_below(n)` above uses rejection to avoid *modulo bias*: `x % n` for a 64-bit `x` slightly favors small residues unless `n` divides 2⁶⁴, which for large `n` is a measurable skew. Use a good generator (xorshift64, PCG, `getrandom` for security) and never `rand() % n` when quality matters. Shuffling uses **Fisher–Yates** (swap element *i* with a random element of positions 0..i), which produces each permutation with equal probability; the common bug of swapping each element with a random element of the *whole* array makes some permutations more likely than others.
 
 ## Monte Carlo: trading certainty for speed
 
@@ -261,7 +261,7 @@ How the measurements line up with the theory:
 ## More places randomness helps
 
 - **Hashing**: choosing the hash function at random from a universal family defeats adversarial inputs (see the hash table note's flooding experiment); **treaps** and **skip lists** use random priorities and levels to stay balanced without rotations; **Bloom filters** and **count-min sketches** are Monte Carlo data structures (see the probabilistic structures note).
-- **Hashing for similarity**: MinHash and locality-sensitive hashing estimate set similarity and find near neighbours.
+- **Hashing for similarity**: MinHash and locality-sensitive hashing estimate set similarity and find near neighbors.
 - **Load balancing**: "power of two choices" (pick two servers at random, use the less loaded) reduces the maximum load from `log n / log log n` to `log log n`.
 - **Randomized rounding** and **random sampling** for approximation algorithms; **Monte Carlo simulation** and **MCMC** for numerical estimates (error shrinks as 1/√samples).
 - **Property-based testing and fuzzing** are randomized search for counterexamples; seeds must be logged so failures can be reproduced.

@@ -42,7 +42,7 @@ MPLS sits between layer 2 and layer 3 (a "layer 2.5" shim). Ethernet EtherType `
 
 - **Label** (20 bits, ~1M values), **TC** (traffic class, 3 bits, was EXP; used for QoS), **S** (bottom of stack; 1 on the last entry), **TTL**.
 - Labels stack: the topmost label is processed by the forwarding nodes; inner labels carry services.
-- Reserved labels: **0** IPv4 explicit null, **1** router alert, **2** IPv6 explicit null, **3 implicit null** (signalling "pop it"), 7 entropy label indicator, 13 GAL, 14 OAM alert; 16+ are dynamically allocated (16–1,048,575).
+- Reserved labels: **0** IPv4 explicit null, **1** router alert, **2** IPv6 explicit null, **3 implicit null** (signaling "pop it"), 7 entropy label indicator, 13 GAL, 14 OAM alert; 16+ are dynamically allocated (16–1,048,575).
 - Each label adds 4 bytes to the packet: account for **MTU** (a 2-label VPN frame needs +8; typically set the core MTU to 1530+ or jumbo).
 
 ## Roles and operations

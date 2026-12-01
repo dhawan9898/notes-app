@@ -33,5 +33,8 @@ int main(void) {
     check_int("is_palindrome(\"\") (empty)", is_palindrome(""), 1);
     check_int("is_palindrome(\"!!\") (no letters)", is_palindrome("!!"), 1);
     check_int("is_palindrome(\"ab, cb\")", is_palindrome("ab, cb"), 0);
+    check_int("is_palindrome(\"1a2\") (digits count)", is_palindrome("1a2"), 0);
+    check_int("is_palindrome(\"No 1 on, 1\") (digits count)", is_palindrome("No 1 on, 1"), 0);
+    check_int("is_palindrome(\"12321\")", is_palindrome("12321"), 1);
     return summary();
 }

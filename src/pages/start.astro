@@ -81,7 +81,7 @@ const plans = Object.entries(starts).map(([key, st]) => {
           <ol class="plan-steps">
             <li><span class="plan-n">1</span><span><b>Read</b> <a href={lessonHref(p.first)}>{p.first.data.title}</a> <span class="muted">({p.firstMin} min)</span>. Each lesson ends with key takeaways; tick it off when you’re done.</span></li>
             {p.problem
-              ? <li><span class="plan-n">2</span><span><b>Practise</b> with <a href={problemHref(p.problem)}>{p.problem.title}</a> <span class="muted">({p.problem.difficulty.toLowerCase()})</span>. The code runs and is checked right here in your browser.</span></li>
+              ? <li><span class="plan-n">2</span><span><b>Practice</b> with <a href={problemHref(p.problem)}>{p.problem.title}</a> <span class="muted">({p.problem.difficulty.toLowerCase()})</span>. The code runs and is checked right here in your browser.</span></li>
               : <li><span class="plan-n">2</span><span><b>Check yourself</b> with the exercises at the end of each lab and the glossary when a term is new.</span></li>}
             {p.lab
               ? <li><span class="plan-n">3</span><span><b>Try it for real</b> in the lab <a href={labHref(p.lab)}>{p.lab.data.title}</a>{p.lab.data.env === 'browser' ? ', which runs in the Linux terminal inside this app.' : '.'}</span></li>

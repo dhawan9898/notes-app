@@ -20,7 +20,7 @@ sources:
     url: https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html
 ---
 
-You do not need root to practise systemd: every user can run a private manager with `systemctl --user` and start throwaway units with `systemd-run --user`. (This needs a normal login session; over plain SSH you may need `export XDG_RUNTIME_DIR=/run/user/$(id -u)`.) Predict each result, then run it.
+You do not need root to practice systemd: every user can run a private manager with `systemctl --user` and start throwaway units with `systemd-run --user`. (This needs a normal login session; over plain SSH you may need `export XDG_RUNTIME_DIR=/run/user/$(id -u)`.) Predict each result, then run it.
 
 ## Exercises
 
@@ -30,7 +30,7 @@ You do not need root to practise systemd: every user can run a private manager w
 
 **3. Why did it fail?** Run `sh -c 'echo working; exit 3'` as a transient service. Which properties tell you the unit failed and with what code? What do the restart policies `Restart=on-failure`, `always` and `no` each do with this unit?
 
-**4. Read a schedule.** What does the calendar expression `Mon..Fri 09:00` normalise to, and when does it next elapse? How many microseconds is `1h 30min`? Which command answers these questions?
+**4. Read a schedule.** What does the calendar expression `Mon..Fri 09:00` normalize to, and when does it next elapse? How many microseconds is `1h 30min`? Which command answers these questions?
 
 **5. A hardened unit.** Write a service unit for a report generator that runs as an unprivileged throwaway user, can never gain privileges, sees a read-only file system apart from its own private `/tmp`, cannot see `/home` and may use at most 200 MB of memory. Check it with the verifier.
 
@@ -102,7 +102,7 @@ Original: 1h 30min
    Human: 1h 30min
 ```
 
-The normalised form spells out the full pattern `weekday year-month-day hour:minute:second`, with `*` for "every": every weekday, any date, at 09:00:00. `systemd-analyze calendar` shows when it will **actually next fire**, in local time and UTC, which catches time zone mistakes before they reach production. `1h 30min` is 5,400,000,000 microseconds (`5400 s × 10⁶`). Use these checks when writing `OnCalendar=` and `OnUnitActiveSec=` in a timer (see *systemd Timers, cgroups v2 and Resource Control*); add `Persistent=true` so a timer that was missed while the machine was off runs once at the next boot.
+The normalized form spells out the full pattern `weekday year-month-day hour:minute:second`, with `*` for "every": every weekday, any date, at 09:00:00. `systemd-analyze calendar` shows when it will **actually next fire**, in local time and UTC, which catches time zone mistakes before they reach production. `1h 30min` is 5,400,000,000 microseconds (`5400 s × 10⁶`). Use these checks when writing `OnCalendar=` and `OnUnitActiveSec=` in a timer (see *systemd Timers, cgroups v2 and Resource Control*); add `Persistent=true` so a timer that was missed while the machine was off runs once at the next boot.
 
 **5.**
 

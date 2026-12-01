@@ -20,7 +20,7 @@ sources:
   - label: "Limoncelli, Hogan, Chalup — The Practice of System and Network Administration, Ch. 14 (Debugging)"
 ---
 
-"The internet is down" can mean a dozen different faults. The professionals' advantage is not secret knowledge; it is a method: **split the problem in half, test one layer, and move on only when it passes.** This note gives that method and shows the five failures you will meet most, using output captured from real tests so you recognise the messages.
+"The internet is down" can mean a dozen different faults. The professionals' advantage is not secret knowledge; it is a method: **split the problem in half, test one layer, and move on only when it passes.** This note gives that method and shows the five failures you will meet most, using output captured from real tests so you recognize the messages.
 
 ## The method
 

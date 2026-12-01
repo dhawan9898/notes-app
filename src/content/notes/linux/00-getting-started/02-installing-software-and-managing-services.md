@@ -44,7 +44,7 @@ The everyday commands (Debian/Ubuntu on the left, Fedora/RHEL on the right; the 
 | Which package owns a file? | `dpkg -S /usr/bin/ls` | `rpm -qf /usr/bin/ls` |
 | Files in a package | `dpkg -L coreutils` | `rpm -ql coreutils` |
 
-Two facts that matter: `apt update` only refreshes the *catalogue* (it installs nothing), and the repository is signed so packages cannot be altered in transit.
+Two facts that matter: `apt update` only refreshes the *catalog* (it installs nothing), and the repository is signed so packages cannot be altered in transit.
 
 ### Read-only queries you can run safely
 
@@ -165,7 +165,7 @@ To run something regularly, use **cron** (`crontab -e`; five time fields: minute
 
 ## Pitfalls
 
-- Forgetting `apt update` before installing (stale catalogue, "package not found").
+- Forgetting `apt update` before installing (stale catalog, "package not found").
 - Mixing installation methods (a distribution package plus a manual `make install` of the same program).
 - Editing files in `/usr/lib/systemd/system` directly (they are overwritten on upgrade; use `systemctl edit`).
 - Starting a service but not enabling it (it vanishes at reboot), or enabling but not starting.

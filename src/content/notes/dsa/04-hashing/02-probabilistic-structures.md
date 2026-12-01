@@ -116,7 +116,7 @@ Read the table carefully:
 - **FNV-1a** is byte-at-a-time and passes the bucket test, but its avalanche is incomplete on short inputs (some input bits move only ~9 output bits).
 - **`mix64`** is within noise of ideal on every input bit.
 
-Two more points. First, for *adversarial* inputs (network-facing hash tables), no fixed function is safe: an attacker who knows it can craft colliding keys and degrade a table to O(n) per operation (hash flooding). The defence is a keyed pseudo-random function — **SipHash** is what Python, Rust and the Linux kernel use for this — with a random per-process key. Second, the guarantees of the structures below are proven for *random* hash functions; a good mixer approximates that for non-adversarial data, and the experiments here check that it does.
+Two more points. First, for *adversarial* inputs (network-facing hash tables), no fixed function is safe: an attacker who knows it can craft colliding keys and degrade a table to O(n) per operation (hash flooding). The defense is a keyed pseudo-random function — **SipHash** is what Python, Rust and the Linux kernel use for this — with a random per-process key. Second, the guarantees of the structures below are proven for *random* hash functions; a good mixer approximates that for non-adversarial data, and the experiments here check that it does.
 
 ## 2. Bloom filter: set membership in ~10 bits per key
 

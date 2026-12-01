@@ -59,7 +59,7 @@ $ tr -cs 'A-Za-z' '\n' < story.txt | tr 'A-Z' 'a-z' | sort | uniq -c | sort -rn 
       2 quick
 ```
 
-The first `tr -cs 'A-Za-z' '\n'` replaces every run of non-letters (`-c` complement, `-s` squeeze) with one newline, giving one word per line; the second lower-cases. `sort` groups identical words so `uniq -c` can count adjacent duplicates (**`uniq` only compares neighbouring lines, so it needs sorted input**); `sort -rn` orders by count, highest first. The classic idiom works because each tool does one job and the pipe connects them.
+The first `tr -cs 'A-Za-z' '\n'` replaces every run of non-letters (`-c` complement, `-s` squeeze) with one newline, giving one word per line; the second lower-cases. `sort` groups identical words so `uniq -c` can count adjacent duplicates (**`uniq` only compares neighboring lines, so it needs sorted input**); `sort -rn` orders by count, highest first. The classic idiom works because each tool does one job and the pipe connects them.
 
 **2.**
 

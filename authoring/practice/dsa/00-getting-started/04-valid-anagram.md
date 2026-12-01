@@ -27,4 +27,10 @@ Are two words made of exactly the same letters, with the same counts? Case does 
 
 ## Explanation
 
-**Cost.** O(n), O(1) (a 26-entry table).
+**Idea: count the letters.** Two words are anagrams exactly when every letter occurs the same number of times in both. Keep a table of 26 counters. Walk the first word and add 1 for each letter (`tolower(c) - 'a'` gives its index); walk the second word and subtract 1. If every counter is back to 0, the counts matched.
+
+**Why a table and not sorting.** Sorting both words and comparing also works, but it costs O(n log n) and changes (or copies) the input. The alphabet is fixed and small, so counting is simpler and linear.
+
+**Common mistakes.** Only checking that each letter of one word appears in the other ("aab" and "abb" contain the same letters but not the same counts). Forgetting that words of different lengths can never be anagrams; the counting method handles it automatically because some counter stays non-zero.
+
+**Cost.** O(n) time for words of total length n, and O(1) extra memory: the table has 26 entries whatever the input size.

@@ -18,12 +18,12 @@ sources:
     url: https://man7.org/linux/man-pages/man8/ip.8.html
 ---
 
-A **network** is two or more computers connected so they can exchange data. The data travels as **packets**: small chunks, each labelled with who it is from and who it is for, sent one at a time and reassembled at the other end. Everything in this track (switches, routers, VLANs, BGP) exists to get those labelled packets to the right place reliably.
+A **network** is two or more computers connected so they can exchange data. The data travels as **packets**: small chunks, each labeled with who it is from and who it is for, sent one at a time and reassembled at the other end. Everything in this track (switches, routers, VLANs, BGP) exists to get those labeled packets to the right place reliably.
 
 ## The parts
 
 - **Host**: any computer, phone or server that sends or receives data.
-- **Link**: the connection between devices (an Ethernet cable, Wi-Fi, a fibre between cities).
+- **Link**: the connection between devices (an Ethernet cable, Wi-Fi, a fiber between cities).
 - **Interface** (network card, NIC): a host's plug into a link. A computer with two interfaces is attached to two networks.
 - **Switch**: joins many hosts into one **local network** (LAN) by passing frames between its ports.
 - **Router**: joins *different* networks together and decides where to send each packet next.
@@ -53,7 +53,7 @@ Networking is split into **layers**, each doing one job and using the layer belo
 | Application | what the program wants to say | HTTP (web), DNS, SSH |
 | Transport | delivery between *programs* (ports), reliability | TCP, UDP |
 | Network (Layer 3) | delivery between *hosts across networks* | IP, routing |
-| Link (Layer 2) | delivery between *neighbouring devices* | Ethernet, Wi-Fi, switches |
+| Link (Layer 2) | delivery between *neighboring devices* | Ethernet, Wi-Fi, switches |
 | Physical | bits as signals | cable, light, radio |
 
 As data goes down the stack on the sender, each layer **wraps** it with its own header (**encapsulation**); on the receiver each layer unwraps its own header. A web request becomes a TCP segment, inside an IP packet, inside an Ethernet frame. This track lives at Layers 2 and 3.
@@ -72,7 +72,7 @@ Read the output step by step:
 2. **`ip route`**: one line: *to reach anything in 192.168.1.0/24, send it out `v1` directly*. That is the **routing table**: a list of "to reach this network, go this way". It was created automatically when the address was added.
 3. **`ip neigh` (empty)**: pc1 does not yet know pc2's MAC address.
 4. **`ping`**: pc1 sends an ICMP echo request to `192.168.1.20`; pc2 replies. To build the Ethernet frame, pc1 first needed pc2's MAC, so before the first ping packet it asked the LAN "who has 192.168.1.20?" with **ARP** (see *ARP and IPv4 Address Conflict Detection*) and pc2 answered. The times (about 0.05 ms) are tiny because the "cable" is virtual.
-5. **`ip neigh` again**: pc1 now has pc2's MAC address in its neighbour (ARP) table (shown as `<mac>`; the real value is random on each run). This shows both address types working together: IP address chosen by the sender, MAC address *discovered* for the final delivery on this link.
+5. **`ip neigh` again**: pc1 now has pc2's MAC address in its neighbor (ARP) table (shown as `<mac>`; the real value is random on each run). This shows both address types working together: IP address chosen by the sender, MAC address *discovered* for the final delivery on this link.
 6. **No route to 8.8.8.8**: pc1 knows only its own LAN, so a destination outside it is `Network is unreachable`.
 7. **Default route**: adding `default via 192.168.1.20` says "for everything else, hand the packet to 192.168.1.20". That address is the **default gateway**: the router that leads out of the LAN. Now `route get 8.8.8.8` shows the next hop is the gateway. In a real network the gateway would be a router connected to other networks; here pc2 is playing that role (it would need forwarding turned on to actually pass traffic on).
 
@@ -91,7 +91,7 @@ DNS is why "the Internet is down" is often really "DNS is down": addresses still
 ## Latency, bandwidth, throughput
 
 - **Bandwidth**: how much data a link *can* carry per second (for example 1 Gbit/s). It is like the width of a pipe.
-- **Latency**: how long one packet takes to get there (and back, for round-trip time, **RTT**, which `ping` reports). It is like the length of the pipe. Distance and queueing dominate it: light in fibre takes about 5 ms per 1,000 km.
+- **Latency**: how long one packet takes to get there (and back, for round-trip time, **RTT**, which `ping` reports). It is like the length of the pipe. Distance and queueing dominate it: light in fiber takes about 5 ms per 1,000 km.
 - **Throughput**: how much useful data is *actually* delivered per second, always less than bandwidth after overhead, loss and congestion.
 
 A fast pipe does not make a long pipe shorter: downloading a big file is limited by bandwidth, but loading a web page of many small requests is limited by latency.
@@ -106,7 +106,7 @@ A fast pipe does not make a long pipe shorter: downloading a big file is limited
 
 ## Key takeaways
 
-1. A network moves labelled packets between hosts; switches build LANs, routers join networks.
+1. A network moves labeled packets between hosts; switches build LANs, routers join networks.
 2. MAC addresses work on one link; IP addresses work end to end; the prefix length splits an IP address into network and host parts.
 3. Protocols are layered: each layer wraps the data from the layer above (encapsulation).
 4. A host sends local traffic directly and everything else to its default gateway, using its routing table; ARP finds the MAC address of the next hop.

@@ -5,7 +5,7 @@ module: Trees
 moduleOrder: 5
 order: 8
 level: advanced
-summary: "Nearest-neighbour and range queries without scanning everything: a k-d tree built with quickselect and verified against brute force in 2, 3 and 8 dimensions, a measurement of how its advantage collapses by 16 dimensions, and when to use grids, quadtrees, R-trees, geohashes and approximate methods instead."
+summary: "Nearest-neighbor and range queries without scanning everything: a k-d tree built with quickselect and verified against brute force in 2, 3 and 8 dimensions, a measurement of how its advantage collapses by 16 dimensions, and when to use grids, quadtrees, R-trees, geohashes and approximate methods instead."
 prerequisites:
   - Binary Trees and Binary Search Trees
   - Non-Comparison Sorts and Selection
@@ -35,9 +35,9 @@ The tree here is **implicit**: the points are stored in one array, rearranged so
 
 ### Queries
 
-- **Nearest neighbour**: descend to the leaf region containing the query, recording the best point seen; on the way back, the other side of a split can contain something closer *only if* the distance from the query to the splitting plane is smaller than the best distance found so far, so visit it only in that case. For low dimensions this prunes almost the entire tree: expected O(log n) per query for uniform data.
+- **Nearest neighbor**: descend to the leaf region containing the query, recording the best point seen; on the way back, the other side of a split can contain something closer *only if* the distance from the query to the splitting plane is smaller than the best distance found so far, so visit it only in that case. For low dimensions this prunes almost the entire tree: expected O(log n) per query for uniform data.
 - **Range query** (orthogonal box): visit a node's left subtree if the box extends to the left of the split value, the right subtree if it extends right; report points inside. Cost O(n^(1−1/k) + r) worst case for *r* reported points (in 2-D about √n + r), O(log n + r) for typical small boxes.
-- **k nearest neighbours**: keep a bounded max-heap of the best *k* and use its worst distance as the pruning bound. **Radius queries** are the same with a fixed bound.
+- **k nearest neighbors**: keep a bounded max-heap of the best *k* and use its worst distance as the pruning bound. **Radius queries** are the same with a fixed bound.
 
 ### Code
 
@@ -53,7 +53,7 @@ The tree is compared with brute force on random queries in 2, 3 and 8 dimensions
 
 ## The curse of dimensionality
 
-The pruning argument works because in 2-D or 3-D a splitting plane quickly separates "near" from "far". As the number of dimensions grows, nearly all points become about equally far from any query (Beyer et al.), and a hypersphere around the best candidate crosses almost every splitting plane, so nothing can be pruned. The next program builds a tree of 200,000 uniformly random points for several dimensions and reports how many nodes a nearest-neighbour query visits and how long it takes compared with brute force:
+The pruning argument works because in 2-D or 3-D a splitting plane quickly separates "near" from "far". As the number of dimensions grows, nearly all points become about equally far from any query (Beyer et al.), and a hypersphere around the best candidate crosses almost every splitting plane, so nothing can be pruned. The next program builds a tree of 200,000 uniformly random points for several dimensions and reports how many nodes a nearest-neighbor query visits and how long it takes compared with brute force:
 
 {{include dsa/spatial/bench.c}}
 
@@ -65,15 +65,15 @@ The pattern, which is robust across machines even though the microsecond values 
 - At **8 dimensions** about one percent of nodes are visited; the tree still wins, by an order of magnitude.
 - At **16 dimensions** a query visits almost 90 percent of the nodes and the k-d tree is *slower* than brute force: it does the same work as the scan plus recursion overhead and cache misses. The usual rule of thumb is that k-d trees pay off when the number of points is much larger than 2^k.
 
-For high-dimensional data (embeddings of text, images, audio: hundreds of dimensions) exact indexes do not help, and practical systems use **approximate nearest neighbour** methods: graph-based indexes such as **HNSW**, inverted-file and product-quantization indexes (as in FAISS), locality-sensitive hashing, and random-projection forests, trading a small loss of recall for a large speed-up. Dimensionality reduction (PCA) before indexing is common, and so is exploiting the fact that real data often has low *intrinsic* dimension.
+For high-dimensional data (embeddings of text, images, audio: hundreds of dimensions) exact indexes do not help, and practical systems use **approximate nearest neighbor** methods: graph-based indexes such as **HNSW**, inverted-file and product-quantization indexes (as in FAISS), locality-sensitive hashing, and random-projection forests, trading a small loss of recall for a large speed-up. Dimensionality reduction (PCA) before indexing is common, and so is exploiting the fact that real data often has low *intrinsic* dimension.
 
 ## Other spatial structures
 
 | Structure | Idea | Best for |
 |---|---|---|
-| **Uniform grid / spatial hash** | divide space into equal cells; hash points by cell; query the cell and its neighbours | evenly distributed points, collision detection in games, fixed query radius; O(1) updates |
+| **Uniform grid / spatial hash** | divide space into equal cells; hash points by cell; query the cell and its neighbors | evenly distributed points, collision detection in games, fixed query radius; O(1) updates |
 | **Quadtree** (octree in 3-D) | recursively split a square into four quadrants until each holds few points | clustered data in 2-D/3-D, level-of-detail rendering, image compression; adapts to density |
-| **k-d tree** | alternate axis splits at the median | static point sets, nearest neighbour in low dimension |
+| **k-d tree** | alternate axis splits at the median | static point sets, nearest neighbor in low dimension |
 | **R-tree / R\*-tree** | tree of nested **bounding rectangles**; leaves hold objects; a node's children's rectangles may overlap; balanced like a B-tree | rectangles, polygons and points on **disk**; used by PostGIS (GiST), SQLite R*Tree, MySQL spatial indexes |
 | **BVH** (bounding volume hierarchy) | tree of bounding boxes over objects | ray tracing, collision detection |
 | **Space-filling curve + ordinary index** | map 2-D to 1-D with a Z-order (Morton) or Hilbert curve, store in a B-tree | databases without spatial support; geohash, S2, H3 use this idea on the sphere |
@@ -81,7 +81,7 @@ For high-dimensional data (embeddings of text, images, audio: hundreds of dimens
 
 ### Space-filling curves in brief
 
-A **Morton (Z-order) code** interleaves the bits of x and y, so that points close in the plane are usually close in the code, which can then be stored in any ordered structure (a B-tree, a sorted file, a key-value store). It is cheap to compute (bit interleaving) but has jumps: two adjacent cells can have very different codes at the boundary of a large quadrant, so a range query becomes several code ranges. The **Hilbert curve** has better locality (no jumps) at higher computation cost. **Geohash** is a base-32 encoding of a Z-order code of latitude and longitude, where longer prefixes mean smaller cells; remember to query the neighbouring cells because a point near a cell edge can have a closer neighbour in the adjacent cell.
+A **Morton (Z-order) code** interleaves the bits of x and y, so that points close in the plane are usually close in the code, which can then be stored in any ordered structure (a B-tree, a sorted file, a key-value store). It is cheap to compute (bit interleaving) but has jumps: two adjacent cells can have very different codes at the boundary of a large quadrant, so a range query becomes several code ranges. The **Hilbert curve** has better locality (no jumps) at higher computation cost. **Geohash** is a base-32 encoding of a Z-order code of latitude and longitude, where longer prefixes mean smaller cells; remember to query the neighboring cells because a point near a cell edge can have a closer neighbor in the adjacent cell.
 
 ### R-trees
 
@@ -91,7 +91,7 @@ R-trees are the standard for spatial data in databases because, like B-trees, th
 
 1. A few thousand points: scan. Simpler and often faster than any index (cache-friendly, no build).
 2. Points on a plane with a roughly constant query radius and frequent updates: **grid / spatial hash**.
-3. Static or slowly changing low-dimensional point set, nearest neighbours: **k-d tree**.
+3. Static or slowly changing low-dimensional point set, nearest neighbors: **k-d tree**.
 4. Rectangles/polygons or data on disk: **R-tree** (or an existing database extension).
 5. Geographic points in a key-value store: **geohash/S2/H3** cells as keys.
 6. Hundreds of dimensions: **approximate** methods and evaluate recall against brute force on a sample.
@@ -106,7 +106,7 @@ R-trees are the standard for spatial data in databases because, like B-trees, th
 
 ## Key takeaways
 
-- A k-d tree splits space by alternating axes at the median; nearest-neighbour search prunes the far side of a split whenever the splitting plane is farther than the best distance so far.
+- A k-d tree splits space by alternating axes at the median; nearest-neighbor search prunes the far side of a split whenever the splitting plane is farther than the best distance so far.
 - It is excellent in 2-D to ~10-D and loses its advantage as dimensions grow: measured above, a query visits a few dozen nodes in 2-D but almost 90 percent of them in 16-D, where brute force wins.
 - Use grids for uniform data and moving points, quadtrees for clustered 2-D/3-D data, R-trees for rectangles and disk-based spatial indexes, space-filling-curve keys (geohash, S2, H3) to reuse ordinary ordered stores, and approximate methods for high-dimensional vectors.
 - Always verify an index against brute force on random data and on degenerate data with ties and duplicates.

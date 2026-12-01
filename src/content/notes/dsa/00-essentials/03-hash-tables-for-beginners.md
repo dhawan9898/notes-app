@@ -108,14 +108,14 @@ The pieces to study in the code:
 
 If the hash spreads keys evenly, each of *b* buckets holds about *n / b* keys, the **load factor**. With the load factor kept near 1 (about as many buckets as keys), a chain has just a handful of entries, so lookup, insert and delete cost **O(1) on average**. This table has 8 buckets and 8 keys, which is fine for a demonstration. For a million words it would be hopeless, so real tables **resize**: when the load factor passes a limit (often 0.75 to 1), allocate a bigger bucket array and re-insert everything. That rehashing is occasionally expensive but rare, so the average cost stays O(1) (the same *amortized* reasoning as *Dynamic Arrays*).
 
-The worst case is **O(n)**: if every key lands in one bucket, the table degenerates into one long linked list. That can happen by accident with a poor hash, or on purpose (an attacker who knows your hash function sends keys that all collide, called a hash-flooding attack; modern libraries use randomised hash functions). The later note *Hash Tables: Open Addressing, Deletion, Cuckoo and Hash Flooding* covers this and the alternative to chaining.
+The worst case is **O(n)**: if every key lands in one bucket, the table degenerates into one long linked list. That can happen by accident with a poor hash, or on purpose (an attacker who knows your hash function sends keys that all collide, called a hash-flooding attack; modern libraries use randomized hash functions). The later note *Hash Tables: Open Addressing, Deletion, Cuckoo and Hash Flooding* covers this and the alternative to chaining.
 
 ## What a hash table cannot do
 
 - **No order.** Keys come out in bucket order, not sorted and not in insertion order. If you need them sorted, use a sorted array or a tree.
 - **No "next larger key" or range queries** ("all words between *d* and *g*"). A tree answers those; a hash table does not.
 - **Keys must be comparable for equality and hashable consistently**: two equal keys must always produce equal hashes.
-- **Memory overhead and poor cache behaviour** compared with a plain array.
+- **Memory overhead and poor cache behavior** compared with a plain array.
 
 ## When to use one
 

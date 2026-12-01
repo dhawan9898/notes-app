@@ -35,7 +35,7 @@ Four things you will keep asking about every structure in this track:
 | Sorted array + binary search | very fast lookup | inserting (must shift items) |
 | Tree | lookup *and* sorted order *and* inserts | simplicity |
 | Heap | quickly getting the smallest | arbitrary lookup |
-| Graph | modelling connections | (it is a model, not a container) |
+| Graph | modeling connections | (it is a model, not a container) |
 
 ## Counting work
 
@@ -178,7 +178,7 @@ leave 3
 ## Pitfalls
 
 - Choosing a structure by habit instead of by the operations needed.
-- Optimising code before checking whether the algorithm is the bottleneck.
+- Optimizing code before checking whether the algorithm is the bottleneck.
 - Assuming binary search works on unsorted data.
 - Recursion without a base case, or whose input does not shrink (infinite recursion = stack overflow).
 - Ignoring constant factors and memory behavior entirely, or only looking at them.

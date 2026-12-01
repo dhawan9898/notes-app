@@ -128,7 +128,7 @@ A panicked kernel is the worst place to run complicated code, so kdump boots a *
 2. `kexec -p` (usually via `kdump.service`) **loads** the capture kernel and a minimal initramfs into that region ahead of time.
 3. When the first kernel panics (or on Magic SysRq `c`), it jumps with **kexec** into the capture kernel, without going through firmware (so device and memory state are preserved).
 4. The capture kernel sees the crashed kernel's memory as `/proc/vmcore` (an ELF core file) and runs `makedumpfile` to filter out unneeded pages (zero pages, page cache, free pages) and compress it to local disk, NFS or SSH, then reboots.
-5. The dump (`vmcore`) is analysed offline with the **`crash`** utility or `gdb`, using the `vmlinux` with debug info for exactly that kernel build.
+5. The dump (`vmcore`) is analyzed offline with the **`crash`** utility or `gdb`, using the `vmlinux` with debug info for exactly that kernel build.
 
 ```bash
 sudo systemctl status kdump               # confirm the capture kernel is loaded

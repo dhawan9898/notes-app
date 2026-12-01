@@ -32,7 +32,7 @@ C gives control over memory layout and instructions, which is why it dominates p
 
 {{include c/perf/timing.h}}
 
-5. Repeat runs, report min/median, pin the CPU (`taskset -c 2`), disable turbo/frequency scaling for stable numbers, warm caches/page tables, run long enough (≥ 100 ms), and beware of noisy neighbours in VMs. `perf stat` provides cycles, instructions, cache-misses and branch-misses (when exposed).
+5. Repeat runs, report min/median, pin the CPU (`taskset -c 2`), disable turbo/frequency scaling for stable numbers, warm caches/page tables, run long enough (≥ 100 ms), and beware of noisy neighbors in VMs. `perf stat` provides cycles, instructions, cache-misses and branch-misses (when exposed).
 6. Compile as you ship: `-O2`/`-O3`, `-march`, LTO. Benchmarking `-O0` code is meaningless.
 7. Re-measure after every change; keep a regression benchmark in CI.
 
@@ -84,7 +84,7 @@ No data is shared, but cores must own a cache line exclusively to write it, so t
 
 ## Branches
 
-CPUs predict branches and execute speculatively; a misprediction flushes the pipeline (~15–20 cycles). Predictable branches are free; **data-dependent unpredictable** branches are expensive. The classic demonstration sums elements ≥ 128 of 16 million random bytes, unsorted versus sorted (identical work). GCC at `-O1` and above often converts the branch into a conditional move on its own, hiding the effect, so the experiment disables **if-conversion** to show the raw branch behaviour:
+CPUs predict branches and execute speculatively; a misprediction flushes the pipeline (~15–20 cycles). Predictable branches are free; **data-dependent unpredictable** branches are expensive. The classic demonstration sums elements ≥ 128 of 16 million random bytes, unsorted versus sorted (identical work). GCC at `-O1` and above often converts the branch into a conditional move on its own, hiding the effect, so the experiment disables **if-conversion** to show the raw branch behavior:
 
 {{include c/perf/branch.c}}
 

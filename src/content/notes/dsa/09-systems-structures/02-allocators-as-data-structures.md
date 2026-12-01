@@ -36,7 +36,7 @@ No allocator avoids fragmentation for every workload — Robson (1971) proved th
 
 ## General-purpose: boundary tags, free lists and placement policy
 
-The classic design (Knuth, 2.5; Bryant & O'Hallaron 9.9) gives every block a **header** and **footer** holding its size and an allocated bit. Free blocks are additionally linked on an explicit **free list**, stored in the block's own (otherwise unused) payload. The footer is what makes `free` fast: the block just below any block's header is its predecessor's footer, so a freed block can check **both neighbours** in `O(1)` and **coalesce** with free ones, preventing the heap from dissolving into crumbs.
+The classic design (Knuth, 2.5; Bryant & O'Hallaron 9.9) gives every block a **header** and **footer** holding its size and an allocated bit. Free blocks are additionally linked on an explicit **free list**, stored in the block's own (otherwise unused) payload. The footer is what makes `free` fast: the block just below any block's header is its predecessor's footer, so a freed block can check **both neighbors** in `O(1)` and **coalesce** with free ones, preventing the heap from dissolving into crumbs.
 
 On allocation the free list is searched by a **placement policy**, then the chosen block is *split* if the remainder is large enough to be a block itself:
 
@@ -373,14 +373,14 @@ malloc/free: 38.2 ns per free+alloc pair;  pool: 4.5 ns per pair  (8.6x faster)
 - **Header/footer overhead** (16 bytes per block here) dominates for small objects; pools avoid it.
 - **Splitting thresholds**: a remainder smaller than the minimum block size (list links + header + footer) cannot become a free block, so it is handed to the allocation (internal fragmentation).
 - **Use-after-free and double free** corrupt the free list itself (the links live in freed payload): the classic exploit surface. Hardened allocators check list integrity and randomize or quarantine.
-- **Thread safety**: one global lock serialises everything; modern allocators use per-thread caches. Cross-thread frees (allocated in one thread, freed in another) are the hard case.
+- **Thread safety**: one global lock serializes everything; modern allocators use per-thread caches. Cross-thread frees (allocated in one thread, freed in another) are the hard case.
 - **Fragmentation is invisible in the usual metrics**: track free-block counts and the largest free block, not just bytes in use.
 - **Not zeroing recycled memory** leaks secrets between uses; `calloc` or explicit clearing is required for sensitive data.
 - **Over-trusting benchmarks**: allocation speed in a microbenchmark says little about fragmentation or cache behavior in a long-running service.
 
 ## Key takeaways
 
-1. An allocator is a data structure over a byte region: block headers and footers give O(1) size lookup and neighbour coalescing; explicit free lists give reuse.
+1. An allocator is a data structure over a byte region: block headers and footers give O(1) size lookup and neighbor coalescing; explicit free lists give reuse.
 2. Placement policy changes fragmentation dramatically: on the test workload first fit failed over 100,000 requests with 23 MB free, while best fit failed none.
 3. A heap consistency checker plus a payload-tag overlap test finds allocator bugs where they happen, not where they crash.
 4. The buddy system trades about a third of memory to internal fragmentation for O(log N) allocation and perfect coalescing; it manages Linux's physical pages.

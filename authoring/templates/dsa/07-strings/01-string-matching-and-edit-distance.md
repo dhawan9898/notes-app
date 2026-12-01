@@ -24,7 +24,7 @@ sources:
     url: https://www.unicode.org/reports/tr15/
 ---
 
-Searching text is one of the oldest and most heavily optimised problems in computing: `grep`, `strstr`, editors, intrusion-detection systems, DNA aligners, spam filters and version-control diffs all depend on it. The naive method is fine until it isn't, so this note works through the classic algorithms, measures them on real data (including the input that breaks the naive scan), and then moves from *exact* matching to *approximate* matching with edit distance.
+Searching text is one of the oldest and most heavily optimized problems in computing: `grep`, `strstr`, editors, intrusion-detection systems, DNA aligners, spam filters and version-control diffs all depend on it. The naive method is fine until it isn't, so this note works through the classic algorithms, measures them on real data (including the input that breaks the naive scan), and then moves from *exact* matching to *approximate* matching with edit distance.
 
 ## Exact matching: one pattern in one text
 
@@ -73,14 +73,14 @@ What to take from the table (values are nanoseconds per text byte; ratios, not a
 - **On random text the naive scan is not slow.** Mismatches usually occur on the first or second comparison, so it is nearly linear — which is why it survives in so many libraries for short patterns.
 - **Horspool beats KMP when the alphabet is large and the pattern long** (English, `m = 64`: several times faster) because it skips; on a 4-letter alphabet with short patterns there is little to skip, so the advantage shrinks.
 - **Rabin–Karp and Z are slower per byte** than the others here: the hash update does a modular multiplication per character and Z builds a large auxiliary array. Their value is generality.
-- **`memmem` is the fastest by a wide margin** — typically 2–5× faster than the best hand-written algorithm here and up to ~20× faster than the naive scan. The C library uses vectorised code (SSE/AVX2 scanning for a rare byte or a two-byte anchor) plus the Two-Way algorithm for long needles, so *do not hand-roll single-pattern exact search in production C*; use `memmem`/`strstr`. (Note `memmem` is a GNU/BSD extension, not ISO C, hence `_GNU_SOURCE`.)
+- **`memmem` is the fastest by a wide margin** — typically 2–5× faster than the best hand-written algorithm here and up to ~20× faster than the naive scan. The C library uses vectorized code (SSE/AVX2 scanning for a rare byte or a two-byte anchor) plus the Two-Way algorithm for long needles, so *do not hand-roll single-pattern exact search in production C*; use `memmem`/`strstr`. (Note `memmem` is a GNU/BSD extension, not ISO C, hence `_GNU_SOURCE`.)
 - **The adversarial row is the lesson for the naive scan**: on `aaaa…a` against `aaa…ab` it re-examines nearly the whole pattern at every position and its cost per byte grows linearly with `m` (from a few ns at `m = 8` to over a hundred at `m = 512`), while KMP stays flat at roughly 2 ns per byte and Horspool at about 3–4 ns, independent of `m`. Input like this arises in real data (long runs, repetitive logs) and in attacks; any matcher fed untrusted input needs a worst-case bound.
 
 ## Many patterns at once: Aho–Corasick
 
-Searching for `K` patterns by running a single-pattern search `K` times costs `K` passes over the text. Aho–Corasick builds a trie of all patterns, adds a **failure link** to each node (the longest proper suffix of the node's string that is also a trie node — KMP's fallback generalised to a tree), and then completes every missing transition by following failure links at build time. The result is a deterministic finite automaton: scanning the text is one table lookup per byte, regardless of `K`, and a node's *output count* includes matches that end at its failure-link ancestors (so `she` also reports `he`).
+Searching for `K` patterns by running a single-pattern search `K` times costs `K` passes over the text. Aho–Corasick builds a trie of all patterns, adds a **failure link** to each node (the longest proper suffix of the node's string that is also a trie node — KMP's fallback generalized to a tree), and then completes every missing transition by following failure links at build time. The result is a deterministic finite automaton: scanning the text is one table lookup per byte, regardless of `K`, and a node's *output count* includes matches that end at its failure-link ancestors (so `she` also reports `he`).
 
-It is the algorithm behind `fgrep`/`grep -F` with many patterns, antivirus and intrusion-detection signature matching (Snort, Suricata; Hyperscan generalises the idea), profanity and keyword filters, and bioinformatics motif search.
+It is the algorithm behind `fgrep`/`grep -F` with many patterns, antivirus and intrusion-detection signature matching (Snort, Suricata; Hyperscan generalizes the idea), profanity and keyword filters, and bioinformatics motif search.
 
 {{include dsa/strings/ac.c}}
 
@@ -110,7 +110,7 @@ The sanitizer build runs the correctness checks: 20,000 random pairs where the D
 
 ### Bytes are not characters
 
-The UTF-8 line is the most common real-world bug in this area. `"naïve"` stores `ï` as two bytes (`C3 AF`), so an edit distance computed on bytes says the words differ by **2** edits, while on code points it is **1**. And code points are still not what users see: `é` can be one code point or `e` plus a combining accent, so two strings that *look* identical can have a non-zero distance until both are normalised (Unicode Normalization Forms, UAX #15). Case-insensitive comparison has the same problem (`ß`, Turkish dotless `i`). For anything user-facing, decode UTF-8 to code points (or grapheme clusters) before applying these algorithms, normalise first, and be explicit about locale.
+The UTF-8 line is the most common real-world bug in this area. `"naïve"` stores `ï` as two bytes (`C3 AF`), so an edit distance computed on bytes says the words differ by **2** edits, while on code points it is **1**. And code points are still not what users see: `é` can be one code point or `e` plus a combining accent, so two strings that *look* identical can have a non-zero distance until both are normalized (Unicode Normalization Forms, UAX #15). Case-insensitive comparison has the same problem (`ß`, Turkish dotless `i`). For anything user-facing, decode UTF-8 to code points (or grapheme clusters) before applying these algorithms, normalize first, and be explicit about locale.
 
 ## Pitfalls
 
@@ -118,15 +118,15 @@ The UTF-8 line is the most common real-world bug in this area. `"naïve"` stores
 - **Embedded NUL bytes**: `strstr`/`strcmp` stop at them; binary data needs `memmem`/`memcmp` with explicit lengths.
 - **Signed `char` as an array index**: bytes ≥ 0x80 become negative indices; cast to `unsigned char` before indexing tables (the code does).
 - **Overlapping matches**: decide whether `aa` occurs once or twice in `aaa` — the algorithms here report overlaps; `strstr`-in-a-loop that advances by `m` does not.
-- **Rolling-hash weaknesses**: a small modulus or fixed base lets adversaries craft collisions (and anti-hash tests exist for 2^64 overflow hashes); verify hits, use a large prime and a randomised base.
+- **Rolling-hash weaknesses**: a small modulus or fixed base lets adversaries craft collisions (and anti-hash tests exist for 2^64 overflow hashes); verify hits, use a large prime and a randomized base.
 - **Quadratic memory** for full edit-distance tables on large inputs (20,000 × 20,000 × 4 bytes = 1.6 GB): use two rows or a band.
-- **Treating distance as similarity**: a distance of 3 means very different things for 4-letter and 400-letter strings; normalise by length when comparing.
+- **Treating distance as similarity**: a distance of 3 means very different things for 4-letter and 400-letter strings; normalize by length when comparing.
 
 ## Key takeaways
 
 1. The naive scan is `O(nm)` in the worst case but fast on random text; KMP and the Z-algorithm guarantee `O(n + m)`; Horspool is sublinear on typical text.
-2. For a single pattern in production C, call `memmem`/`strstr` — vectorised and Two-Way-based, they beat the textbook algorithms by large factors.
+2. For a single pattern in production C, call `memmem`/`strstr` — vectorized and Two-Way-based, they beat the textbook algorithms by large factors.
 3. Aho–Corasick scans once for any number of patterns at one lookup per byte; it overtakes repeated single-pattern searches at a few dozen patterns.
 4. Levenshtein distance is an `O(nm)` DP that needs only two rows of memory; if you only need to know whether the distance is at most `k`, the banded DP is `O(nk)` and orders of magnitude faster.
-5. Characters are not bytes: decode and normalise Unicode before measuring distance.
+5. Characters are not bytes: decode and normalize Unicode before measuring distance.
 6. Always include an adversarial input in matching benchmarks — repeated characters expose worst cases that random data hides.

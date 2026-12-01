@@ -115,6 +115,6 @@ The first number is the count of warnings and errors during the build: zero. All
 ## Key takeaways
 
 1. Design by splitting the program into jobs; give each module a small header and an opaque type where possible.
-2. Document ownership and failure behaviour in the header, and check every call that can fail.
+2. Document ownership and failure behavior in the header, and check every call that can fail.
 3. Keep builds warning-free, rebuild with sanitizers regularly, and automate at least one regression test with `make test`.
 4. Deterministic output makes tests trivial; add a tie-break to every sort.

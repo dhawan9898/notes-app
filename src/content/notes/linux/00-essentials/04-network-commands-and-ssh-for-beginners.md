@@ -44,7 +44,7 @@ default via 192.0.2.1 dev eth0
 
 - `eth0 UP` means the link is up; `192.0.2.25/24` is your IPv4 address and subnet (the `/24` says the first 24 bits identify the network; see *IPv4 Addressing, Subnetting, VLSM and CIDR*).
 - The **default route** (`default via 192.0.2.1`) names the **gateway**: where packets for anything outside your local network are sent. No default route usually means "no internet".
-- `ip -br link` shows link state and MAC addresses, and `ip neigh` shows the ARP/neighbour table (who is on your local network).
+- `ip -br link` shows link state and MAC addresses, and `ip neigh` shows the ARP/neighbor table (who is on your local network).
 
 ## 2. Can I reach it? `ping`
 

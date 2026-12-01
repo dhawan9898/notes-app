@@ -21,7 +21,7 @@ sources:
     url: https://oeis.org/A000170
 ---
 
-Some problems have no known polynomial algorithm: place `n` non-attacking queens, solve a Sudoku, pick a subset with a given sum, visit every city once. The honest approach is **search**, and the art is cutting the search tree down. This note covers the two ways of doing that: *prune* (backtracking, branch and bound — abandon a partial solution as soon as it can't succeed) and *share* (bitmask DP — recognise that different partial solutions lead to the same sub-problem and compute it once).
+Some problems have no known polynomial algorithm: place `n` non-attacking queens, solve a Sudoku, pick a subset with a given sum, visit every city once. The honest approach is **search**, and the art is cutting the search tree down. This note covers the two ways of doing that: *prune* (backtracking, branch and bound — abandon a partial solution as soon as it can't succeed) and *share* (bitmask DP — recognize that different partial solutions lead to the same sub-problem and compute it once).
 
 ## The backtracking template
 
@@ -58,7 +58,7 @@ The two programs visit the **identical search tree** (same node counts, verified
 
 ## Branch and bound: pruning with a bound
 
-For *optimisation* problems, keep the best solution found so far and prune any branch whose **optimistic estimate** cannot beat it. The estimate must never be pessimistic (otherwise you'd discard the optimum). Two instances are in the programs here:
+For *optimization* problems, keep the best solution found so far and prune any branch whose **optimistic estimate** cannot beat it. The estimate must never be pessimistic (otherwise you'd discard the optimum). Two instances are in the programs here:
 
 - **Subset sum with positive numbers.** Sorting the numbers in decreasing order and keeping suffix sums gives two cut-offs: stop when the running sum already exceeds the target, or when even taking *everything remaining* cannot reach it. On 28 numbers with the target at half the total, the plain recursion visits all `2^29 − 1` ≈ 537 million nodes; the bounded one visits about 33× fewer in the run below, while finding the same number of subsets — asserted equal.
 - **Travelling salesman with a length bound.** The brute-force tour enumeration below abandons a partial tour as soon as its length reaches the best complete tour found so far.
@@ -77,7 +77,7 @@ The same solver with only a change in cell ordering visits 4× to 1,500× fewer 
 
 When you must visit *every* object — all permutations, all subsets, all `k`-subsets — use a direct generator rather than a recursive filter.
 
-- **Permutations**: the in-place *next permutation* algorithm (as in C++'s `std::next_permutation`) steps through all `n!` arrangements in lexicographic order with `O(1)` amortised work per step: find the rightmost ascent, swap with the next larger suffix element, reverse the suffix. Heap's algorithm generates them with one swap per step.
+- **Permutations**: the in-place *next permutation* algorithm (as in C++'s `std::next_permutation`) steps through all `n!` arrangements in lexicographic order with `O(1)` amortized work per step: find the rightmost ascent, swap with the next larger suffix element, reverse the suffix. Heap's algorithm generates them with one swap per step.
 - **All subsets**: count a mask from 0 to `2^n − 1`; bit `i` says whether element `i` is chosen. Iterate the *submasks* of a mask `m` with `s = (s − 1) & m`, which visits all `2^|m|` submasks — the engine of "subset DP" and the `3^n` loop over all (set, subset) pairs.
 - **All `k`-element subsets**: **Gosper's hack** computes the next integer with the same number of set bits, from `0b0111…` upward, in a handful of instructions: `c = x & −x; r = x + c; x = (((r ^ x) >> 2) / c) | r`. The program prints the ten 3-subsets of a 5-element set it generates (`C(5,3) = 10`).
 
@@ -100,7 +100,7 @@ Bitmask DP is the standard tool whenever `n ≤ ~20–25` and the problem has a 
 | Technique | Use when | Cost |
 |---|---|---|
 | Plain backtracking | Few solutions wanted, strong early constraints (puzzles, N-Queens, parsing) | exponential, tamed by pruning |
-| Branch and bound | Optimisation with a cheap, valid bound | exponential worst case, often far better |
+| Branch and bound | Optimization with a cheap, valid bound | exponential worst case, often far better |
 | Memoisation / DP on subsets | Sub-problems depend only on the set chosen so far, `n ≲ 25` | `O(2^n · poly)` |
 | Meet in the middle | `n ≲ 40` subset problems: split in half, enumerate `2^(n/2)` each, combine | `O(2^(n/2))` |
 | Heuristics / approximation | `n` large; exactness not required | polynomial |

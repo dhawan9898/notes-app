@@ -44,7 +44,7 @@ IPv6: `ff00::/8`, with scope in the second nibble (`ff02::` link-local, `ff05::`
 
 IPv4 multicast MAC = `01-00-5E` + the **low 23 bits** of the group address (the top 4 bits are fixed `1110` and the next 5 are dropped). So **32 different groups map to one MAC**: e.g. `224.1.1.1`, `225.1.1.1`, `239.129.1.1` all use `01-00-5E-01-01-01`. NICs/hosts filter at L3 afterward. IPv6: `33-33` + the low 32 bits. Recommendation: avoid group addresses whose low 23 bits collide with `224.0.0.x` (e.g. `239.0.0.1`, `239.128.0.1`), because switches often flood those as "link-local control" groups.
 
-## IGMP: host-to-router signalling
+## IGMP: host-to-router signaling
 
 IGMP runs over IP (protocol **2**, TTL **1**, Router Alert option) between hosts and the local multicast router(s).
 

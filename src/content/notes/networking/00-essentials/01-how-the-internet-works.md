@@ -59,7 +59,7 @@ DNS normally uses UDP port 53 and is covered in *DNS: Names, Resolvers and Recor
 
 ## Step 2: finding the way, IP addressing and routing
 
-The client now has a destination **IP address** (say `104.20.23.154`). It compares it with its own network (see *IPv4 Addressing, Subnetting, VLSM and CIDR*): this address is outside the local network, so the packet is handed to the **default gateway**, the home router. The router looks at the destination address and forwards the packet towards the next router, which does the same, hop by hop, until it arrives (*Forwarding: Routing Table, Longest-Prefix Match, Policy Routing and ECMP*). On your local link the packet travels inside an **Ethernet frame** addressed to the next device's MAC address, found with ARP (*Ethernet Frames and MAC Learning*, *ARP and IPv4 Address Conflict Detection*). Addresses (IP) say *where the packet is going end to end*; MAC addresses say *which neighbour gets it next*.
+The client now has a destination **IP address** (say `104.20.23.154`). It compares it with its own network (see *IPv4 Addressing, Subnetting, VLSM and CIDR*): this address is outside the local network, so the packet is handed to the **default gateway**, the home router. The router looks at the destination address and forwards the packet towards the next router, which does the same, hop by hop, until it arrives (*Forwarding: Routing Table, Longest-Prefix Match, Policy Routing and ECMP*). On your local link the packet travels inside an **Ethernet frame** addressed to the next device's MAC address, found with ARP (*Ethernet Frames and MAC Learning*, *ARP and IPv4 Address Conflict Detection*). Addresses (IP) say *where the packet is going end to end*; MAC addresses say *which neighbor gets it next*.
 
 ## Step 3: TCP, a reliable connection
 
@@ -137,7 +137,7 @@ Each layer wraps the layer above it in its own header (**encapsulation**), as de
 - **Assuming no reply means the server is down.** Firewalls drop packets silently; a timeout and a "connection refused" mean different things.
 - **Confusing HTTPS with "safe"**: it means the connection is private and the server's name was verified, not that the site is trustworthy.
 - **Ignoring caching**: a changed DNS record can take up to its TTL to reach everyone.
-- **Mixing up IP and MAC addresses**: IP identifies the destination across networks; MAC only the next neighbour.
+- **Mixing up IP and MAC addresses**: IP identifies the destination across networks; MAC only the next neighbor.
 
 ## Key takeaways
 

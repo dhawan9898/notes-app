@@ -25,7 +25,7 @@ hints:
   - After `free(v->data)` set `data = NULL` and `size = cap = 0`.
 ---
 
-An `IntVec` has three fields: `data` (the elements), `size` (elements in use) and `cap` (elements allocated). A zero-initialised vector is a valid empty vector.
+An `IntVec` has three fields: `data` (the elements), `size` (elements in use) and `cap` (elements allocated). A zero-initialized vector is a valid empty vector.
 
 Implement `vec_push`, which appends one value and **doubles the capacity** with `realloc` when the vector is full, and `vec_free`, which releases the memory and leaves the vector empty.
 

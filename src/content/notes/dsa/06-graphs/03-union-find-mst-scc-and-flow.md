@@ -242,7 +242,7 @@ random, 2 edges per vertex            1000000    2000000 |        381        725
 
 The first line comes from the sanitizer build, which runs the random small-graph test: 1500 graphs where Kruskal and Prim are both compared with the **exhaustive minimum over all spanning trees** (every subset of `n − 1` edges is tried). The table is the optimized build on a million-vertex random graph: the two algorithms are within a small factor of each other, each limited by the same random memory access, with the sort dominating Kruskal on dense inputs.
 
-**Networking note.** The *Spanning Tree: STP, RSTP and MSTP* note solves a different problem despite the name: STP elects a root bridge and builds a *shortest-path tree toward it* (by path cost) so that a Layer-2 network is loop-free; it does not minimise total link cost. MST algorithms are what you use to *design* a network (cheapest set of links connecting all sites), in clustering (single-linkage clustering is a Kruskal run), and as an approximation for Steiner-tree and travelling-salesman problems.
+**Networking note.** The *Spanning Tree: STP, RSTP and MSTP* note solves a different problem despite the name: STP elects a root bridge and builds a *shortest-path tree toward it* (by path cost) so that a Layer-2 network is loop-free; it does not minimize total link cost. MST algorithms are what you use to *design* a network (cheapest set of links connecting all sites), in clustering (single-linkage clustering is a Kruskal run), and as an approximation for Steiner-tree and travelling-salesman problems.
 
 ## Strongly connected components
 
@@ -404,7 +404,7 @@ A **flow network** has a capacity on each arc, a source `s` and a sink `t`. A **
 - **Dinic** builds a *level graph* by BFS and sends a **blocking flow** through it with DFS, repeating until `t` is unreachable: `O(V²E)` in general and `O(E√V)` on unit-capacity networks such as bipartite matching. It is the usual choice in practice.
 - **Push–relabel** (Goldberg–Tarjan) and, more recently, almost-linear-time algorithms are asymptotically faster.
 
-**Applications**: bipartite matching (source → left vertices → right vertices → sink, all capacities 1: the flow value is the maximum matching size, and **Hopcroft–Karp** is the specialised `O(E√V)` algorithm); assignment and scheduling; image segmentation (min-cut separates foreground from background); network capacity and survivability (the min-cut between two sites is the number of edge-disjoint paths — Menger's theorem); and project selection.
+**Applications**: bipartite matching (source → left vertices → right vertices → sink, all capacities 1: the flow value is the maximum matching size, and **Hopcroft–Karp** is the specialized `O(E√V)` algorithm); assignment and scheduling; image segmentation (min-cut separates foreground from background); network capacity and survivability (the min-cut between two sites is the number of edge-disjoint paths — Menger's theorem); and project selection.
 
 ```c
 #define _GNU_SOURCE

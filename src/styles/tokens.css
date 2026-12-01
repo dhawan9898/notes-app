@@ -1,42 +1,62 @@
-/* Design tokens: the only place colours, spacing, radii and motion are defined. Two palettes (light, dark); the theme is always
-   resolved to one of them on <html data-theme> (see Base.astro and src/scripts/lib/settings.ts). */
+/* Design tokens: the only place colours, spacing, radii, materials and motion are defined. Two palettes (light, dark); the theme is
+   always resolved to one of them on <html data-theme> (see Base.astro and src/scripts/lib/settings.ts).
+   Material: "liquid glass" (html[data-glass='glass'], the default) is a translucent, blurred, light-catching surface; "solid"
+   (html[data-glass='solid'], chosen on the You page or forced by prefers-reduced-transparency) maps the same tokens to opaque
+   surfaces with no blur. Components only ever use the tokens, so the switch needs no per-component rules. */
 :root {
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Roboto Mono', 'Liberation Mono', monospace;
 
   --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem;
   --r1: 0.5rem; --r2: 0.75rem; --r3: 1.125rem; --r4: 1.5rem; --pill: 999px;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --t1: 0.12s; --t2: 0.2s; --t3: 0.32s;
-  --topbar: 3.5rem; --tabbar: 3.75rem; --w-read: 46rem; --w-page: 72rem;
-  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
 
-  --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f8; --text: #131822; --text-2: #394150; --muted: #657085;
+  /* motion: --ease for most transitions, --spring for presses and things that settle, --t* durations */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --t1: 0.14s; --t2: 0.24s; --t3: 0.38s; --t4: 0.6s;
+
+  /* chrome: the top bar and the phone tab bar are floating capsules; --topbar is the space the top chrome takes */
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --bar-h: 3.5rem; --bar-gap: 0.5rem; --topbar: calc(var(--bar-h) + var(--bar-gap) + var(--safe-t));
+  --tabbar: 4rem; --tab-gap: 0.625rem; --w-read: 46rem; --w-page: 72rem;
+
+  --bg: #eef2fa; --surface: #ffffff; --surface-2: #eef1f8; --text: #111621; --text-2: #343c4c; --muted: #5d687c;
   --line: rgba(19, 24, 34, 0.1); --line-2: rgba(19, 24, 34, 0.2);
   --accent: #0a62e6; --accent-2: #0852c0; --accent-soft: rgba(10, 98, 230, 0.1); --accent-line: rgba(10, 98, 230, 0.4); --on-accent: #fff;
   --ok: #0f7a55; --ok-soft: rgba(15, 122, 85, 0.12); --warn: #94590a; --warn-soft: rgba(148, 89, 10, 0.12); --bad: #c62630; --bad-soft: rgba(198, 38, 48, 0.1);
   --tint: var(--accent);
 
-  --glass: rgba(255, 255, 255, 0.68); --glass-strong: rgba(255, 255, 255, 0.86); --glass-line: rgba(255, 255, 255, 0.8);
-  --glass-glow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  --shadow-1: 0 1px 2px rgba(20, 30, 60, 0.06), 0 6px 16px -8px rgba(20, 30, 60, 0.14);
-  --shadow-2: 0 2px 6px rgba(20, 30, 60, 0.08), 0 18px 40px -16px rgba(20, 30, 60, 0.26);
-  --orb-1: rgba(70, 130, 255, 0.26); --orb-2: rgba(140, 100, 255, 0.18); --orb-3: rgba(30, 190, 200, 0.16);
-  --code-bg: #f5f7fc; --code-line: rgba(19, 24, 34, 0.08);
+  /* liquid glass: --glass (cards, lists), --glass-strong (chrome, sheets, toasts), the rim light, the inner glow and the blur */
+  --glass: rgba(255, 255, 255, 0.42); --glass-strong: rgba(255, 255, 255, 0.58); --glass-line: rgba(255, 255, 255, 0.55);
+  --glass-hi: rgba(255, 255, 255, 0.95); --glass-lo: rgba(255, 255, 255, 0.18); --glass-sheen: rgba(255, 255, 255, 0.55);
+  --glass-glow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.25), inset 0 0 18px rgba(255, 255, 255, 0.22);
+  --glass-blur: blur(22px) saturate(185%) brightness(1.04); --glass-blur-strong: blur(28px) saturate(200%) brightness(1.06);
+  --shadow-1: 0 1px 2px rgba(20, 30, 60, 0.05), 0 8px 24px -12px rgba(20, 30, 60, 0.18);
+  --shadow-2: 0 2px 6px rgba(20, 30, 60, 0.07), 0 22px 48px -18px rgba(20, 30, 60, 0.3);
+  --orb-1: rgba(64, 124, 255, 0.42); --orb-2: rgba(150, 96, 255, 0.32); --orb-3: rgba(24, 196, 206, 0.28); --orb-4: rgba(255, 150, 90, 0.2);
+  --code-bg: rgba(245, 247, 252, 0.82); --code-line: rgba(19, 24, 34, 0.08);
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #070a12; --surface: #121829; --surface-2: #1a2236; --text: #eef1f8; --text-2: #c4cbdc; --muted: #919bb0;
+  --bg: #060912; --surface: #121829; --surface-2: #1a2236; --text: #eef1f8; --text-2: #c7cede; --muted: #959fb4;
   --line: rgba(255, 255, 255, 0.09); --line-2: rgba(255, 255, 255, 0.2);
   --accent: #5aa2ff; --accent-2: #7bb4ff; --accent-soft: rgba(90, 162, 255, 0.15); --accent-line: rgba(90, 162, 255, 0.45); --on-accent: #06101f;
   --ok: #3ddc97; --ok-soft: rgba(61, 220, 151, 0.14); --warn: #ffb340; --warn-soft: rgba(255, 179, 64, 0.14); --bad: #ff7b72; --bad-soft: rgba(255, 123, 114, 0.15);
 
-  --glass: rgba(26, 33, 52, 0.62); --glass-strong: rgba(22, 28, 44, 0.84); --glass-line: rgba(255, 255, 255, 0.12);
-  --glass-glow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
-  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.5), 0 18px 40px -16px rgba(0, 0, 0, 0.75);
-  --orb-1: rgba(30, 100, 255, 0.5); --orb-2: rgba(120, 70, 255, 0.36); --orb-3: rgba(20, 170, 190, 0.32);
-  --code-bg: #0e1424; --code-line: rgba(255, 255, 255, 0.07);
+  --glass: rgba(28, 36, 58, 0.4); --glass-strong: rgba(22, 29, 47, 0.6); --glass-line: rgba(255, 255, 255, 0.14);
+  --glass-hi: rgba(255, 255, 255, 0.42); --glass-lo: rgba(255, 255, 255, 0.04); --glass-sheen: rgba(255, 255, 255, 0.14);
+  --glass-glow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.03), inset 0 0 22px rgba(120, 160, 255, 0.06);
+  --glass-blur: blur(22px) saturate(160%) brightness(0.96); --glass-blur-strong: blur(28px) saturate(170%) brightness(0.92);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.5), 0 22px 48px -18px rgba(0, 0, 0, 0.75);
+  --orb-1: rgba(30, 100, 255, 0.55); --orb-2: rgba(120, 70, 255, 0.42); --orb-3: rgba(20, 170, 190, 0.36); --orb-4: rgba(255, 110, 70, 0.16);
+  --code-bg: rgba(12, 18, 33, 0.78); --code-line: rgba(255, 255, 255, 0.07);
   color-scheme: dark;
+}
+/* solid material: same tokens, opaque, no blur */
+:root[data-glass='solid'] { --glass: var(--surface); --glass-strong: var(--surface); --glass-line: var(--line); --glass-hi: transparent; --glass-lo: transparent; --glass-sheen: transparent; --glass-glow: inset 0 0 0 0 transparent; --glass-blur: none; --glass-blur-strong: none; --code-bg: #f5f7fc; }
+:root[data-glass='solid'][data-theme='dark'] { --code-bg: #0e1424; }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: var(--surface); --glass-strong: var(--surface); --glass-line: var(--line); --glass-hi: transparent; --glass-lo: transparent; --glass-sheen: transparent; --glass-glow: inset 0 0 0 0 transparent; --glass-blur: none; --glass-blur-strong: none; }
 }
 /* one tint per track; elements inside [data-tint] use var(--tint) */
 [data-tint='c'] { --tint: #d9650f; } [data-tint='dsa'] { --tint: #7040f0; } [data-tint='linux'] { --tint: #1a8f4e; } [data-tint='net'] { --tint: #0a82c4; }

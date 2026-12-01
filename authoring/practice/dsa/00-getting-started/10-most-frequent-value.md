@@ -27,4 +27,10 @@ Given `n > 0` values between 0 and 99, return the value that occurs most often. 
 
 ## Explanation
 
-**Cost.** O(n), O(1) (a 100-entry table).
+**Idea: count, then pick.** The values are known to lie between 0 and 99, so a table `count[100]` can hold how often each one occurs. First pass: `count[a[i]]++` for every element. Second pass: walk the values from 0 upwards and remember the one with the largest count.
+
+**The tie rule.** Walking from the smallest value up and replacing the best only when a count is *strictly* greater means that, among equally frequent values, the first one met (the smallest) is kept. Using `>=` would keep the largest instead, which is the classic wrong answer the tests check for.
+
+**Why not sort or compare every pair.** Comparing every pair is O(n²). Sorting and counting runs is O(n log n). The small, known range of values makes counting linear.
+
+**Cost.** O(n) to count plus 100 steps to pick: O(n) time and O(1) extra memory (the table size does not depend on n).

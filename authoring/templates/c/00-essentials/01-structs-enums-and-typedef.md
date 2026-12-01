@@ -38,7 +38,7 @@ What to take from the program:
 
 ## enum: names for a fixed set of choices
 
-Sometimes a variable can hold only one of a few things: a colour, a day of the week, a state such as `IDLE`, `RUNNING`, `DONE`. You could use the numbers 0, 1, 2, but then `if (state == 2)` means nothing to a reader. An `enum` gives each choice a name; the compiler numbers them from 0 unless you say otherwise (`enum { LOW = 10, HIGH = 20 }`).
+Sometimes a variable can hold only one of a few things: a color, a day of the week, a state such as `IDLE`, `RUNNING`, `DONE`. You could use the numbers 0, 1, 2, but then `if (state == 2)` means nothing to a reader. An `enum` gives each choice a name; the compiler numbers them from 0 unless you say otherwise (`enum { LOW = 10, HIGH = 20 }`).
 
 ## typedef: a shorter name for a type
 
@@ -70,7 +70,7 @@ Each `Node` holds a value and the address of the next node. The last node's `nex
 - **Comparing structs with `==`** does not compile. Compare member by member (do not use `memcmp`, because padding bytes may differ).
 - **Forgetting the semicolon after the closing brace** of a `struct` declaration produces confusing errors on the *next* line.
 - **Using a struct before its type is declared.** The declaration must come above its first use, usually in a header file (see *Functions, Headers and Multi-File Programs*).
-- **Reading uninitialised members.** `struct point p;` inside a function has garbage values; write `struct point p = {0};` to zero everything.
+- **Reading uninitialized members.** `struct point p;` inside a function has garbage values; write `struct point p = {0};` to zero everything.
 - **Treating an enum as checked.** Validate numbers that come from outside the program before storing them in an enum.
 
 ## Key takeaways
@@ -79,4 +79,4 @@ Each `Node` holds a value and the address of the next node. The last node's `nex
 2. Assigning or passing a struct copies it; pass a pointer when the function must change the original or the struct is large.
 3. `enum` gives readable names to a small fixed set of integers, and `switch` over an enum lets the compiler warn about missing cases.
 4. `typedef` only renames a type. A struct that contains a pointer to its own kind is the foundation of linked lists and trees.
-5. Use `= {0}` or designated initializers, never rely on uninitialised members, and always use `sizeof` instead of assuming sizes.
+5. Use `= {0}` or designated initializers, never rely on uninitialized members, and always use `sizeof` instead of assuming sizes.

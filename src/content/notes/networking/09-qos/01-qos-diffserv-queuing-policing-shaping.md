@@ -132,7 +132,7 @@ Hardware switches typically offer 8 queues per port with strict priority + DWRR 
 
 **Tail drop** fills the queue to the limit, which causes **global synchronization** (many TCP flows back off together) and **bufferbloat**: large buffers cause hundreds of ms of queueing delay on slow links.
 
-- **RED/WRED**: randomly drop with increasing probability between min and max thresholds (WRED per DSCP/precedence), signalling TCP early. Tuning is delicate.
+- **RED/WRED**: randomly drop with increasing probability between min and max thresholds (WRED per DSCP/precedence), signaling TCP early. Tuning is delicate.
 - **CoDel / FQ-CoDel / CAKE (RFC 8289/8290)**: control the *queueing delay* (target ~5 ms, interval ~100 ms) rather than queue length; auto-tuning and fair per-flow queues; the default `fq_codel` on modern Linux (`net.core.default_qdisc`) fixes bufferbloat on home and edge links.
 - **ECN (RFC 3168)**: instead of dropping, the router marks **CE** (codepoint `11` in the IP ECN field) when ECN-capable traffic (ECT(0)=`10`, ECT(1)=`01`) congests; the receiver echoes it via TCP ECE/CWR flags and the sender reduces its window. Needs ECN support at both ends (`net.ipv4.tcp_ecn=1`); standard in data centers (**DCTCP**).
 - **L4S** (RFC 9330–9332): scalable, low-latency congestion control using ECT(1) and a dual-queue coupled AQM for sub-millisecond queues.

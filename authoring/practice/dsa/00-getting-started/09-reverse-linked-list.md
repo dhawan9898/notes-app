@@ -26,6 +26,10 @@ Reverse a singly linked list **in place** by changing the `next` pointers and re
 
 ## Explanation
 
-**Cost.** O(n), O(1).
+**Idea: turn each arrow around, one node at a time.** Walk the list with `head` and keep `prev`, the part already reversed (it starts as `NULL`). For each node: save `next = head->next` *first*, then point `head->next` back at `prev`, then move `prev` to this node and `head` to the saved `next`. When `head` becomes `NULL`, `prev` is the first node of the reversed list.
 
-**Key idea.** keep `prev`, `current` and save `next` *before* overwriting it.
+**Why the order matters.** Overwriting `head->next` destroys your only link to the rest of the list, so it must be saved before the overwrite. Drawing three boxes and the arrows on paper for one step makes this obvious.
+
+**Common mistakes.** Returning `head` (which is `NULL` at the end) instead of `prev`. Forgetting that the old first node must end up pointing to `NULL`; starting with `prev = NULL` does this for free. Allocating new nodes, which the problem forbids.
+
+**Cost.** Each node is visited once: O(n) time and O(1) extra memory.

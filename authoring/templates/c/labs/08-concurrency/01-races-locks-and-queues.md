@@ -44,13 +44,13 @@ Try before opening.
 
 {{run c/practice :: gcc -std=gnu17 -O1 -Wall -Wextra -pthread -o p8_race p8_race.c && ./p8_race; rm -f p8_race}}
 
-The mutex and atomic counters reach exactly 800,000. The plain counter is **short** (the run above shows how many updates were lost, and the number differs every run). `plain_counter++` is really three steps: load, add one, store. Two threads can load the *same* value, both add one and both store it, so one increment vanishes. The loss depends on exact timing, which is why the number is different each time, why a test can pass by luck, and why races surface under load in production. In C a data race is **undefined behaviour**, not merely a wrong count: the compiler may also assume there is none. The **mutex** makes the three steps one critical section; the **atomic** does the read-modify-write as a single indivisible hardware instruction (cheaper than a mutex for a single counter).
+The mutex and atomic counters reach exactly 800,000. The plain counter is **short** (the run above shows how many updates were lost, and the number differs every run). `plain_counter++` is really three steps: load, add one, store. Two threads can load the *same* value, both add one and both store it, so one increment vanishes. The loss depends on exact timing, which is why the number is different each time, why a test can pass by luck, and why races surface under load in production. In C a data race is **undefined behavior**, not merely a wrong count: the compiler may also assume there is none. The **mutex** makes the three steps one critical section; the **atomic** does the read-modify-write as a single indivisible hardware instruction (cheaper than a mutex for a single counter).
 
 **2.**
 
 {{run c/practice :: gcc -std=gnu17 -g -fsanitize=thread -pthread -o p8_tsan p8_race.c && ./p8_tsan 2>&1 | grep -E "WARNING|Write of|Previous write|SUMMARY" | sed -e 's/==[0-9]*==//' -e 's#/[^ ]*/##g' -e 's/0x[0-9a-f]\{6,\}/ADDR/g' -e 's/pid=[0-9]*/pid=N/' | head -4; rm -f p8_tsan}}
 
-ThreadSanitizer reports a **data race** at the line `plain_counter++` (line 16): a *write* in one thread and a *previous write* in another with no synchronisation between them. It stays silent about the mutex-protected and atomic counters because those accesses are ordered. TSan watches every memory access at run time (about 5 to 15 times slower), finds races even when the program happened to print the right answer, and reports the two stacks; it needs the program to actually execute the racing code. Use it in CI on your concurrent tests.
+ThreadSanitizer reports a **data race** at the line `plain_counter++` (line 16): a *write* in one thread and a *previous write* in another with no synchronization between them. It stays silent about the mutex-protected and atomic counters because those accesses are ordered. TSan watches every memory access at run time (about 5 to 15 times slower), finds races even when the program happened to print the right answer, and reports the two stacks; it needs the program to actually execute the racing code. Use it in CI on your concurrent tests.
 
 **3.**
 
@@ -72,13 +72,13 @@ Each thread holds one lock and waits for the one the other holds: neither can pr
 
 {{run c/practice :: gcc -std=gnu17 -Wall -Wextra -pthread -o p8_deadlock p8_deadlock.c && ./p8_deadlock; rm -f p8_deadlock}}
 
-Other defences: hold fewer locks at once, never call unknown code (callbacks) while holding a lock, use `pthread_mutex_trylock` and back off, or avoid shared state altogether by passing messages. TSan also reports **lock-order inversions** as potential deadlocks even when no hang occurred.
+Other defenses: hold fewer locks at once, never call unknown code (callbacks) while holding a lock, use `pthread_mutex_trylock` and back off, or avoid shared state altogether by passing messages. TSan also reports **lock-order inversions** as potential deadlocks even when no hang occurred.
 
 </details>
 
 ## Key takeaways
 
-1. `counter++` is load, add, store; without a mutex or an atomic, threads lose updates, and in C an unsynchronised race is undefined behaviour.
+1. `counter++` is load, add, store; without a mutex or an atomic, threads lose updates, and in C an unsynchronized race is undefined behavior.
 2. ThreadSanitizer finds races that did not visibly misbehave; run it on concurrent tests.
 3. Wait on a condition variable in a `while` loop because of spurious wakeups and competing consumers.
 4. Prevent deadlock by a global lock order, fewer nested locks and no callbacks under a lock.

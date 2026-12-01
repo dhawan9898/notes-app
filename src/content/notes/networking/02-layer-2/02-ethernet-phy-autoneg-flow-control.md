@@ -72,7 +72,7 @@ The receiver sends a **MAC Control frame** (EtherType `0x8808`, opcode `0x0001`,
 
 ### 802.1Qbb Priority-based Flow Control (PFC)
 
-PFC pauses **one of eight priority classes** (using a PCP-based priority-vector in the MAC control frame, opcode `0x0101`) instead of the whole link. It creates a **lossless class** for traffic that cannot tolerate drops: RoCEv2 RDMA, Fibre Channel over Ethernet. It is part of Data Center Bridging (DCB), along with ETS (802.1Qaz bandwidth sharing) and DCBX. PFC needs careful buffer headroom tuning and can lead to **PFC deadlocks** and *pause storms*; many operators add a watchdog.
+PFC pauses **one of eight priority classes** (using a PCP-based priority-vector in the MAC control frame, opcode `0x0101`) instead of the whole link. It creates a **lossless class** for traffic that cannot tolerate drops: RoCEv2 RDMA, Fiber Channel over Ethernet. It is part of Data Center Bridging (DCB), along with ETS (802.1Qaz bandwidth sharing) and DCBX. PFC needs careful buffer headroom tuning and can lead to **PFC deadlocks** and *pause storms*; many operators add a watchdog.
 
 Neither mechanism is congestion control: that is the job of TCP, or ECN (RFC 3168) / DCQCN for RDMA.
 

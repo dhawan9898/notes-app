@@ -182,7 +182,7 @@ sizeof(Value) = 16 (tag + largest member + padding)
 sizeof(struct flags)=4, raw bytes as integer = 0x0000fa0b  (bit order is compiler/ABI specific)
 ```
 
-- **Tagged union (discriminated union / sum type)**: pair a union with an explicit tag, as `Value` does; this is how interpreters, ASTs and protocol messages are modelled in C. Always `switch` on the tag; consider `-Wswitch-enum` so adding a tag value flags unhandled cases. Reading a member other than the last written may produce a trap representation or an unrelated value.
+- **Tagged union (discriminated union / sum type)**: pair a union with an explicit tag, as `Value` does; this is how interpreters, ASTs and protocol messages are modeled in C. Always `switch` on the tag; consider `-Wswitch-enum` so adding a tag value flags unhandled cases. Reading a member other than the last written may produce a trap representation or an unrelated value.
 - Anonymous structs/unions (C11) allow `v.i` instead of `v.as.i`.
 - Unions are the basis of `sockaddr` families, `epoll_data_t`, `siginfo_t`.
 
