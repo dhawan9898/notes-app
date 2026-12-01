@@ -70,6 +70,10 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 /* ---- settings and backup */
 {
   mem.clear(); mem.set('theme', 'dark'); const st = await load('settings'); ok(st.settings.get().theme === 'dark', 'legacy theme key is imported');
+  mem.clear(); mem.set('dn:settings', JSON.stringify({ v: 1, data: { theme: 'light', text: 'l', motion: 'system' } })); const st1 = await load('settings');
+  ok(st1.settings.get().text === 'l' && st1.settings.get().goal === null, 'settings v1 migrates to v2 with no plan');
+  st1.setGoal({ area: 'dsa', level: 'some' }); st1.settings.flush(); ok(JSON.parse(mem.get('dn:settings')).v === 2 && st1.goal().area === 'dsa', 'a plan is saved');
+  ok(!st1.settings.replace({ theme: 'light', text: 'm', motion: 'system', goal: { area: 'cobol', level: 'new' } }), 'an unknown plan area is refused');
   const b = await load('backup'), p = await load('progress'), q = await load('practice'); const s2 = await load('settings');
   // each bundle has its own store instance over the same storage; use the backup module's own instances
   const lib = await import(path.join(out, 'backup.bundle.mjs'));

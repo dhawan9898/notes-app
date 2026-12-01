@@ -56,6 +56,25 @@ if (!isMainThread) {
   $$(w, '[data-filter-status]').find((b) => b.dataset.filterStatus === 'todo').click();
   ok($$(w, '[data-filterable]').filter((r) => r.hidden).length === 1, 'To do filter hides it');
   ok(w.document.querySelectorAll('.stage').length === 3 && w.document.querySelectorAll('.module').length > 5, 'track page has stages and modules');
+  ok(firstC[0].u.includes('/getting-started/'), 'learning order: the first C lesson is in Getting started, not Essentials: ' + firstC[0].u);
+
+  /* ---- get started: a plan is saved and Home and track pages follow it */
+  w = await open('start', ['start']);
+  ok($$(w, '[data-start-result]').every((r) => r.hidden) && $(w, '[data-start-step2]').disabled, 'start page: no plan shown and question 2 disabled before answering');
+  $(w, 'input[data-start-area][value="networking"]').click(); $(w, 'input[data-start-level][value="some"]').click();
+  const planShown = $$(w, '[data-start-result]').filter((r) => !r.hidden);
+  ok(planShown.length === 1 && planShown[0].dataset.startResult === 'networking:some', 'start page shows exactly the matching plan');
+  planShown[0].querySelector('[data-start-go]').addEventListener('click', (e) => e.preventDefault()); planShown[0].querySelector('[data-start-go]').click();
+  const savedSettings = w.localStorage.getItem('dn:settings');
+  ok(JSON.parse(savedSettings).data.goal?.area === 'networking', 'following the plan saves it as the reader\'s goal');
+  const netPlan = manifest.starts['networking:some'], netFirst = manifest.lessons.find((l) => l.i.startsWith(netPlan.p[0]));
+  w = await open('', ['shell'], { 'dn:settings': savedSettings });
+  await until(w, () => $(w, '[data-continue="all"]').href.includes('/networking/'));
+  ok($(w, '[data-continue="all"]').href.includes(netFirst.u) && $(w, '[data-plan-label]').textContent === netPlan.label && $(w, '[data-plan-none]').hidden, 'home continue and plan line follow the plan: ' + $(w, '[data-continue="all"]').href);
+  const dsa = manifest.lessons.filter((l) => l.r === 'dsa');
+  w = await open('dsa', ['shell'], { 'dn:progress': env({ done: { [dsa[0].i]: Date.now() }, scroll: {}, days: {} }) });
+  await until(w, () => !$(w, '[data-continue="dsa"]').hidden);
+  ok($(w, `[data-item="${dsa[1].i}"]`).closest('details').open, 'track page opens the module that holds the next lesson');
 
   /* ---- practice list filters */
   w = await open('practice', ['shell', 'practice-list']);

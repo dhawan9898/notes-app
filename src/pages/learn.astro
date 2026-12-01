@@ -10,17 +10,23 @@ const paths = await loadPaths();
   <div class="page">
     <header class="page-head">
       <p class="eyebrow">Learn</p>
-      <h1>Pick a track or follow a path</h1>
-      <p class="lead">Each track runs from <b>Getting started</b> through <b>Essentials</b> to the <b>Core modules</b>. Paths combine modules from several tracks around one goal.</p>
+      <h1>Pick a topic or follow a path</h1>
+      <p class="lead">There are four topics. Each one starts with <b>Getting started</b> (no background needed), moves on to <b>Essentials</b>, then goes deep in the <b>Core modules</b>. Paths mix modules from several topics around one goal.</p>
     </header>
 
+    <a class="start-banner card" href={url('/start/')}>
+      <span class="track-ic" aria-hidden="true">🧭</span>
+      <span class="start-banner-text"><strong>Not sure where to begin?</strong><span class="muted">Answer two questions and get your first lesson and a plan.</span></span>
+      <span class="btn primary">Get started</span>
+    </a>
+
     <section class="block" aria-labelledby="h-tracks">
-      <h2 id="h-tracks" class="block-title">Tracks</h2>
+      <h2 id="h-tracks" class="block-title">Topics</h2>
       <div class="grid grid-2">{TRACK_IDS.map((t) => <TrackCard track={t} />)}</div>
     </section>
 
     <section class="block" aria-labelledby="h-stages">
-      <h2 id="h-stages" class="block-title">How a track is organised</h2>
+      <h2 id="h-stages" class="block-title">How a topic is organised</h2>
       <div class="grid grid-3">
         {STAGES.map((s) => {
           const mods = modules.filter((m) => m.stage === s.id);

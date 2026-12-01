@@ -1,0 +1,101 @@
+---
+// Get started: two questions (what to learn, how much the reader knows) -> a concrete plan. Every answer pair is rendered here from
+// manifest.starts (scripts/build-data.mjs); src/scripts/start.ts shows the matching one and saves the choice as the reader's plan.
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import manifest from '../data/generated/manifest.json';
+import { TRACKS, loadAll, loadPaths, lessonHref, labHref, problemHref, minutesOf, fmtMinutes, url, pathHref, type TrackId } from '../lib/content';
+
+const { modules } = await loadAll();
+const paths = await loadPaths();
+const starts = (manifest as unknown as { starts: Record<string, { label: string; path?: string; p: string[] }> }).starts;
+
+const AREAS = [
+  { id: 'c', icon: '⚙️', tint: 'c', title: 'C programming', note: 'Programs, memory and pointers' },
+  { id: 'dsa', icon: '⚡', tint: 'dsa', title: 'Data structures & algorithms', note: 'The core of coding interviews' },
+  { id: 'linux', icon: '🐧', tint: 'linux', title: 'Linux', note: 'Command line, processes, the kernel' },
+  { id: 'networking', icon: '🌐', tint: 'net', title: 'Networking', note: 'Ethernet, IP, TCP, routing' },
+  { id: 'all', icon: '🧭', tint: '', title: 'Not sure yet', note: 'Give me a guided mix' },
+] as const;
+const LEVELS = [
+  { id: 'new', title: 'I’m new to this', note: 'No background needed. Start from the very first idea.' },
+  { id: 'some', title: 'I know the basics', note: 'I can write small programs or get around a shell.' },
+  { id: 'pro', title: 'I use it already', note: 'Skip the basics and go to the in-depth modules.' },
+] as const;
+
+const plans = Object.entries(starts).map(([key, st]) => {
+  const [area] = key.split(':');
+  const mods = st.p.map((pre) => modules.find((m) => m.prefix === pre)!).filter(Boolean);
+  const first = mods[0].lessons[0];
+  const problem = mods.flatMap((m) => m.problems).sort((a, b) => (a.difficulty === 'Easy' ? 0 : 1) - (b.difficulty === 'Easy' ? 0 : 1))[0];
+  const lab = mods.flatMap((m) => m.labs)[0];
+  const path = st.path ? paths.find((p) => p.id === st.path) : undefined;
+  const track = area === 'all' ? undefined : TRACKS[area as TrackId];
+  return {
+    key, label: st.label, first, firstMin: minutesOf(first), mods,
+    lessons: mods.reduce((a, m) => a + m.lessons.length, 0), minutes: mods.reduce((a, m) => a + m.minutes, 0),
+    problem, lab, tint: track?.tint ?? '',
+    whole: path ? { href: pathHref(path), text: `See the “${path.title}” path` } : { href: url(`/${area}/`), text: `See all of ${track!.name}` },
+  };
+});
+---
+<Base title="Get started · DeepNotes" description="Answer two questions and get a starting point that fits what you want to learn and what you already know." nav="start">
+  <div class="page narrow">
+    <header class="page-head">
+      <p class="eyebrow">Get started</p>
+      <h1>Find your starting point</h1>
+      <p class="lead">Two quick questions, then you get the first lesson to read and a plan to follow. You can change it at any time.</p>
+    </header>
+
+    <fieldset class="question">
+      <legend><span class="q-n">1</span> What do you want to learn?</legend>
+      <div class="options options-areas">
+        {AREAS.map((a) => (
+          <label class="option" data-tint={a.tint || undefined}>
+            <input type="radio" name="area" value={a.id} data-start-area />
+            <span class="option-ic" aria-hidden="true">{a.icon}</span>
+            <span class="option-text"><strong>{a.title}</strong><span>{a.note}</span></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <fieldset class="question" data-start-step2 disabled>
+      <legend><span class="q-n">2</span> How much do you know already?</legend>
+      <div class="options">
+        {LEVELS.map((l) => (
+          <label class="option">
+            <input type="radio" name="level" value={l.id} data-start-level />
+            <span class="option-text"><strong>{l.title}</strong><span>{l.note}</span></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <div aria-live="polite">
+      {plans.map((p) => (
+        <section class="plan card plain" data-start-result={p.key} data-tint={p.tint || undefined} hidden aria-labelledby={`plan-${p.key.replace(':', '-')}`}>
+          <p class="eyebrow">Your plan</p>
+          <h2 id={`plan-${p.key.replace(':', '-')}`}>{p.label}</h2>
+          <p class="muted">{p.mods.length} {p.mods.length === 1 ? 'module' : 'modules'} · {p.lessons} lessons · about {fmtMinutes(p.minutes)} of reading, in short lessons you can finish in one sitting.</p>
+          <ol class="plan-steps">
+            <li><span class="plan-n">1</span><span><b>Read</b> <a href={lessonHref(p.first)}>{p.first.data.title}</a> <span class="muted">({p.firstMin} min)</span>. Each lesson ends with key takeaways; tick it off when you’re done.</span></li>
+            {p.problem
+              ? <li><span class="plan-n">2</span><span><b>Practise</b> with <a href={problemHref(p.problem)}>{p.problem.title}</a> <span class="muted">({p.problem.difficulty.toLowerCase()})</span>. The code runs and is checked right here in your browser.</span></li>
+              : <li><span class="plan-n">2</span><span><b>Check yourself</b> with the exercises at the end of each lab and the glossary when a term is new.</span></li>}
+            {p.lab
+              ? <li><span class="plan-n">3</span><span><b>Try it for real</b> in the lab <a href={labHref(p.lab)}>{p.lab.data.title}</a>{p.lab.data.env === 'browser' ? ', which runs in the Linux terminal inside this app.' : '.'}</span></li>
+              : <li><span class="plan-n">3</span><span><b>Keep going</b>: Home always shows the next lesson in your plan.</span></li>}
+          </ol>
+          <div class="btn-row">
+            <a class="btn primary" href={lessonHref(p.first)} data-start-go>Start the first lesson <Icon name="arrow" size={18} /></a>
+            <a class="btn" href={p.whole.href} data-start-save>{p.whole.text}</a>
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <p class="muted foot-note">No account and nothing to install: your plan and progress are saved in this browser. <a href={url('/learn/')}>Browse every topic instead</a>.</p>
+  </div>
+</Base>
+<script>import '../scripts/start';</script>

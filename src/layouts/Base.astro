@@ -5,7 +5,7 @@ import '../styles/components.css';
 import Icon from '../components/Icon.astro';
 import { url } from '../lib/content';
 
-export interface Props { title: string; description?: string; nav?: 'home' | 'learn' | 'practice' | 'you' | 'search' | ''; }
+export interface Props { title: string; description?: string; nav?: 'home' | 'learn' | 'practice' | 'you' | 'search' | 'start' | ''; }
 const { title, description = 'Source-backed notes, practice and labs for C, data structures and algorithms, Linux and networking.', nav = '' } = Astro.props;
 const site = Astro.site ? Astro.site.toString() : 'https://dhawan9898.github.io/notes-app/';
 const canonical = new URL(Astro.url.pathname, site).toString();
@@ -18,7 +18,7 @@ const TABS = [
 ] as const;
 ---
 <!doctype html>
-<html lang="en" data-theme="light" data-text="m" data-motion="system">
+<html lang="en" data-theme="light" data-text="m" data-motion="system" data-visitor="new">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -41,6 +41,10 @@ const TABS = [
         try { var s = JSON.parse(localStorage.getItem('dn:settings') || 'null'); d = (s && s.data) || {}; if (!d.theme) { var o = localStorage.getItem('theme'); if (o === 'dark' || o === 'light') d.theme = o; } } catch (x) {}
         var dark = d.theme === 'dark' || (d.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         e.dataset.theme = dark ? 'dark' : 'light'; e.dataset.text = d.text || 'm'; e.dataset.motion = d.motion || 'system';
+        // "new" until the reader has a plan, has opened a lesson or has finished something: pages show .for-new or .for-back blocks
+        var back = !!d.goal;
+        try { var p = JSON.parse(localStorage.getItem('dn:progress') || 'null'); p = (p && p.data) || {}; back = back || !!p.last || Object.keys(p.done || {}).length > 0; } catch (x) {}
+        e.dataset.visitor = back ? 'back' : 'new';
       })();
     </script>
   </head>
@@ -54,6 +58,7 @@ const TABS = [
           {TABS.filter((t) => t.id !== 'search').map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{t.label}</a>)}
         </nav>
         <span class="grow"></span>
+        {nav !== 'start' && <a class="top-cta for-new" href={url('/start/')}>Get started</a>}
         <a class="icon-btn" href={url('/search/')} aria-label="Search (press /)" title="Search  ( / )"><Icon name="search" /></a>
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark theme" title="Theme"><Icon name="sun" class="i-sun" /><Icon name="moon" class="i-moon" /></button>
       </div>
@@ -64,7 +69,7 @@ const TABS = [
     <footer class="footer">
       <div class="footer-in">
         <span><b>DeepNotes</b>: source-backed notes on C, DSA, Linux and networking.</span>
-        <span class="footer-links"><a href={url('/paths/')}>Paths</a><a href={url('/glossary/')}>Glossary</a><a href={url('/about/')}>About</a><a href="https://github.com/dhawan9898/notes-app" rel="noopener">GitHub</a></span>
+        <span class="footer-links"><a href={url('/start/')}>Get started</a><a href={url('/paths/')}>Paths</a><a href={url('/glossary/')}>Glossary</a><a href={url('/about/')}>About</a><a href="https://github.com/dhawan9898/notes-app" rel="noopener">GitHub</a></span>
       </div>
     </footer>
 

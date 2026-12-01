@@ -26,8 +26,8 @@ src/content.config.ts         types for the notes and labs collections (validate
 src/lib/content.ts            the one content API for pages: tracks, lessons, labs, problems, modules, paths, urls
 src/layouts/Base.astro        shell: top bar (desktop), tab bar (phone/app), theme init, service worker
 src/components/               Icon, Ring, TrackCard, PathCard, LessonRow, ProblemRow, PracticeNav, ReadingPage (lessons and labs)
-src/pages/                    index, learn, [track], [track]/[...slug] (lesson), paths, practice (hub, problems, labs, playground), you, search, glossary, about, 404
-src/scripts/                  shell.ts (every page), meters.ts (declarative progress), lesson.ts, problem.ts, practice-list.ts, playground.ts, terminal.ts, search.ts, you.ts, runner.ts (C compiler worker client)
+src/pages/                    index, start (Get started: two questions → a plan), learn, [track], [track]/[...slug] (lesson), paths, practice (hub, problems, labs, playground), you, search, glossary, about, 404
+src/scripts/                  shell.ts (every page), meters.ts (declarative progress), start.ts, lesson.ts, problem.ts, practice-list.ts, playground.ts, terminal.ts, search.ts, you.ts, runner.ts (C compiler worker client)
 src/scripts/lib/              store.ts (versioned storage), progress.ts, practice.ts, settings.ts, backup.ts, judge.ts, editor.ts, search.ts, terminal-queue.ts, terminal-engine.ts (v86), ui.ts, manifest.ts
 src/styles/                   tokens.css, base.css, components.css (shared + list pages), reading.css, problem.css
 src/plugins/                  rehype-glossary, rehype-runnable, shiki-compact
@@ -38,7 +38,7 @@ android/                      Capacitor 6 project
 docs/                         design.md, release-checklist.md, backlog.md, fact-check-log.md
 ```
 
-URL scheme: lessons `/{track}/{module}/{lesson}/` (numeric prefixes stripped), tracks `/{track}/`, labs `/practice/labs/{track}/{lab}/`, problems `/practice/{track}/{slug}/`, paths `/paths/{id}/`, plus `/learn/ /practice/ /practice/labs/ /practice/terminal/ /practice/playground/ /you/ /search/ /glossary/ /about/`.
+URL scheme: lessons `/{track}/{module}/{lesson}/` (numeric prefixes stripped), tracks `/{track}/`, labs `/practice/labs/{track}/{lab}/`, problems `/practice/{track}/{slug}/`, paths `/paths/{id}/`, plus `/start/ /learn/ /practice/ /practice/labs/ /practice/terminal/ /practice/playground/ /you/ /search/ /glossary/ /about/`.
 
 ## 4. Commands
 

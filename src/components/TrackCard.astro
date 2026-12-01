@@ -1,13 +1,19 @@
 ---
 import Ring from './Ring.astro';
+import Icon from './Icon.astro';
 import { TRACKS, url, loadAll, problems, type TrackId } from '../lib/content';
 const { track } = Astro.props as { track: TrackId };
 const t = TRACKS[track], { lessons, labs } = await loadAll();
 const n = lessons.filter((l) => l.data.track === track).length, nl = labs.filter((l) => l.data.track === track).length, np = problems.filter((p) => p.track === track).length;
+const extras = [np && `${np} problems`, nl && `${nl} labs`].filter(Boolean).join(' · ');
 ---
 <a class="card track-card" data-tint={t.tint} href={url(`/${track}/`)} data-meter="lessons" data-prefix={`${track}/`}>
-  <span class="card-top"><span class="track-ic" aria-hidden="true">{t.icon}</span><Ring /></span>
+  <span class="card-top"><span class="track-ic" aria-hidden="true">{t.icon}</span><span class="for-back"><Ring /></span></span>
   <h3>{t.name}</h3>
-  <p class="muted">{t.blurb}</p>
-  <span class="card-foot"><span><b data-n-done>0</b> of {n} lessons</span><span>{np ? `${np} problems · ` : ''}{nl} labs</span></span>
+  <p class="muted">{t.intro}</p>
+  <span class="card-foot">
+    <span class="for-new">{n} lessons{extras && ` · ${extras}`}</span>
+    <span class="for-back"><b data-n-done>0</b> of {n} lessons done</span>
+    <span class="go">Open <Icon name="next" size={14} /></span>
+  </span>
 </a>

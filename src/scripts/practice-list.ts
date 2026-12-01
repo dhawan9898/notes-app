@@ -33,5 +33,7 @@ try { Object.assign(f, JSON.parse(sessionStorage.getItem(KEY) || '{}')); } catch
 const qs = new URLSearchParams(location.search);
 if (qs.has('track') || qs.has('module')) { f.track = qs.get('track') ?? ''; f.module = qs.get('module') ?? ''; f.q = ''; f.diff = ''; f.status = ''; f.kind = ''; }
 search.value = f.q; moduleSel.value = f.module; marks.forEach((m) => m());
+// a filter hidden under "More filters" is in use: show it, so the reader can see why the list is short
+const more = $<HTMLDetailsElement>('[data-pl-more]'); if (more && (f.status || f.kind || f.module)) more.open = true;
 apply();
 practice.subscribe(apply);

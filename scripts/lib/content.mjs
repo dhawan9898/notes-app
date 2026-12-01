@@ -34,7 +34,9 @@ function loadCollection(base, kind) {
     const id = parts.join('/');
     const [track, moduleDir, name] = parts;
     return { kind, file, id, track, moduleDir, name, slug: stripNum(name), moduleSlug: stripNum(moduleDir), data, body };
-  });
+  // Learning order (track, moduleOrder, order), not file-name order: '00-essentials' sorts before '00-getting-started' by name,
+  // which sent new readers' "Start here" to an Essentials lesson.
+  }).sort((a, b) => TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track) || (a.data.moduleOrder ?? 0) - (b.data.moduleOrder ?? 0) || (a.data.order ?? 0) - (b.data.order ?? 0) || a.id.localeCompare(b.id));
 }
 export const loadLessons = () => loadCollection(P.notes, 'lesson');
 export const loadLabs = () => loadCollection(P.labs, 'lab');

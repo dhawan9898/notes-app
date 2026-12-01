@@ -3,13 +3,17 @@
 //   [data-toggle="KEY"]            click toggles completion of KEY
 //   [data-meter="lessons|labs|problems"] [data-prefix="a,b"]   progress of everything whose id starts with a prefix
 //        children: [data-fill] (bar, scaleX), [data-ring-fg] (svg circle), [data-text] ("3/12" or "25%" with data-format="pct"), [data-n-done], [data-n-total]
-//   [data-continue="all|TRACK|path"] [data-prefix]   link to the lesson to read next (within a track, or within the prefixes) ([data-continue-label], [data-continue-title])
+//   [data-continue="all|TRACK|path"] [data-prefix]   link to the lesson to read next (within a track, or within the prefixes) ([data-continue-label], [data-continue-title]);
+//                                  "all" follows the reader's plan (settings.goal) while it has unread lessons; on a track page the module holding the next lesson opens
+//   [data-plan-label] [data-plan-none] [data-plan-some]   the reader's plan name, and blocks shown when there is no plan / a plan
+//   [data-expand-all]              button that opens or closes every <details class="module"> on the page
 //   [data-stat="done|total|percent|streak|hours|solved|solved-total|labs-done"]   numbers
 //   [data-status="PROBLEM-ID"]     gets data-state = solved | attempted | todo
 //   [data-filter-status] / [data-filter-q] / [data-filterable] [data-search]   status and text filters on lists
 import { progress, setDone, isDone, streak, totalMinutes } from './lib/progress';
 import { practice, status as problemStatus } from './lib/practice';
-import { lessons, labs, problems } from './lib/manifest';
+import { lessons, labs, problems, starts } from './lib/manifest';
+import { goal, settings } from './lib/settings';
 import { $, $$, href } from './lib/ui';
 
 const startsWithAny = (id: string, prefixes: string[]) => prefixes.some((p) => id.startsWith(p));
@@ -36,19 +40,30 @@ function items() {
   $$('[data-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.toggle! in done)));
 }
 
+/** The reader's plan from the Get started page, if any. */
+function plan() {
+  const g = goal(); if (!g) return undefined;
+  return starts[`${g.area}:${g.level}`];
+}
+
 function continueLinks() {
-  const p = progress.get();
+  const p = progress.get(), pl = plan();
   $$<HTMLAnchorElement>('[data-continue]').forEach((a) => {
-    const scope = a.dataset.continue!, prefixes = (a.dataset.prefix ?? '').split(',').filter(Boolean);
-    const pool = lessons.filter((l) => (prefixes.length ? startsWithAny(l.i, prefixes) : scope === 'all' || l.r === scope));
+    const scope = a.dataset.continue!;
+    let prefixes = (a.dataset.prefix ?? '').split(',').filter(Boolean), fromPlan = false;
+    if (scope === 'all' && !prefixes.length && pl && lessons.some((l) => startsWithAny(l.i, pl.p) && !(l.i in p.done))) { prefixes = pl.p; fromPlan = true; }
+    // in prefix order (a path can mix tracks), then lesson order inside each module
+    const pool = prefixes.length ? prefixes.flatMap((pre) => lessons.filter((l) => l.i.startsWith(pre))) : lessons.filter((l) => scope === 'all' || l.r === scope);
     const last = p.last && !(p.last.id in p.done) && pool.some((l) => l.i === p.last!.id) ? p.last : undefined;
-    const next = last ? { t: last.title, u: last.href.replace(base(), '') } : pool.find((l) => !(l.i in p.done));
+    const next = last ? { i: last.id, t: last.title, u: last.href.replace(base(), '') } : pool.find((l) => !(l.i in p.done));
     const label = $('[data-continue-label]', a), title = $('[data-continue-title]', a);
     a.hidden = false;
     if (next) {
       a.href = last ? last.href : href(next.u);
-      if (label) label.textContent = last ? 'Continue reading' : Object.keys(p.done).length ? 'Up next' : 'Start here';
+      if (label) label.textContent = last ? 'Continue reading' : Object.keys(p.done).length ? (fromPlan ? 'Next in your plan' : 'Up next') : fromPlan ? 'Your first lesson' : 'Start here';
       if (title) title.textContent = next.t;
+      // track page: open the module that holds the next lesson so the reader sees where they are
+      if (scope !== 'all' && scope !== 'path') $$('[data-item]').find((e) => e.dataset.item === next.i)?.closest('details')?.setAttribute('open', '');
     } else if (pool.length) { a.removeAttribute('href'); if (label) label.textContent = 'All done'; if (title) title.textContent = 'Revisit any lesson from the list'; }
     else a.hidden = true;
   });
@@ -89,13 +104,28 @@ function applyFilter() {
 }
 function bindFilters() {
   $$('[data-filter-status]').forEach((b) => b.addEventListener('click', () => {
-    filter.status = b.dataset.filterStatus!; $$('[data-filter-status]').forEach((x) => x.classList.toggle('on', x === b)); applyFilter();
+    filter.status = b.dataset.filterStatus!; $$('[data-filter-status]').forEach((x) => x.classList.toggle('on', x === b));
+    if (filter.status !== 'all') $$<HTMLDetailsElement>('details.module').forEach((d) => (d.open = true));
+    applyFilter();
   }));
   const q = $<HTMLInputElement>('[data-filter-q]');
   q?.addEventListener('input', () => { filter.q = q.value.trim().toLowerCase(); applyFilter(); });
 }
 
-function render() { items(); $$('[data-meter]').forEach(meter); continueLinks(); stats(); statuses(); applyFilter(); }
+function planBlocks() {
+  const pl = plan();
+  $$('[data-plan-label]').forEach((e) => (e.textContent = pl ? pl.label : ''));
+  $$('[data-plan-none]').forEach((e) => (e.hidden = !!pl));
+  $$('[data-plan-some]').forEach((e) => (e.hidden = !pl));
+}
+
+function render() { items(); $$('[data-meter]').forEach(meter); continueLinks(); planBlocks(); stats(); statuses(); applyFilter(); }
+
+/* ---------- expand / collapse every module on a track page ---------- */
+$$('[data-expand-all]').forEach((b) => b.addEventListener('click', () => {
+  const mods = $$<HTMLDetailsElement>('details.module'), open = !mods.every((d) => d.open);
+  mods.forEach((d) => (d.open = open)); b.textContent = open ? 'Collapse all' : 'Expand all';
+}));
 
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-toggle]');
@@ -105,4 +135,4 @@ document.addEventListener('click', (e) => {
 }, true);
 
 bindFilters(); render();
-progress.subscribe(render); practice.subscribe(render);
+progress.subscribe(render); practice.subscribe(render); settings.subscribe(render);

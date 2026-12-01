@@ -1,58 +1,82 @@
 ---
+// Home. Two states, chosen before first paint by Base.astro (html[data-visitor]): a first-time visitor gets one clear way in
+// (Get started, or the very first lesson) and a short "how it works"; a returning reader gets Continue, their plan and their numbers.
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import Ring from '../components/Ring.astro';
 import TrackCard from '../components/TrackCard.astro';
 import PathCard from '../components/PathCard.astro';
-import { TRACK_IDS, loadAll, loadPaths, problems, url } from '../lib/content';
+import { TRACK_IDS, loadAll, loadPaths, problems, url, lessonHref } from '../lib/content';
 const { lessons, labs } = await loadAll();
 const paths = await loadPaths();
+const firstLesson = lessons[0];
 ---
-<Base title="DeepNotes · Learn systems engineering" nav="home">
+<Base title="DeepNotes · Learn C, DSA, Linux and networking" nav="home">
   <div class="page">
-    <section class="hero">
-      <p class="eyebrow">Source-backed learning</p>
-      <h1>Learn systems engineering, from your first program to the kernel.</h1>
-      <p class="lead">{lessons.length} lessons, {problems.length} practice problems and {labs.length} labs on C, data structures and algorithms, Linux and networking. Each claim traces to a standard and each listing was run.</p>
-      <a class="continue" data-continue="all" href={url('/learn/')}>
-        <span class="continue-text"><span class="continue-label" data-continue-label>Start learning</span><strong class="continue-title" data-continue-title>Choose a track</strong></span>
-        <Icon name="arrow" size={20} />
-      </a>
-      <dl class="mini-stats">
-        <div><dt>Lessons done</dt><dd><b data-stat="done">0</b><small> / {lessons.length}</small></dd></div>
-        <div><dt>Problems solved</dt><dd><b data-stat="solved">0</b><small> / {problems.length}</small></dd></div>
-        <div><dt>Day streak</dt><dd><b data-stat="streak">0</b></dd></div>
-      </dl>
+    <section class="hero" aria-labelledby="h-hero">
+      <p class="eyebrow"><span class="for-new">Free · no account · works offline</span><span class="for-back">Welcome back</span></p>
+      <h1 id="h-hero"><span class="for-new">Learn C, data structures, Linux and networking, one short lesson at a time.</span><span class="for-back">Pick up where you left off</span></h1>
+      <div class="for-new">
+        <p class="lead">Start from zero or jump to the depth you need. Every lesson is short, every example was really run, and you can write and test code right here in your browser.</p>
+        <div class="btn-row hero-cta">
+          <a class="btn primary big" href={url('/start/')}>Find where to start <Icon name="arrow" size={18} /></a>
+          <a class="btn big" href={lessonHref(firstLesson)}>Or begin with lesson 1</a>
+        </div>
+        <p class="muted small">Takes 30 seconds: tell us what you want to learn and how much you know.</p>
+      </div>
+      <div class="for-back">
+        <a class="continue big" data-continue="all" href={url('/learn/')}>
+          <span class="continue-text"><span class="continue-label" data-continue-label>Start learning</span><strong class="continue-title" data-continue-title>Choose a track</strong></span>
+          <Icon name="arrow" size={22} />
+        </a>
+        <p class="plan-line" data-plan-some hidden><Icon name="target" size={16} /> <span>Your plan: <b data-plan-label></b> · <a href={url('/start/')}>Change</a></span></p>
+        <p class="plan-line" data-plan-none><Icon name="target" size={16} /> <span>No plan yet. <a href={url('/start/')}>Get one in two questions</a></span></p>
+        <dl class="mini-stats">
+          <div><dt>Lessons done</dt><dd><b data-stat="done">0</b><small> / {lessons.length}</small></dd></div>
+          <div><dt>Problems solved</dt><dd><b data-stat="solved">0</b><small> / {problems.length}</small></dd></div>
+          <div><dt>Day streak</dt><dd><b data-stat="streak">0</b></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="block for-new" aria-labelledby="h-how">
+      <h2 id="h-how" class="block-title">How it works</h2>
+      <ol class="how">
+        <li class="card plain"><span class="how-n">1</span><h3>Read a short lesson</h3><p class="muted">About 5 to 15 minutes each, in plain language, with examples and key takeaways at the end.</p></li>
+        <li class="card plain"><span class="how-n">2</span><h3>Practise</h3><p class="muted">{problems.length} problems with hints. Your C code compiles and is tested in the browser, nothing to install.</p></li>
+        <li class="card plain"><span class="how-n">3</span><h3>Try it for real</h3><p class="muted">{labs.length} hands-on labs, many in a real Linux terminal that runs inside this page.</p></li>
+      </ol>
+      <p class="muted small">Your progress is saved on this device automatically. Ticks, streaks and “continue where you left off” need no sign-up.</p>
     </section>
 
     <section class="block" aria-labelledby="h-tracks">
-      <header class="block-head"><h2 id="h-tracks">Tracks</h2><a class="more" href={url('/learn/')}>All of Learn <Icon name="next" size={16} /></a></header>
+      <header class="block-head"><h2 id="h-tracks">Pick a topic</h2><a class="more" href={url('/learn/')}>All of Learn <Icon name="next" size={16} /></a></header>
+      <p class="block-sub">Every topic starts with a beginner module, so you can begin with any of them.</p>
       <div class="grid grid-4">{TRACK_IDS.map((t) => <TrackCard track={t} />)}</div>
     </section>
 
     <section class="block" aria-labelledby="h-paths">
-      <header class="block-head"><h2 id="h-paths">Learning paths</h2><a class="more" href={url('/paths/')}>All paths <Icon name="next" size={16} /></a></header>
-      <p class="block-sub">Pick a goal and follow the modules in order.</p>
+      <header class="block-head"><h2 id="h-paths">Or follow a guided path</h2><a class="more" href={url('/paths/')}>All paths <Icon name="next" size={16} /></a></header>
+      <p class="block-sub">A path picks modules from several topics in a sensible order for one goal.</p>
       <div class="scroller">{paths.map((p) => <PathCard path={p} />)}</div>
     </section>
 
     <section class="block" aria-labelledby="h-practice">
-      <header class="block-head"><h2 id="h-practice">Practice</h2><a class="more" href={url('/practice/')}>All practice <Icon name="next" size={16} /></a></header>
+      <header class="block-head"><h2 id="h-practice">Practise anything, any time</h2><a class="more" href={url('/practice/')}>All practice <Icon name="next" size={16} /></a></header>
       <div class="grid grid-3">
         <a class="card" href={url('/practice/')} data-meter="problems">
-          <span class="card-top"><span class="track-ic"><Icon name="practice" size={22} /></span><Ring /></span>
-          <h3>Problems</h3><p class="muted">Code and questions with examples, hints and tests that run on your device. Your work is saved.</p>
+          <span class="card-top"><span class="track-ic"><Icon name="practice" size={22} /></span></span>
+          <h3>Problems</h3><p class="muted">Code and questions with examples, hints and tests. Start with the Easy ones.</p>
           <span class="card-foot"><span><b data-n-done>0</b> of {problems.length} solved</span></span>
         </a>
         <a class="card" href={url('/practice/labs/')}>
           <span class="card-top"><span class="track-ic"><Icon name="flask" size={22} /></span></span>
-          <h3>Labs</h3><p class="muted">Guided hands-on sessions with real commands and captured output.</p>
+          <h3>Labs</h3><p class="muted">Guided sessions with real commands and the output you should see.</p>
           <span class="card-foot"><span>{labs.length} labs</span></span>
         </a>
         <a class="card" href={url('/practice/playground/')}>
           <span class="card-top"><span class="track-ic"><Icon name="play" size={22} /></span></span>
-          <h3>C playground</h3><p class="muted">Write any C program and run it. A real compiler runs in your browser, offline in the app.</p>
-          <span class="card-foot"><span>No install</span></span>
+          <h3>C playground</h3><p class="muted">Write any C program and run it. A real compiler runs in your browser.</p>
+          <span class="card-foot"><span>Nothing to install</span></span>
         </a>
       </div>
     </section>

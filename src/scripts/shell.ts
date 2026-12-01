@@ -42,5 +42,9 @@ if (inApp()) {
   }, true);
 }
 
+/* ---------- a link to a folded section (#module on a track page) opens it ---------- */
+const openTarget = () => { try { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t instanceof HTMLDetailsElement) t.open = true; } catch { /* bad hash */ } };
+addEventListener('hashchange', openTarget); openTarget();
+
 /* ---------- progress runtime, only where the page asks for it ---------- */
-if (document.querySelector('[data-item],[data-toggle],[data-meter],[data-continue],[data-stat],[data-status],[data-filterable],[data-filter-q]')) import('./meters');
+if (document.querySelector('[data-item],[data-toggle],[data-meter],[data-continue],[data-stat],[data-status],[data-filterable],[data-filter-q],[data-plan-label],[data-expand-all]')) import('./meters');

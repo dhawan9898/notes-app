@@ -46,11 +46,30 @@ for (const p of problems) q.push({ k: 'p', t: p.title, u: `/practice/${p.track}/
 for (const g of loadGlossary()) q.push({ k: 'g', t: g.term, u: `/glossary/#${g.term.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, s: g.def, r: (g.track || '').toLowerCase() });
 for (const pa of loadPaths()) q.push({ k: 'a', t: pa.title, u: `/paths/${pa.id}/`, s: pa.summary });
 
+// plans for the Get started page (/start/): area x level -> the modules to read, in order. A track plan starts at the stage that fits
+// the level (new: Getting started, some: Essentials, pro: Core) and runs to the end of the track; "all" uses a learning path.
+const stageOf = (o) => (o < 0.25 ? 0 : o < 1 ? 1 : 2);
+const prefixOf = (m) => `${m.track}/${m.lessons[0].moduleDir}/`;
+const PLAN_PATHS = { new: 'programming-foundations', some: 'systems-programmer', pro: 'performance-reliability' };
+const starts = {};
+for (const [li, level] of ['new', 'some', 'pro'].entries()) {
+  for (const t of TRACKS) {
+    const mods = modules.filter((m) => m.track === t);
+    let from = mods.filter((m) => stageOf(m.order) >= li);
+    if (!from.length) from = mods;
+    starts[`${t}:${level}`] = { label: `${{ c: 'C', dsa: 'DSA', linux: 'Linux', networking: 'Networking' }[t]}, from ${from[0].title}`, p: from.map(prefixOf) };
+  }
+  const pa = loadPaths().find((x) => x.id === PLAN_PATHS[level]);
+  const mods = pa.modules.map((r) => modules.find((m) => m.track === r.track && m.title === r.module)).filter(Boolean);
+  starts[`all:${level}`] = { label: pa.title, path: pa.id, p: mods.map(prefixOf) };
+}
+
 // manifest: what the browser needs to count progress and pick "continue" without shipping page data (stale ids in saved progress are ignored)
 const manifest = {
   lessons: lessons.map((l) => ({ i: l.id, t: l.data.title, u: `/${l.track}/${l.moduleSlug}/${l.slug}/`, m: readingMinutes(l.body), r: l.track, d: l.moduleDir })),
   labs: labs.map((l) => ({ i: `lab:${l.id}`, t: l.data.title, u: `/practice/labs/${l.track}/${l.slug}/`, m: l.data.minutes, r: l.track })),
   problems: problems.map((p) => ({ i: p.id, r: p.track, df: p.difficulty, k: p.kind })),
+  starts,
 };
 fs.mkdirSync(P.generated, { recursive: true });
 fs.writeFileSync(path.join(P.generated, 'manifest.json'), JSON.stringify(manifest));

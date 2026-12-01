@@ -13,6 +13,16 @@ const { lessons, labs } = await loadAll();
       <span class="continue-text"><span class="continue-label" data-continue-label>Start learning</span><strong class="continue-title" data-continue-title></strong></span><Icon name="arrow" size={20} />
     </a>
 
+    <section class="block plan-card card plain" aria-labelledby="h-plan">
+      <h2 class="block-title" id="h-plan">Your plan</h2>
+      <p data-plan-some hidden><Icon name="target" size={16} /> <b data-plan-label></b></p>
+      <p class="muted" data-plan-none>You have no plan yet. Two questions give you a starting point that fits what you know.</p>
+      <div class="btn-row">
+        <a class="btn primary" href={url('/start/')}><span data-plan-none>Get a plan</span><span data-plan-some hidden>Change plan</span></a>
+        <button class="btn" type="button" data-plan-clear data-plan-some hidden>Clear plan</button>
+      </div>
+    </section>
+
     <section class="card plain overview" data-overall data-meter="lessons">
       <Ring size={96} />
       <dl class="stats">
@@ -26,7 +36,7 @@ const { lessons, labs } = await loadAll();
     </section>
 
     <section class="block" aria-labelledby="h-by-track">
-      <h2 class="block-title" id="h-by-track">By track</h2>
+      <h2 class="block-title" id="h-by-track">By topic</h2>
       <div class="list">
         {TRACK_IDS.map((t) => (
           <a class="row link-row" data-tint={TRACKS[t].tint} href={url(`/${t}/`)} data-meter="lessons" data-prefix={`${t}/`}>
