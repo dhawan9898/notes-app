@@ -346,7 +346,7 @@ SPSC lock-free : 20000000 items in 1762.2 ms =  11.3 M items/s, order errors=0, 
 mutex queue    : 2000000 items in  487.4 ms =   4.1 M items/s, checksum ok
 ```
 
-Twenty million items passed from one thread to another **in order, with no corruption** (`order errors=0`, checksum matches) at tens of millions of items per second. The mutex-protected queue managed a few million per second on the same machine; the lock-free queue was roughly 5–10× faster here, and noisy because the benchmark runs on a shared virtual machine. An earlier version without the cached indices re-read the other thread's index on every operation and reached only ~2 M items/s — each access bounced a cache line between cores — so the cached-index optimization alone was worth about 10×. ThreadSanitizer, run on a smaller version, reported no data races (the atomics carry the synchronization).
+Twenty million items passed from one thread to another **in order, with no corruption** (`order errors=0`, checksum matches) at about 11 million items per second in the run above. The mutex-protected queue managed about 4 million per second on the same machine, so the lock-free queue was roughly 3× faster here; the numbers are noisy because the benchmark runs on a shared virtual machine, and earlier runs of the same program measured larger gaps. An earlier version without the cached indices re-read the other thread's index on every operation and reached only ~2 M items/s — each access bounced a cache line between cores — so the cached-index optimization alone was worth several times. ThreadSanitizer, run on a smaller version, reported no data races (the atomics carry the synchronization).
 
 Cautions:
 
@@ -394,6 +394,6 @@ Graph traversal choice is a data-structure choice: a **queue** gives breadth-fir
 
 - Stack = LIFO on a dynamic array; queue/deque = ring buffer. Use a power-of-two capacity and free-running unsigned counters: `slot = i & mask`, `count = tail − head`, no wasted slot, no ambiguity.
 - A queue can be built from two stacks with amortized O(1) operations; amortized analysis is the proof.
-- A single-producer/single-consumer ring needs no locks: release-store the index you own, acquire-load the other's, keep indices on separate cache lines, and cache the remote index. Measured: ~20–35 M items/s lock-free vs a few M/s with a mutex, and 10× lower without index caching; validated order and checksums, and TSan-clean.
+- A single-producer/single-consumer ring needs no locks: release-store the index you own, acquire-load the other's, keep indices on separate cache lines, and cache the remote index. Measured: about 11 M items/s lock-free vs about 4 M/s with a mutex in the run above, and several times lower without index caching; validated order and checksums, and TSan-clean.
 - Monotonic stacks/deques solve next-greater, histogram-rectangle and sliding-window-maximum problems in O(n); verify with brute-force comparison on random inputs.
 - Stack vs queue is also the DFS vs BFS decision; priority queues (heaps) generalize both.

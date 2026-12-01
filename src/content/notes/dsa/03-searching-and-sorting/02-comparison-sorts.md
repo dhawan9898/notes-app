@@ -182,7 +182,7 @@ stability (records with many equal keys):
 
 ### Insertion sort — Θ(n²) worst, Θ(n) on sorted input, stable, in place
 
-Grows a sorted prefix: take the next element, shift larger ones right, drop it in. Invariant: `a[0..i)` is sorted (proved in the recursion note). Slow in general (20,000 random ints took ~96 ms; the same algorithm on a million would need minutes), but unbeatable for **small arrays** (n ≲ 16–32: no recursion, no function-call overhead, tiny constants) and for **nearly sorted** data (cost = number of inversions + n). Every serious sort uses it as the base case.
+Grows a sorted prefix: take the next element, shift larger ones right, drop it in. Invariant: `a[0..i)` is sorted (proved in the recursion note). Slow in general (20,000 random ints took ~46 ms; the same algorithm on a million would need about two minutes), but unbeatable for **small arrays** (n ≲ 16–32: no recursion, no function-call overhead, tiny constants) and for **nearly sorted** data (cost = number of inversions + n). Every serious sort uses it as the base case.
 
 ### Selection and bubble sort — Θ(n²) always (don't use)
 
@@ -199,7 +199,7 @@ Pick a **pivot**, partition into `< pivot` and `> pivot`, recurse. Fastest in pr
 - **Partitioning**: *Lomuto* (one scan, simple, many swaps, degrades with duplicates) vs *Hoare* (two scans meeting in the middle, fewer swaps, **both scans stop on keys equal to the pivot**, which splits arrays of equal keys evenly). The code uses Hoare.
 - **Pivot choice**: first/last element is quadratic on sorted input; the **median of three** (first, middle, last) handles sorted, reversed and organ-pipe inputs (all fast above) but still has adversarial inputs ("median-of-3 killer" sequences, McIlroy 1999); a **random** pivot makes the *expected* time O(n log n) for every input; **ninther** (median of medians of three) for large arrays.
 - **Stack depth**: recurse into the smaller partition and loop on the larger: depth O(log n) always, even in bad cases (otherwise sorted input could overflow the stack).
-- **Duplicates**: 3-way partitioning (`< pivot`, `== pivot`, `> pivot`; Dijkstra's Dutch national flag) makes inputs with few distinct keys O(n): 24 ms vs 45 ms for plain Hoare on 8 distinct values.
+- **Duplicates**: 3-way partitioning (`< pivot`, `== pivot`, `> pivot`; Dijkstra's Dutch national flag) makes inputs with few distinct keys O(n): 18 ms vs 34 ms for plain Hoare on 8 distinct values.
 - **A bug worth remembering.** Our first 3-way implementation used the middle element as pivot, passed every correctness test, and then ran **for minutes** on the "organ pipe" input (`0,1,…,n/2,…,1,0`) because there the middle element is *always the maximum*, so each partition peels off two elements: Θ(n²). Correctness tests do not detect performance cliffs; benchmark across input patterns (sorted, reversed, organ pipe, few distinct, sawtooth, adversarial) before trusting a sort. The fix — a random pivot — appears in the code above.
 - **Cutoff**: stop at ~16 elements and finish with one insertion-sort pass.
 
@@ -332,9 +332,9 @@ insertion sort on only 20000 random ints: 45.6 ms (O(n^2): the 1,000,000-element
 Reading the table:
 
 - **Random**: merge sort, median-of-3 quicksort and introsort are fastest and close; heapsort and libc `qsort` (comparison through a function pointer per call) are slower.
-- **Sorted / reversed**: merge sort with the "already ordered" check finishes in a couple of milliseconds; the Hoare quicksorts do ~20 ms (balanced partitions thanks to median-of-3); heapsort and 3-way are slower. A first-element-pivot quicksort would be quadratic here.
+- **Sorted / reversed**: merge sort with the "already ordered" check finishes in a couple of milliseconds; the Hoare quicksorts take ~14 ms (balanced partitions thanks to median-of-3); heapsort and 3-way are slower. A first-element-pivot quicksort would be quadratic here.
 - **Few distinct values**: 3-way quicksort wins (every pass groups all equal keys); heapsort and `qsort` are worst.
-- **Organ pipe**: the median-of-3 Hoare versions slow to 100–150 ms (more unbalanced partitions) but remain O(n log n); merge sort is unaffected.
+- **Organ pipe**: the median-of-3 Hoare versions slow to 64–79 ms (more unbalanced partitions) but remain O(n log n); merge sort is unaffected.
 - No algorithm is best everywhere. Library sorts therefore **detect patterns** and mix strategies.
 
 ## Stability

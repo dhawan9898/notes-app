@@ -245,7 +245,7 @@ memory: vector 8 MB, list 64 MB (a 16-byte node occupies a 32-byte malloc chunk)
 
 - **Append**: the array is >10× faster — no per-element `malloc` (≈ 50 ns each plus 16 bytes of allocator overhead), amortized memcpy instead.
 - **Traversal, best case for the list** (nodes allocated back to back, so they sit in memory in list order): the array is still several times faster (compact data: 4 bytes per element instead of 32, and SIMD-friendly loops).
-- **Traversal, realistic list** (nodes scattered, as after many inserts and deletes): each step is a dependent load that misses cache; the measured cost is ~200 ns per element against ~1 ns for the array — **two orders of magnitude**. The CPU cannot prefetch what it cannot predict, and the loads form a serial dependency chain.
+- **Traversal, realistic list** (nodes scattered, as after many inserts and deletes): each step is a dependent load that misses cache; the measured cost is ~235 ns per element against ~1 ns for the array — **two orders of magnitude**. The CPU cannot prefetch what it cannot predict, and the loads form a serial dependency chain.
 - **Memory**: 8 MB versus 64 MB for the same 2 million integers (a 16-byte node in a 32-byte `malloc` chunk).
 
 The one place lists win is insertion and removal **at a known position** (or at the front) in a long sequence — which is rarer than it looks:
@@ -285,7 +285,7 @@ $ gcc -std=gnu11 -O2 -Wall -Wextra middle.c -o middle && ./middle
   160000     1427.32 ms        3.36 ms        0.62 ms
 ```
 
-Front insertion into the array is O(n) per operation, so the total is quadratic (each doubling of `n` costs 4×: 23 → 96 → 386 → 1,516 ms), while the list's is O(1) each. But note the other columns: appending to the array is *always* the cheapest. And even that list advantage evaporates if you must first *find* the position (an O(n) cache-hostile traversal) — which is why `memmove` of 100–10,000 elements (a few µs, memory-bandwidth bound) usually beats list surgery in practice. When you truly need fast insertion at both ends, use a **deque** / ring buffer; for fast insertion in the middle with order, use a balanced tree, skip list, or a "gap buffer" (text editors: keep the gap at the cursor).
+Front insertion into the array is O(n) per operation, so the total is quadratic (each doubling of `n` costs about 4×: 25 → 103 → 415 → 1,427 ms in the run above), while the list's is O(1) each. But note the other columns: appending to the array is *always* the cheapest. And even that list advantage evaporates if you must first *find* the position (an O(n) cache-hostile traversal) — which is why `memmove` of 100–10,000 elements (a few µs, memory-bandwidth bound) usually beats list surgery in practice. When you truly need fast insertion at both ends, use a **deque** / ring buffer; for fast insertion in the middle with order, use a balanced tree, skip list, or a "gap buffer" (text editors: keep the gap at the cursor).
 
 ## Variants and relatives
 

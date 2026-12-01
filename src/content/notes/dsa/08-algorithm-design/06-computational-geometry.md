@@ -34,9 +34,9 @@ Almost every algorithm below consists of orientation tests, comparisons of coord
 
 ### Exactness: why integers and 128 bits
 
-With integer coordinates up to ±10⁹, differences fit in 32 bits, each product in 63 bits, and the difference of products in 64 bits: just past what a `long long` holds safely. The code below uses `__int128` for the cross product so that **every predicate is exact**.
+With integer coordinates up to ±10⁹, differences fit in 32 bits, each product in 63 bits, and the difference of products (up to 8·10¹⁸) only just fits in a 64-bit `long long` (limit about 9.2·10¹⁸), with no headroom for larger coordinates or further sums. The code below uses `__int128` for the cross product so that **every predicate is exact**.
 
-Doubles are not safe. A `double` has 53 bits of precision, but each product in the cross product can be about 10ⁱ⁸ (60 bits), and subtracting two nearly equal large numbers loses everything: the result is dominated by rounding error. The following program builds triples of points that are as close to collinear as integer points can be, using Cassini's identity for Fibonacci numbers (`F(k+1)·F(k−1) − F(k)² = ±1`, so the cross product is exactly ±1 while each product is around 10¹⁷), and compares the exact and double-precision answers:
+Doubles are not safe. A `double` has 53 bits of precision, but each product in the cross product can be about 10¹⁸ (60 bits), and subtracting two nearly equal large numbers loses everything: the result is dominated by rounding error. The following program builds triples of points that are as close to collinear as integer points can be, using Cassini's identity for Fibonacci numbers (`F(k+1)·F(k−1) − F(k)² = ±1`, so the cross product is exactly ±1 while each product is around 10¹⁷), and compares the exact and double-precision answers:
 
 ```c
 // Why exact predicates matter. Consecutive Fibonacci numbers satisfy Cassini's identity F(k+1)*F(k-1) - F(k)^2 = +-1, so the vectors

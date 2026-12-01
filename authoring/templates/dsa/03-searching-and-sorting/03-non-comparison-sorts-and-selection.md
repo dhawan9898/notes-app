@@ -56,7 +56,7 @@ Distribute `n` values from a known uniform distribution into `n` buckets by `flo
 
 {{run dsa/radix :: gcc -std=gnu11 -O2 -Wall -Wextra radix.c -o radix && ./radix}}
 
-LSD radix sort is **7–10× faster than `qsort`** for 32-bit keys: it performs four sequential reads and four predictable-pattern scatters per element, with no data-dependent branches, versus ~20 hard-to-predict comparisons through a function pointer. The advantage grows with key *count* and shrinks with key *width* (64-bit keys need eight passes; the crossover with comparison sorts shifts to larger n). Its weaknesses: extra O(n) memory, cache-unfriendly scatter for very large n or large radix, and it is limited to keys decomposable into digits (not arbitrary comparator-defined orders).
+LSD radix sort is **6–10× faster than `qsort`** for 32-bit keys: it performs four sequential reads and four predictable-pattern scatters per element, with no data-dependent branches, versus ~20 hard-to-predict comparisons through a function pointer. The advantage grows with key *count* and shrinks with key *width* (64-bit keys need eight passes; the crossover with comparison sorts shifts to larger n). Its weaknesses: extra O(n) memory, cache-unfriendly scatter for very large n or large radix, and it is limited to keys decomposable into digits (not arbitrary comparator-defined orders).
 
 ## Selection: order statistics without sorting
 
@@ -80,7 +80,7 @@ Verified and measured (`select.c`): the three methods agree with sorting on 500 
 
 {{run dsa/radix :: gcc -std=gnu11 -O2 -Wall -Wextra select.c -o select && ./select | tail -n 2}}
 
-Finding the median by sorting took ~1.3 s; quickselect found the same value in ~110 ms (12× faster) and median-of-medians in ~250 ms (still 5× faster, with a *worst-case* guarantee); collecting the 100 smallest values with a heap took 5 ms (one pass over the data, O(100) memory) against 1.3 s for the sort.
+Finding the median by sorting took ~1.3 s; quickselect found the same value in ~104 ms (about 13× faster) and median-of-medians in ~243 ms (still 5× faster, with a *worst-case* guarantee); collecting the 100 smallest values with a heap took 5 ms (one pass over the data, O(100) memory) against 1.3 s for the sort.
 
 | Need | Use | Time |
 |---|---|---|
@@ -116,7 +116,7 @@ Cost: `O((n/B) · log_{M/B}(n/B))` block transfers for block size `B` — the op
 
 ## Key takeaways
 
-- Counting, radix and bucket sort break the n log n barrier by using key values directly: O(n + K) for small ranges, O(w·n) for w digits. Verified against `qsort` and ~7–10× faster on random 32-bit keys.
+- Counting, radix and bucket sort break the n log n barrier by using key values directly: O(n + K) for small ranges, O(w·n) for w digits. Verified against `qsort` and ~6–10× faster on random 32-bit keys.
 - LSD radix sort needs a stable inner sort, ping-pong buffers, a sign-bit flip for signed ints, and chooses digit width by cache size (8 bits is the common default).
-- Selection is easier than sorting: quickselect is expected O(n) (12× faster than sort-and-index for the median of 5 M ints), median of medians is worst-case O(n), and a bounded heap gives top-k in a single pass with O(k) memory.
+- Selection is easier than sorting: quickselect is expected O(n) (about 13× faster than sort-and-index for the median of 5 M ints), median of medians is worst-case O(n), and a bounded heap gives top-k in a single pass with O(k) memory.
 - Data larger than memory needs external merge sort: sorted runs plus a k-way merge, optimizing disk passes rather than comparisons.

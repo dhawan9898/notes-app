@@ -167,7 +167,7 @@ recursive DFS on a path graph with L vertices, default 8 MB stack (run in a chil
   L =  1000000: crashed (stack overflow, SIGSEGV)
 ```
 
-- **CSR needs about a quarter of the memory** (two integer arrays) and BFS runs several times faster (**roughly 6–9×** in typical runs), because neighbors of a vertex sit in consecutive cache lines instead of being scattered pool nodes. Building is also faster than one-`malloc`-per-edge.
+- **CSR needs about a quarter of the memory** (two integer arrays) and BFS runs several times faster (**roughly 7–10×** in the run above), because neighbors of a vertex sit in consecutive cache lines instead of being scattered pool nodes. Building is also faster than one-`malloc`-per-edge.
 - Linked lists with one `malloc` per edge are the slowest to build (allocator overhead) and add 16+ bytes of malloc metadata per node, not counted in the memory column.
 - A **dense matrix** for a million vertices would need a terabyte even at one byte per pair, which is why matrices are only for small or truly dense graphs.
 - The BFS visits every vertex and arc exactly once, `O(V + E)`; the speed difference is entirely memory behavior — the lesson of the linked-list note again.

@@ -47,7 +47,7 @@ Let `f`, `g` be positive functions of `n`.
 | `f = o(g)` | `f/g → 0` | strictly slower |
 | `f = ω(g)` | `f/g → ∞` | strictly faster |
 
-Rules of thumb: drop constants and lower-order terms (`3n² + 50n + 7 = Θ(n²)`); `O` ignores bases of logs (`log₂ n = Θ(log₁₀ n)`) but **not exponent bases** (`2ⁿ ≠ O(3ⁿ)` reversed: `3ⁿ` is not `O(2ⁿ)`); sums of costs take the max (sequence of an O(n) loop then an O(n²) loop = O(n²)); nested loops multiply; "O(n) time" says nothing about *which* input — say worst/average.
+Rules of thumb: drop constants and lower-order terms (`3n² + 50n + 7 = Θ(n²)`); `O` ignores bases of logs (`log₂ n = Θ(log₁₀ n)`) but **not exponent bases** (`2ⁿ = O(3ⁿ)`, but `3ⁿ` is not `O(2ⁿ)`); sums of costs take the max (sequence of an O(n) loop then an O(n²) loop = O(n²)); nested loops multiply; "O(n) time" says nothing about *which* input — say worst/average.
 
 Common growth classes, with the time they take if one operation costs 1 ns (10⁹ ops/s):
 
@@ -59,7 +59,7 @@ Common growth classes, with the time they take if one operation costs 1 ns (10�
 | O(n log n) | 10 µs | 20 ms | 30 s | merge sort, heap sort, FFT |
 | O(n²) | 1 ms | 17 min | 32 years | bubble/insertion sort, naive all-pairs |
 | O(n³) | 1 s | 32 years | – | naive matrix multiply, Floyd–Warshall |
-| O(2ⁿ) | 10²⁸⁸ years | impossible | – | subset enumeration, naive recursive Fibonacci |
+| O(2ⁿ) | 10²⁸⁴ years | impossible | – | subset enumeration, naive recursive Fibonacci |
 | O(n!) | – | – | – | brute-force permutations (TSP) |
 
 The table's message: for n = 10⁶, O(n log n) is interactive and O(n²) is not. For n = 10, almost anything works.

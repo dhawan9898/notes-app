@@ -59,7 +59,7 @@ Common growth classes, with the time they take if one operation costs 1 ns (10�
 | O(n log n) | 10 µs | 20 ms | 30 s | merge sort, heap sort, FFT |
 | O(n²) | 1 ms | 17 min | 32 years | bubble/insertion sort, naive all-pairs |
 | O(n³) | 1 s | 32 years | – | naive matrix multiply, Floyd–Warshall |
-| O(2ⁿ) | 10²⁸⁸ years | impossible | – | subset enumeration, naive recursive Fibonacci |
+| O(2ⁿ) | 10²⁸⁴ years | impossible | – | subset enumeration, naive recursive Fibonacci |
 | O(n!) | – | – | – | brute-force permutations (TSP) |
 
 The table's message: for n = 10⁶, O(n log n) is interactive and O(n²) is not. For n = 10, almost anything works.

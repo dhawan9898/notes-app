@@ -59,7 +59,7 @@ Reading the table (the first two lines come from the sanitizer build; the timed 
 - **Height falls as node size grows**: from 12 levels at 4 keys per node to 3 levels at 256 or more — a binary tree on two million keys is at least 21 levels deep.
 - **Leaf fill is about 70 %**, consistent with the classic result that random insertions into a B-tree leave nodes about `ln 2 ≈ 69 %` full on average. A B+ tree therefore uses ~1.4× the space of a perfectly packed array; sequentially loaded trees (bulk loading) can be packed to ~100 %.
 - **Lookups and inserts get faster with wider nodes up to a point**, then flatten or get slightly worse: once the node is large, a binary search inside a node costs more cache lines than the levels saved. For disk-based indexes the node size is the page size; for in-memory ones a few cache lines to a few KB is typical.
-- **Range scans improve dramatically** (roughly 50 ns/key at 4-key nodes down to 2–3 ns/key for wide leaves), because consecutive keys are contiguous; this is the B+ tree's defining advantage over a binary tree and over hash indexes.
+- **Range scans improve dramatically** (roughly 60 ns/key at 4-key nodes down to about 2 ns/key for wide leaves), because consecutive keys are contiguous; this is the B+ tree's defining advantage over a binary tree and over hash indexes.
 - The **sorted array** is still the fastest for lookups — it has no pointers — but it cannot be updated cheaply: that is the trade a B+ tree makes.
 
 ### Page-size arithmetic

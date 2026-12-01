@@ -112,7 +112,7 @@ What the numbers show:
 
 - **0-based vs 1-based indices.** A Fenwick tree must be 1-based internally (index 0 has `lowbit` 0 and loops forever); expose a 0-based API and convert once.
 - **Half-open vs closed ranges.** Mixing `[l, r)` and `[l, r]` produces off-by-one answers that look right on small tests. Use half-open throughout, as the code does.
-- **Overflow.** Sums of `n` 32-bit values overflow 32 bits for `n` above about 2 000; accumulate in 64-bit (`long long` here).
+- **Overflow.** A sum of 32-bit values can exceed 32 bits as soon as two values are large (two values near `INT_MAX`), and a million values of a few thousand each already do; accumulate in 64-bit (`long long` here).
 - **Lazy-propagation bugs**: forgetting to push before recursing, using the wrong multiplier (`tag × length`), or composing non-commutative tags in the wrong order (assignment after add).
 - **Memory for sparse tables** at large `n`: `n log n` words adds up; consider the block-decomposition (`O(n)` space) variants.
 - **Assuming a tree is needed.** If queries come after all updates, prefix sums or sorting offline solves it with less code and better constants.

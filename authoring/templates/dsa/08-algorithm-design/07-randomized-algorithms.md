@@ -47,7 +47,7 @@ Quicksort with a fixed rule (always the first or last element as the pivot) has 
 Reading the results:
 
 - Sorted input with a last-element pivot costs **199,990,000** comparisons, exactly n(n−1)/2 for n = 20,000: every partition peels off one element.
-- The same input with a random pivot costs about 340,000: within a few percent of the predicted 2n ln n ≈ 396,000 minus lower-order terms, regardless of the input order (sorted and reversed behave alike).
+- The same input with a random pivot costs about 340,000, matching the exact expectation 2(n+1)Hₙ − 4n ≈ 339,000 (its leading term 2n ln n ≈ 396,000 overstates it at this size), regardless of the input order (sorted and reversed behave alike).
 - Over 200 runs the cost varies between roughly 310,000 and 394,000: **the running time is a random variable, but the output is always sorted.** That is what Las Vegas means.
 - Quickselect found the correct k-th element in all 200 random trials (checked against a full sort), with about 3 comparisons per element, matching the bound.
 

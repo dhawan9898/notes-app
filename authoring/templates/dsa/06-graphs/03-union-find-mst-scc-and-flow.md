@@ -29,7 +29,7 @@ The structure maintains a partition of `{0 … n−1}` into sets under two opera
 - **Union by rank (or size):** hang the shallower tree beneath the deeper one, so tree depth stays `O(log n)`.
 - **Path compression:** during `find`, repoint every node on the search path directly at the root, flattening the tree for later queries.
 
-With both, a sequence of `m` operations on `n` elements costs `O(m · α(n))`, where `α` is the inverse Ackermann function — below 5 for any `n` that fits in the universe (Tarjan, 1975, who also proved this is optimal). The code lets the heuristics be switched on and off so their effect can be measured.
+With both, a sequence of `m` operations on `n` elements costs `O(m · α(n))`, where `α` is the inverse Ackermann function — below 5 for any `n` that fits in the universe (Tarjan, 1975; later lower bounds by Tarjan in 1979 and Fredman and Saks in 1989 showed that no algorithm can do asymptotically better). The code lets the heuristics be switched on and off so their effect can be measured.
 
 {{include dsa/mst/dsu.h}}
 

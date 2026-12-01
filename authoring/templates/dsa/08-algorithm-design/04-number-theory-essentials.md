@@ -45,7 +45,7 @@ The trap is that the intermediate product `a·b` of two residues below a 62-bit 
 The **sieve of Eratosthenes** marks multiples of each prime starting at its square, in `O(n log log n)` time. Two standard improvements, both implemented below:
 
 1. **Odd numbers only, one bit each**: half the numbers and one-eighth of the space of a byte array — 62.5 MB for all numbers up to 10⁹.
-2. **Segmented sieve**: sieve a window of `[lo, hi)` at a time using the primes up to `√hi`. The working set fits in the L1/L2 cache instead of streaming through all of memory, and it needs only `O(√n + block)` memory, which makes ranges like `[10¹², 10¹²+10⁷]` feasible. (In the measurement below the byte-per-number segmented sieve is only about as fast as the bit-packed plain sieve at 10⁹ — the bit-packing already cut memory traffic by 16× — so its real advantage here is memory, and speed for larger limits.)
+2. **Segmented sieve**: sieve a window of `[lo, hi)` at a time using the primes up to `√hi`. The working set fits in the L1/L2 cache instead of streaming through all of memory, and it needs only `O(√n + block)` memory, which makes ranges like `[10¹², 10¹²+10⁷]` feasible. (In the measurement below the byte-per-number segmented sieve with a 32 KB window counts the primes below 10⁹ in about half the time of the bit-packed plain sieve, even though bit-packing already cut that sieve's memory traffic by 16×; its other advantage is memory.)
 
 For a single number, trial division up to `√n` costs `O(√n)` — hopeless for 64-bit inputs. That calls for a primality *test*.
 
@@ -114,6 +114,6 @@ The first block is the sanitizer build: both sieves reproduce the known prime-co
 1. Euclid's algorithm is `O(log n)`; its extended form gives modular inverses for any coprime modulus and underlies CRT.
 2. Modular exponentiation takes `O(log e)` multiplications — but multiplication of 62-bit residues needs a 128-bit intermediate.
 3. The Fermat test is fooled by Carmichael numbers; Miller–Rabin with the first twelve prime bases is a *deterministic* primality test for all 64-bit integers at ~0.5 µs per test.
-4. Segmented, bit-packed sieves enumerate primes to 10⁹ in seconds with a cache-sized working set.
+4. Bit-packed and segmented sieves enumerate primes to 10⁹ in seconds; the segmented one keeps a cache-sized working set.
 5. Precomputed factorial and inverse-factorial tables turn binomials modulo a prime into two multiplications.
 6. Test number-theoretic code near the limits of the integer type: both bugs in this note appeared only for values close to 2⁶³.

@@ -147,7 +147,7 @@ Big-O counts operations; real cost per operation spans a factor of fifty dependi
 
 A random access costs a few nanoseconds when the data sits in the L1 cache, tens when it spills to L2 or L3, and **well over a hundred nanoseconds** when it has to come from main memory — the figures above are from a virtual machine and vary by hardware, but the shape is universal. Sequential scanning, which the hardware prefetcher can run ahead of, delivers gigabytes per second. Consequences you have measured throughout this track:
 
-- A pointer-based linked list or binary tree pays the *latency* for every node; an array, CSR graph or B-tree node pays it once per cache line — hence the 6–10× BFS speedup, the sorted-array win over balanced trees, and wide B-tree nodes.
+- A pointer-based linked list or binary tree pays the *latency* for every node; an array, CSR graph or B-tree node pays it once per cache line — hence the 7–10× BFS speedup, the sorted-array win over balanced trees, and wide B-tree nodes.
 - A hash lookup into a table larger than the cache costs one miss, so ~100 ns rather than the "O(1)" you pictured; a Bloom filter that fits in cache turns a disk read into a few nanoseconds.
 - Algorithms with **few passes over contiguous data** (radix sort, segmented sieve, scans with prefetching) beat algorithms with fewer total operations but random access.
 - At a working set that fits in L1, a linear scan of 100 elements beats most "better" structures; below a few hundred elements, prefer the simplest array code.

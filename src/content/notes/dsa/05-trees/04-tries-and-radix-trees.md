@@ -399,7 +399,7 @@ The synthetic table has about 200,000 unique prefixes with a length distribution
 
 - **Linux IPv4 FIB** uses a **LC-trie** (level- and path-compressed trie, Nilsson & Karlsson) in `net/ipv4/fib_trie.c`: path compression plus *level compression* that replaces a dense subtree of height `h` with one node of `2^h` children, resizing dynamically. Lookups are protected by RCU, so forwarding does not take locks. (The routing cache that preceded it was removed in 3.6.)
 - **DPDK `rte_lpm`** implements DIR-24-8 as above. For IPv6 the address is 128 bits, a direct table is impossible, and `rte_lpm6` uses a chain of 8-bit-stride tables.
-- **Hardware routers** store compressed multibit tries (Tree Bitmap) or use TCAM, which matches all prefixes in parallel. **Poptrie** is a modern software design that use bitmaps and popcount to get both compactness and a few memory accesses.
+- **Hardware routers** store compressed multibit tries (Tree Bitmap) or use TCAM, which matches all prefixes in parallel. **Poptrie** is a modern software design that uses bitmaps and popcount to get both compactness and a few memory accesses.
 - The **Linux `radix_tree` / XArray** (the kernel's page-cache index, an array indexed by file offset with 64-way nodes, 6 bits per level) and **ART** in main-memory databases follow the same idea for integer keys.
 
 ## Other prefix-structure uses

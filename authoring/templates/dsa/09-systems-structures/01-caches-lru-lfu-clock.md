@@ -53,7 +53,7 @@ Reading the results:
 **Sanity check — Belady's anomaly.** On the trace `1 2 3 4 1 2 5 1 2 3 4 5` FIFO with capacity 3 gets 3 hits, but with capacity **4 it gets only 2**: more memory, fewer hits. FIFO is not a *stack algorithm*; LRU and OPT are, and for them a bigger cache never hurts. (The simulator also asserts, on every row, that no policy beats OPT.)
 
 **1. Zipf workload.** Real request streams are heavily skewed — a few keys account for most traffic — and a Zipf distribution models that. Here:
-- All policies improve steadily with size; even a cache holding 1 % of the keys catches half or more of the requests.
+- All policies improve steadily with size; even a cache holding 1 % of the keys catches nearly half (FIFO) to two-thirds (OPT) of the requests.
 - **LFU is best of the online policies** (up to 12 points above LRU at the smallest sizes, narrowing to about 3 when the cache holds 20 % of the keys), which matches theory: when requests are independent draws from a fixed distribution, keeping the most popular keys is optimal.
 - **LRU and CLOCK are within about a point of each other** — CLOCK buys LRU-like behavior with a bit flip — and both beat FIFO clearly, because FIFO evicts popular keys on schedule even when they are being used.
 - OPT is another 6–8 points above LFU: the cost of not knowing the future.
@@ -74,7 +74,7 @@ LRU's textbook implementation combines two structures: a **hash table** for O(1)
 
 {{run dsa/caches :: gcc -std=gnu11 -O2 -g -Wall -Wextra -fsanitize=address,undefined lru_cache.c -o lru_asan && ./lru_asan | head -3 && gcc -std=gnu11 -O2 -Wall -Wextra lru_cache.c -o lru_cache && ./lru_cache | tail -1}}
 
-The hit counts match the simulator exactly at three capacities; the optimized build handles on the order of 10–20 million requests per second on one thread at about 60 bytes of metadata per entry. Concurrency is the practical problem: a single LRU list is a global lock. Production caches **shard** the keys over many independent LRUs, or move the recency update off the hit path (CLOCK bits, or buffered/batched promotions as in Caffeine and Linux's per-CPU batches).
+The hit counts match the simulator exactly at three capacities; the optimized build handled about 34 million requests per second on one thread in the run shown at about 60 bytes of metadata per entry. Concurrency is the practical problem: a single LRU list is a global lock. Production caches **shard** the keys over many independent LRUs, or move the recency update off the hit path (CLOCK bits, or buffered/batched promotions as in Caffeine and Linux's per-CPU batches).
 
 ## Production considerations
 

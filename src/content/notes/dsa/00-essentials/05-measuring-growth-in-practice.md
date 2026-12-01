@@ -129,7 +129,7 @@ The absolute times depend on your machine (they are sample output from one run),
 3. **Use the result.** The program stores the sum; if the result were never used, an optimizing compiler could delete the whole loop and you would time nothing. Always check that the answer is correct as well.
 4. **Time the optimized build you will actually ship** (`-O2`), and compare variants under the same flags.
 5. **Compare ratios across sizes** instead of absolute seconds, and use sizes large enough to take milliseconds; too-small inputs measure timer noise.
-6. **Test more than one input shape**: sorted, reversed, random and all-equal inputs can behave differently (see *Searching and Sorting for Beginners*, where insertion sort changes by a factor of 1,000 between sorted and random input).
+6. **Test more than one input shape**: sorted, reversed, random and all-equal inputs can behave differently (see *Searching and Sorting for Beginners*, where insertion sort's comparison count changes by a factor of about 500 between sorted and random input).
 
 ## What the experiment cannot tell you
 
