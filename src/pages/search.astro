@@ -1,15 +1,27 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
+import { TRACK_IDS, TRACKS, url } from '../lib/content';
+const SUGGEST = ['pointers', 'malloc', 'undefined behavior', 'binary search', 'hash table', 'recursion', 'permissions', 'processes', 'TCP', 'subnet', 'ARP', 'BGP'];
 ---
 <Base title="Search · DeepNotes" description="Search lessons, labs, problems and the glossary." nav="search">
   <div class="page narrow">
     <header class="page-head"><h1>Search</h1></header>
     <div class="searchbox"><Icon name="search" size={20} /><input class="search-input" data-search-input type="search" placeholder="Search lessons, labs, problems, terms…" aria-label="Search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" /></div>
     <div class="recent" data-recent hidden><div class="recent-head"><span class="label">Recent</span><button class="link" type="button" data-clear-recent>Clear</button></div><ul class="chips"></ul></div>
-    <p class="muted" data-search-hint>Type at least two letters.</p>
+    <p class="muted search-hint" data-search-hint>Type at least two letters.</p>
+    <section class="suggest" data-suggest aria-label="Suggestions">
+      <span class="label">Try</span>
+      <ul class="chips">{SUGGEST.map((q) => <li><button type="button" class="chip" data-r={q}>{q}</button></li>)}</ul>
+      <span class="label">Or browse</span>
+      <div class="grid grid-2 browse">
+        {TRACK_IDS.map((t) => <a class="card browse-card" data-tint={TRACKS[t].tint} href={url(`/${t}/`)}><span class="track-ic" aria-hidden="true">{TRACKS[t].icon}</span><span><strong>{TRACKS[t].name}</strong><span class="muted small">All lessons, in order</span></span></a>)}
+        <a class="card browse-card" href={url('/glossary/')}><span class="track-ic" aria-hidden="true">📖</span><span><strong>Glossary</strong><span class="muted small">Terms in plain language</span></span></a>
+        <a class="card browse-card" href={url('/practice/')}><span class="track-ic" aria-hidden="true">🧩</span><span><strong>Practice problems</strong><span class="muted small">Code and questions with hints</span></span></a>
+      </div>
+    </section>
     <ul class="results" data-results></ul>
-    <p class="muted small">Searches titles, summaries, section headings and the glossary, and works offline. Press <kbd>/</kbd> anywhere to jump here.</p>
+    <p class="muted small">Searches titles, summaries, section headings and the glossary, and works offline.<span class="kbd-hint"> Press <kbd>/</kbd> anywhere to jump here.</span></p>
   </div>
 </Base>
 <script>import '../scripts/search';</script>

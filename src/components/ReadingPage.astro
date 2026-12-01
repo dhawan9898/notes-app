@@ -25,7 +25,7 @@ const { kind, id, title, summary, level, minutes, track, crumbs, side, sideTitle
 const t = TRACKS[track];
 const shownProblems = practice?.problems.slice(0, 4) ?? [];
 ---
-<Base title={`${title} · ${t.short} · DeepNotes`} description={summary} nav="learn">
+<Base title={`${title} · ${t.short} · DeepNotes`} description={summary} nav={kind === 'lab' ? 'practice' : 'learn'}>
   <div class="readbar" aria-hidden="true"><i data-readbar></i></div>
   <div class="reading" data-tint={t.tint}>
     <aside class="side" aria-label={sideTitle}>

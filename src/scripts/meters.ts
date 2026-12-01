@@ -10,6 +10,7 @@
 //   [data-stat="done|total|percent|streak|hours|solved|solved-total|labs-done"]   numbers
 //   [data-status="PROBLEM-ID"]     gets data-state = solved | attempted | todo
 //   [data-filter-status] / [data-filter-q] / [data-filterable] [data-search]   status and text filters on lists
+//   [data-facet=NAME][data-value=V] chips filter [data-filterable] rows by their data-facet-NAME (labs: data-facet-env, data-facet-track)
 import { progress, setDone, isDone, streak, totalMinutes } from './lib/progress';
 import { practice, status as problemStatus } from './lib/practice';
 import { lessons, labs, problems, starts } from './lib/manifest';
@@ -91,13 +92,15 @@ function statuses() { $$('[data-status]').forEach((el) => (el.dataset.state = pr
 
 /* ---------- list filters ---------- */
 const filter = { status: 'all', q: '' };
+const facets: Record<string, string> = {};
 function applyFilter() {
   const rows = $$('[data-filterable]');
   if (!rows.length) return;
   const done = progress.get().done;
   rows.forEach((row) => {
     const isDoneRow = (row.dataset.item ?? row.dataset.filterKey ?? '') in done;
-    row.hidden = !((filter.status === 'all' || (filter.status === 'done') === isDoneRow) && (!filter.q || (row.dataset.search || '').includes(filter.q)));
+    const facetOk = Object.entries(facets).every(([k, v]) => !v || row.getAttribute(`data-facet-${k}`) === v);
+    row.hidden = !(facetOk && (filter.status === 'all' || (filter.status === 'done') === isDoneRow) && (!filter.q || (row.dataset.search || '').includes(filter.q)));
   });
   $$('[data-filter-group]').forEach((g) => (g.hidden = $$('[data-filterable]', g).every((r) => r.hidden)));
   const none = $('[data-filter-empty]'); if (none) none.hidden = rows.some((r) => !r.hidden);
@@ -107,6 +110,10 @@ function bindFilters() {
     filter.status = b.dataset.filterStatus!; $$('[data-filter-status]').forEach((x) => x.classList.toggle('on', x === b));
     if (filter.status !== 'all') $$<HTMLDetailsElement>('details.module').forEach((d) => (d.open = true));
     applyFilter();
+  }));
+  $$('[data-facet]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.facet!; facets[k] = b.dataset.value ?? '';
+    $$(`[data-facet="${k}"]`).forEach((x) => x.classList.toggle('on', x === b)); applyFilter();
   }));
   const q = $<HTMLInputElement>('[data-filter-q]');
   q?.addEventListener('input', () => { filter.q = q.value.trim().toLowerCase(); applyFilter(); });

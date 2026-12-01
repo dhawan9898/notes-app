@@ -64,3 +64,8 @@ dialog.sheet[open] { display: flex; flex-direction: column; } dialog.sheet::back
 .prose pre .term-run { position: absolute; top: var(--s2); right: 4.4rem; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: var(--pill); opacity: 0; text-decoration: none; transition: opacity var(--t1); } .prose pre:hover .term-run, .prose pre .term-run:focus { opacity: 1; }
 @media (hover: none) { .prose pre .term-run { opacity: 0.9; } }
 .prose pre[data-terminal].has-copy { padding-right: 9rem; }
+
+/* Key takeaways: the lesson's summary gets its own card */
+.prose h2#key-takeaways + ol, .prose h2#key-takeaways + ul { list-style: none; counter-reset: kt; padding: var(--s4) var(--s5); display: grid; gap: var(--s3); border-radius: var(--r3); background: color-mix(in srgb, var(--tint) 7%, var(--glass)); border: 1px solid color-mix(in srgb, var(--tint) 28%, transparent); box-shadow: var(--shadow-1), var(--glass-glow); }
+.prose h2#key-takeaways + ol > li, .prose h2#key-takeaways + ul > li { position: relative; margin: 0; padding-left: 2.3rem; counter-increment: kt; }
+.prose h2#key-takeaways + ol > li::before, .prose h2#key-takeaways + ul > li::before { content: counter(kt); position: absolute; left: 0; top: 0.1rem; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--tint) 16%, transparent); color: var(--tint); font-size: 0.8rem; font-weight: 700; }

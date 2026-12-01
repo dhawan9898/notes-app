@@ -76,6 +76,21 @@ if (!isMainThread) {
   await until(w, () => !$(w, '[data-continue="dsa"]').hidden);
   ok($(w, `[data-item="${dsa[1].i}"]`).closest('details').open, 'track page opens the module that holds the next lesson');
 
+  /* ---- labs list facets and search suggestions */
+  w = await open('practice/labs', ['shell']);
+  await until(w, () => $(w, '[data-facet]'));
+  await sleep(200);
+  $$(w, '[data-facet="env"]').find((b) => b.dataset.value === 'browser').click();
+  const labRows = $$(w, '[data-filterable]'), shownLabs = labRows.filter((r) => !r.hidden);
+  ok(shownLabs.length > 0 && shownLabs.length < labRows.length && shownLabs.every((r) => r.getAttribute('data-facet-env') === 'browser'), `labs "Runs in the app" filter: ${shownLabs.length} of ${labRows.length}`);
+  $$(w, '[data-facet="track"]').find((b) => b.dataset.value === 'c').click();
+  ok($$(w, '[data-filterable]').every((r) => r.hidden || (r.getAttribute('data-facet-track') === 'c' && r.getAttribute('data-facet-env') === 'browser')), 'labs facets combine (topic and where it runs)');
+  w = await open('search', ['search']);
+  ok(!$(w, '[data-suggest]').hidden, 'search shows suggestions before typing');
+  $(w, '[data-suggest] [data-r="pointers"]').click();
+  await until(w, () => $$(w, '.result').length > 0);
+  ok($(w, '[data-suggest]').hidden && $(w, '[data-search-input]').value === 'pointers', 'a suggestion runs the search and hides the suggestions');
+
   /* ---- practice list filters */
   w = await open('practice', ['shell', 'practice-list']);
   const rows = $$(w, '[data-pr]'); ok(rows.length === problems.length, 'all problems listed');

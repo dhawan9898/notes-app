@@ -211,7 +211,7 @@ ol.list, ul.list { list-style: none; padding: 0; margin: 0; }
   .page { padding: var(--s5) var(--s4) var(--s6); }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
   .track-head { flex-direction: column-reverse; align-items: flex-start; gap: var(--s3); } .track-head .ring { --size: 64px !important; }
-  .module-meter .bar { display: none; } .row-sub { -webkit-line-clamp: 2; } .row-meta .badge { display: none; }
+  .module-meter .bar { display: none; } .row-sub { -webkit-line-clamp: 2; } .row-meta .badge:not(.env-browser):not(.env-machine) { display: none; }
   .row-num { display: none; } .module { padding-left: var(--s3); } .row-meta .mins { min-width: 3.2rem; text-align: right; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview { flex-direction: column; align-items: flex-start; }
   .diffs { margin-left: 0; } .filters { grid-template-columns: 1fr; } .toast { bottom: calc(var(--tabbar) + var(--tab-gap) * 2 + var(--safe-b)); }
@@ -272,3 +272,12 @@ ol.list, ul.list { list-style: none; padding: 0; margin: 0; }
 :root { interpolate-size: allow-keywords; }
 details.module::details-content, .more-filters::details-content { block-size: 0; overflow: clip; transition: block-size var(--t3) var(--ease-out), content-visibility var(--t3) allow-discrete; }
 details.module[open]::details-content, .more-filters[open]::details-content { block-size: auto; }
+
+/* ------------------------------------------------------------ search suggestions, labs filters, glossary rail */
+.search-hint { margin: var(--s3) 0 0; }
+.suggest { display: grid; gap: var(--s3); margin-top: var(--s5); } .suggest .label { margin: var(--s2) 0 0; }
+.browse { gap: var(--s3); } .browse-card { flex-direction: row; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); } .browse-card:hover { text-decoration: none; } .browse-card > span:last-child { display: grid; }
+@media (hover: none) { .kbd-hint { display: none; } }
+.labs-filters { grid-template-columns: 1fr; margin-top: var(--s4); }
+.alpha { position: sticky; top: var(--topbar); z-index: 15; padding: var(--s2); margin-inline: calc(var(--s2) * -1); border-radius: var(--r3); background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--shadow-1), var(--glass-glow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+@media (max-width: 900px) { .alpha { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .alpha a { flex: none; width: 2.5rem; height: 2.5rem; } .browse { grid-template-columns: minmax(0, 1fr); } }

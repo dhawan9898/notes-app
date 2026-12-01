@@ -10,12 +10,16 @@ const groups = TRACK_IDS.map((t) => ({ t, mods: modules.filter((m) => m.track ==
   <div class="page">
     <header class="page-head"><p class="eyebrow">Practice</p><h1>Labs</h1><p class="lead">{labs.length} guided sessions. Each one runs real commands, shows the output and ends with questions. Labs marked <b>Runs in the app</b> use the <a href={url('/practice/terminal/')}>Linux terminal</a>; the others need your own Linux machine, ideally a virtual machine you can safely break.</p></header>
     <PracticeNav current="labs" />
+    <div class="filters labs-filters">
+      <div class="chips" role="group" aria-label="Where it runs"><button class="chip on" type="button" data-facet="env" data-value="">Anywhere</button><button class="chip" type="button" data-facet="env" data-value="browser">Runs in the app</button><button class="chip" type="button" data-facet="env" data-value="machine">Own machine</button></div>
+      <div class="chips" role="group" aria-label="Topic"><button class="chip on" type="button" data-facet="track" data-value="">All topics</button>{groups.map((g) => <button class="chip" type="button" data-facet="track" data-value={g.t}>{TRACKS[g.t].short}</button>)}</div>
+    </div>
     {groups.map((g) => (
-      <section class="block" aria-labelledby={`h-${g.t}`}>
+      <section class="block" aria-labelledby={`h-${g.t}`} data-filter-group>
         <h2 class="block-title" id={`h-${g.t}`}>{TRACKS[g.t].name}</h2>
         <div class="list">
           {g.mods.flatMap((m) => m.labs.map((lab) => (
-            <div class="row" data-item={labKey(lab)}>
+            <div class="row" data-item={labKey(lab)} data-filterable data-facet-env={lab.data.env} data-facet-track={g.t}>
               <span class="check static" aria-hidden="true"><Icon name="check" size={14} /></span>
               <a class="row-main" href={labHref(lab)}>
                 <span class="row-text"><strong class="row-title">{lab.data.title}</strong><span class="row-sub">{m.title} · {lab.data.summary}</span></span>
@@ -26,5 +30,6 @@ const groups = TRACK_IDS.map((t) => ({ t, mods: modules.filter((m) => m.track ==
         </div>
       </section>
     ))}
+    <p class="empty" data-filter-empty hidden>No lab matches these filters.</p>
   </div>
 </Base>
