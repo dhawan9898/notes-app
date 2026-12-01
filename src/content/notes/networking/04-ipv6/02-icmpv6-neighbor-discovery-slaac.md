@@ -108,7 +108,7 @@ sequenceDiagram
 
 Address **lifetimes**: *preferred* (can be used for new connections) then *deprecated* (kept for existing connections) until *valid* lifetime ends (address removed). Renumbering is done by advertising the old prefix with preferred lifetime 0 and the new one concurrently.
 
-M/O flags guide DHCPv6: `M=1` → use DHCPv6 for addresses (and SLAAC only if A=1 as well, which can cause hosts to have both); `O=1` only → SLAAC for the address, DHCPv6 stateless for DNS etc. Android does not implement DHCPv6, so SLAAC + RDNSS is required for those clients.
+M/O flags guide DHCPv6: `M=1` → use DHCPv6 for addresses (and SLAAC only if A=1 as well, which can cause hosts to have both); `O=1` only → SLAAC for the address, DHCPv6 stateless for DNS etc. Android does not implement stateful DHCPv6 address assignment (nor DNS from DHCPv6), so SLAAC + RDNSS is required for those clients.
 
 ### Duplicate Address Detection (DAD)
 
@@ -157,5 +157,5 @@ interface eth1 {
 
 - NDP = RS/RA/NS/NA/Redirect over ICMPv6, always with hop limit 255; multicast (solicited-node) instead of broadcast.
 - SLAAC: RA prefix (A=1, /64) + IID → DAD → address; the default route comes from the RA (router lifetime > 0), DNS from RDNSS or DHCPv6.
-- M/O flags steer DHCPv6; Android needs RDNSS because it doesn't support DHCPv6.
+- M/O flags steer DHCPv6; Android needs RDNSS because it doesn't take addresses or DNS servers from DHCPv6.
 - Protect the link with RA Guard, ND inspection, and rate limits; never block ICMPv6 Packet Too Big or NDP.

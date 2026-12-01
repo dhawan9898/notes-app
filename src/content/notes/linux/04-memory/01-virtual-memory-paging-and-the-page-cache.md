@@ -117,7 +117,7 @@ Mem:          20006 17260  1971     181        1419       2745
 Swap:           354   354     0
 ```
 
-**`free` is not "available".** `MemAvailable` (2.7 GB here) estimates how much memory could be allocated without swapping: free plus reclaimable cache/slab. A system with little *free* but large *available* is healthy. On this example, most memory (`AnonPages` ≈ 16.5 GB) is anonymous and swap is full, so this example machine is genuinely under pressure, unlike one with a big `buff/cache` line.
+**`free` is not "available".** `MemAvailable` (2.7 GB here) estimates how much memory could be allocated without swapping: free plus reclaimable cache/slab. A system with little *free* but large *available* is healthy. On this example, most memory is `used` (≈ 17.3 GB, almost all of it anonymous program memory, since `buff/cache` is only 1.4 GB) and swap is full, so this example machine is genuinely under pressure, unlike one with a big `buff/cache` line.
 
 ## Reclaim: how the kernel frees memory
 

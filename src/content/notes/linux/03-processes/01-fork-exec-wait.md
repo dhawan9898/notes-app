@@ -46,7 +46,7 @@ Linux does not copy memory. Parent and child share the same physical pages, mark
 | credentials (uid/gid), session and process group | memory locks, async I/O operations |
 | the process's controlling terminal | **all threads except the caller** |
 
-The shared open file description deserves emphasis. Parent and child writing to an inherited fd share one offset, so their output interleaves in order rather than overwriting. That is exactly how `cmd1 > file` followed by `cmd2 >> file` in a shell behaves.
+The shared open file description deserves emphasis. Parent and child writing to an inherited fd share one offset, so their output interleaves in order rather than overwriting. That is exactly what happens in `{ cmd1; cmd2; } > file`: the shell opens `file` once and both commands inherit the same description, so `cmd2`'s output lands after `cmd1`'s.
 
 > **Multithreaded programs:** after `fork` only the calling thread exists in the child. If another thread held a mutex (including the allocator's) at the moment of the fork, the child sees it locked forever. POSIX therefore only permits *async-signal-safe* functions between `fork` and `exec` in a multithreaded process. Use `pthread_atfork` sparingly, or avoid fork-without-exec in threaded code.
 

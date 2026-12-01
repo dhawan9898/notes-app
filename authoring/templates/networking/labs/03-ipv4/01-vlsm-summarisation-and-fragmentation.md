@@ -1,5 +1,5 @@
 ---
-title: VLSM, Summarisation, Longest-Prefix Match and Fragmentation
+title: VLSM, Summarization, Longest-Prefix Match and Fragmentation
 track: networking
 module: IPv4
 moduleOrder: 3

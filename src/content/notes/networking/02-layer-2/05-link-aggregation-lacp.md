@@ -33,7 +33,7 @@ LACPDUs are **Slow Protocols** frames: EtherType `0x8809`, subtype `0x01`, desti
 
 | Actor info | Meaning |
 |---|---|
-| System ID | system priority (2 B, default 32768) + MAC |
+| System ID | system priority (2 B; 32768 on most switches, 65535 in Linux bonding) + MAC |
 | Key | an administrative value; ports with the same key on a system *may* aggregate |
 | Port ID | port priority + port number |
 | State | 8 flags (below) |

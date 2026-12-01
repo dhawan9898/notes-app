@@ -10,14 +10,14 @@ prerequisites:
   - "Structs, Enums and Typedef"
   - "From Source to Running Process: A Bridge to Systems C"
 sources:
-  - label: System V Application Binary Interface - AMD64 Architecture Processor Supplement (psABI)
+  - label: "System V Application Binary Interface - AMD64 Architecture Processor Supplement (psABI)"
     url: https://gitlab.com/x86-psABIs/x86-64-ABI
-  - label: Intel 64 and IA-32 Architectures Software Developer's Manual, Vol. 1 Ch. 6 (Procedure Calls)
-  - label: GCC manual — Instrumentation Options (-fstack-protector), Function Attributes, __builtin_frame_address
+  - label: "Intel 64 and IA-32 Architectures Software Developer's Manual, Vol. 1 Ch. 6 (Procedure Calls)"
+  - label: "GCC manual — Instrumentation Options (-fstack-protector), Function Attributes, __builtin_frame_address"
     url: https://gcc.gnu.org/onlinedocs/gcc/Instrumentation-Options.html
-  - label: Aleph One — Smashing the Stack for Fun and Profit (Phrack 49, 1996)
+  - label: "Aleph One — Smashing the Stack for Fun and Profit (Phrack 49, 1996)"
     url: http://phrack.org/issues/49/14.html
-  - label: Bryant & O'Hallaron — Computer Systems - A Programmer's Perspective, Ch. 3
+  - label: "Bryant & O'Hallaron — Computer Systems - A Programmer's Perspective, Ch. 3"
 ---
 
 Every function call needs somewhere to keep arguments, local variables, saved registers and the way back to the caller. On x86-64 Linux the contract that governs this is the **System V AMD64 ABI**. Knowing it makes crash dumps, stack overflows, `-fstack-protector`, variadic functions, debuggers and profilers (frame-pointer unwinding) understandable.

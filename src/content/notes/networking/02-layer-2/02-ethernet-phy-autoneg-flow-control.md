@@ -32,7 +32,7 @@ Each speed/medium combination is a separate clause of 802.3 and is named `<speed
 | 10GBASE-SR / LR | MMF / SMF | 300–400 m / 10 km | 64b/66b |
 | 25/40/100GBASE-* | SFP28 / QSFP+ / QSFP28 | DAC 3–5 m, SR 70–100 m, LR 10 km | 40G/100G use multiple parallel or wavelength "lanes" |
 
-At speeds ≥ 25 Gb/s the signal is so marginal that **Reed–Solomon FEC** (RS(528,514), "KR4/KP4") is required on many media. FEC corrects errors at the cost of some latency (on the order of 100 ns) and means the two ends **must agree** on FEC mode, a common cause of "link up but flapping" with third-party optics.
+At speeds ≥ 25 Gb/s the signal is so marginal that **Reed–Solomon FEC** (RS(528,514) "KR4", or RS(544,514) "KP4" for PAM4 lanes) is required on many media. FEC corrects errors at the cost of some latency (on the order of 100 ns) and means the two ends **must agree** on FEC mode, a common cause of "link up but flapping" with third-party optics.
 
 ## Autonegotiation
 

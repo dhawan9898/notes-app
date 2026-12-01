@@ -50,7 +50,7 @@ The VFS is a kernel layer defining a common interface that each filesystem (ext4
 
 | Object | Represents | Lives |
 |---|---|---|
-| **superblock** | a mounted filesystem instance (type, block size, state) | one per mount of a device |
+| **superblock** | a mounted filesystem instance (type, block size, state) | one per filesystem instance (mounting the same device again, or bind-mounting it, reuses it) |
 | **inode** | a file's metadata and data location: type, mode, owner, size, timestamps, link count, block/extents map; **not its name** | on disk + cached in memory |
 | **dentry** (directory entry) | a name → inode binding, one component of a path; the **dcache** caches path lookups | memory only (cache) |
 | **file** (open file description) | an open instance: current offset, flags, pointer to the dentry/inode | memory, per `open()` |

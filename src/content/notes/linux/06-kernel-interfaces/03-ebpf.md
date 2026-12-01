@@ -56,7 +56,7 @@ flowchart LR
 
 ### XDP
 
-XDP programs run in the NIC driver's receive path on each packet buffer, and return a verdict: `XDP_DROP` (discard at line rate, ~20–100 Mpps/core), `XDP_PASS` (continue into the stack), `XDP_TX` (bounce out the same port), `XDP_REDIRECT` (to another NIC, CPU or AF_XDP socket), `XDP_ABORTED`. Modes: *native* (driver support), *offload* (SmartNIC), *generic* (slow fallback). Used for DDoS mitigation (Cloudflare), L4 load balancing (Meta Katran), and kernel-bypass packet processing with **AF_XDP** sockets.
+XDP programs run in the NIC driver's receive path on each packet buffer, and return a verdict: `XDP_DROP` (discard at line rate, on the order of tens of millions of packets per second per core), `XDP_PASS` (continue into the stack), `XDP_TX` (bounce out the same port), `XDP_REDIRECT` (to another NIC, CPU or AF_XDP socket), `XDP_ABORTED`. Modes: *native* (driver support), *offload* (SmartNIC), *generic* (slow fallback). Used for DDoS mitigation (Cloudflare), L4 load balancing (Meta Katran), and kernel-bypass packet processing with **AF_XDP** sockets.
 
 ```c
 /* Illustrative XDP program: drop all UDP packets to port 53 */

@@ -135,7 +135,7 @@ Network traffic is heavy-tailed: a few "elephant" flows carry most of the bytes 
 
 ## Syslog and events
 
-**Syslog** (RFC 5424) carries log messages from devices to a collector over UDP/514 or, better, TCP/TLS: each message has a **facility**, a **severity** (0 emergency to 7 debug), a timestamp, a hostname, and text. Link up/down, routing adjacency changes, authentication failures and configuration commits arrive as syslog; the practical problems are loss over UDP, clock differences between devices (everything depends on correct time: see *NTP and Time Synchronization*), message formats that vary by vendor, and volume. Central log systems parse, index and alert on them.
+**Syslog** (RFC 5424) carries log messages from devices to a collector over UDP/514 or, better, TCP/TLS: each message has a **facility**, a **severity** (0 emergency to 7 debug), a timestamp, a hostname, and text. Link up/down, routing adjacency changes, authentication failures and configuration commits arrive as syslog; the practical problems are loss over UDP, clock differences between devices (everything depends on correct time: see *NTP, PTP and Time Synchronization*), message formats that vary by vendor, and volume. Central log systems parse, index and alert on them.
 
 ## Streaming telemetry
 

@@ -27,7 +27,7 @@ sources:
     url: https://man7.org/linux/man-pages/man7/sched.7.html
 ---
 
-A **real-time** system is one where *being late is a failure*: an audio buffer underrun, a robot control loop that misses its deadline, a trading engine's reaction time, a 5G fronthaul slot. Real-time does not mean fast. It means **bounded**: you care about the *worst case* latency (the tail), not the average. Standard Linux is tuned for throughput and fairness and can have milliseconds of occasional delay; with the right configuration it can bound latency to tens of microseconds, and with PREEMPT_RT to a few tens of microseconds on suitable hardware.
+A **real-time** system is one where *being late is a failure*: an audio buffer underrun, a robot control loop that misses its deadline, a trading engine's reaction time, a 5G fronthaul slot. Real-time does not mean fast. It means **bounded**: you care about the *worst case* latency (the tail), not the average. Standard Linux is tuned for throughput and fairness and can have milliseconds of occasional delay; careful configuration brings the typical case down to tens of microseconds, but only PREEMPT_RT on suitable hardware gives a *bound* of a few tens of microseconds on the worst case.
 
 ## Where latency comes from
 
@@ -58,7 +58,7 @@ The program below sleeps until an absolute time every millisecond and records ho
 
 These results come from an ordinary unprivileged user on a shared virtual machine, so absolute numbers say little. What they do show, and what repeated runs confirm:
 
-- **Timer slack dominates the typical case.** With the default 50 µs slack the median wake-up is about 60-75 µs late; with the slack set to 1 ns the median falls to 10-25 µs. The kernel is allowed to delay the wake-up by up to the slack so that several timers can share one interrupt, and unless you ask otherwise a normal thread gets that delay. Real-time threads have zero slack automatically.
+- **Timer slack dominates the typical case.** With the default 50 µs slack the median wake-up is about 55-75 µs late; with the slack set to 1 ns the median falls to between 4 and about 20 µs. The kernel is allowed to delay the wake-up by up to the slack so that several timers can share one interrupt, and unless you ask otherwise a normal thread gets that delay. Real-time threads have zero slack automatically.
 - **The tail is a different story.** The maximum (and often p99) is orders of magnitude larger than the median: a few wake-ups were delayed by several milliseconds. On a virtual machine that is partly the hypervisor descheduling the virtual CPU, which no setting inside the guest can fix. This is why real-time work uses the maximum, never the average, and why the test must run for hours on the target hardware.
 - **CPU hogs did not break the periodic thread** in these runs: the scheduler (EEVDF in recent kernels, CFS before) favors threads that sleep and wake, so a task that runs for a few microseconds every millisecond preempts CPU-bound tasks quickly. Fair scheduling gives *good typical* latency to light tasks, but offers **no bound**; a worst case can still be milliseconds, visible in the maximum column.
 - **`SCHED_FIFO` was refused** (`EPERM`, `RLIMIT_RTPRIO` is 0) because real-time priorities need `CAP_SYS_NICE` or an explicit allowance (`/etc/security/limits.conf`, `LimitRTPRIO=` in systemd units). Because it is dangerous (a runaway FIFO task can starve the whole CPU), it is gated.

@@ -57,7 +57,7 @@ DHCPv6 (RFC 8415) is a **separate protocol** from DHCPv4, not an extension of it
 2. **Stateless** (RA `O=1`): SLAAC address, DHCPv6 INFORMATION-REQUEST only for DNS, NTP, domain list, etc. No server state.
 3. **Prefix Delegation (IA_PD)**: a CPE router requests a prefix (e.g. /56) from the ISP's server and subdivides it into /64s for its LANs, the standard residential/branch IPv6 mechanism. The delegating router creates a route to the requesting router's link-local address for that prefix.
 
-Operational notes: relays use `link-address` to select the subnet scope; use DUID-based reservations; Android doesn't speak DHCPv6, Windows/macOS/Linux do; and since RAs carry DNS (RDNSS), DHCPv6 is optional in many networks. To track address ownership (logging, security), stateful DHCPv6 or ND/snooping tables are necessary because SLAAC + privacy addresses are self-assigned.
+Operational notes: relays use `link-address` to select the subnet scope; use DUID-based reservations; Android doesn't take addresses or DNS from DHCPv6, Windows/macOS/Linux do; and since RAs carry DNS (RDNSS), DHCPv6 is optional in many networks. To track address ownership (logging, security), stateful DHCPv6 or ND/snooping tables are necessary because SLAAC + privacy addresses are self-assigned.
 
 ```bash
 dhclient -6 -N -v eth0         # stateful addresses

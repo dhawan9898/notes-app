@@ -142,7 +142,7 @@ Every command ends with a number: **0 means success, non-zero means failure**. T
 
 ## Getting help
 
-- `man ls` opens the manual page (`q` quits, `/word` searches). Sections matter: `man 2 open` is the system call, `man 1 open`/`man 3 printf` other kinds.
+- `man ls` opens the manual page (`q` quits, `/word` searches). Sections matter: `man 2 open` is the system call, `man 1 printf` the shell command and `man 3 printf` the C library function.
 - `ls --help` prints a short summary. `type cmd` or `which cmd` shows what will run; `apropos keyword` searches manual pages.
 - Tab completes file and command names; the **up arrow** and `Ctrl-R` search your history; `Ctrl-C` interrupts a running command; `Ctrl-D` ends input.
 

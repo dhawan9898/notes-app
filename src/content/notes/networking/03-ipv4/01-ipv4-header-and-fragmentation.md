@@ -109,8 +109,8 @@ Data per fragment = `floor((1500 − 20) / 8) × 8 = 1480`. The receiver collect
 - **Loss amplification**: losing one of *n* fragments loses the whole datagram; TCP then retransmits the whole segment.
 - **L4 header only in the first fragment**: firewalls, load balancers and ECMP hashes (which use ports) cannot classify non-first fragments, so they are often dropped or hashed to a different path. Stateless filters must reassemble or pass them.
 - **Reassembly cost and state**: memory exhaustion attacks (fragment floods), overlapping-fragment evasion (Teardrop, Rose, tiny fragment attacks), and "ping of death" bugs. Hosts bound the reassembly buffers (`ipfrag_high_thresh` / `ipfrag_low_thresh`).
-- **ID collisions**: a 16-bit ID wraps quickly on fast links (65,536 datagrams in a few ms at 10 Gb/s), so fragments of different datagrams can be mixed: data corruption that the transport checksum catches only most of the time. RFC 6864 forbids fragmenting "atomic" datagrams (DF = 1, offset 0, MF = 0) and removes the uniqueness requirement for them.
-- **UDP/DNS** over fragmentation, EDNS(0) buffer sizes ≈ 1232 B (DNS Flag Day 2020), to avoid it.
+- **ID collisions**: a 16-bit ID wraps quickly on fast links (65,536 full-size 1,500-byte datagrams take only about 80 ms at 10 Gb/s, far less than the 30 s reassembly timeout), so fragments of different datagrams can be mixed: data corruption that the transport checksum catches only most of the time. RFC 6864 forbids fragmenting "atomic" datagrams (DF = 1, offset 0, MF = 0) and removes the uniqueness requirement for them.
+- **UDP/DNS**: large responses used to be fragmented; DNS Flag Day 2020 settled on an EDNS(0) buffer size of about 1232 B so that answers fit in one unfragmented packet (larger ones fall back to TCP).
 
 ### Path MTU Discovery (PMTUD, RFC 1191)
 

@@ -122,7 +122,7 @@ Interpretation guide:
 
 - **Never trust the mean.** Request latency is usually long-tailed; report **p50/p95/p99/p99.9** and look at histograms. A system "averaging 20 ms" may have 1 % of requests at 2 s.
 - **Little's law**: `L = λ × W` (concurrency = arrival rate × latency). Doubling latency at constant rate doubles in-flight requests, which exhausts thread pools/connection pools.
-- **Utilization vs latency**: queueing delay grows hyperbolically (`1/(1−ρ)` in an M/M/1 queue): at 50 % utilization the wait is ~1× service time, at 90 % ~9×, at 95 % ~19×. Keep latency-sensitive resources below ~70 %.
+- **Utilization vs latency**: queueing delay grows hyperbolically (in an M/M/1 queue the average wait is `ρ/(1−ρ)` service times): at 50 % utilization the wait is ~1× service time, at 90 % ~9×, at 95 % ~19×. Keep latency-sensitive resources below ~70 %.
 - **Amdahl's law**: speedup from `N` CPUs is limited by the serial fraction `s`: `1/(s + (1−s)/N)`; with 5 % serial work, 64 cores give < 16×. The **Universal Scalability Law** adds contention and coherency costs, which explain why throughput can *decrease* beyond a certain concurrency.
 - **Coordinated omission**: a load generator that waits for each response before sending the next under-reports latency during stalls. Use open-loop generators with fixed arrival rates (wrk2, k6 constant-arrival-rate, `vegeta`) and HdrHistogram.
 

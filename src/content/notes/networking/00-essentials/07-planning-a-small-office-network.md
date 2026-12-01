@@ -146,6 +146,6 @@ A network you cannot read about is a network nobody dares change. Keep, in versi
 
 1. Create a VLAN (and so a subnet) per trust level and traffic type; apply policy between them at the router or firewall.
 2. Size each subnet from today's need times a growth factor plus three, round up to a power of two, and allocate largest first on aligned boundaries.
-3. Verify plans with a script, keep one summarisable block for the whole site, and leave unallocated space for growth.
+3. Verify plans with a script, keep one summarizable block for the whole site, and leave unallocated space for growth.
 4. Use the first usable address as the gateway, static addresses for infrastructure and DHCP for clients.
 5. Isolate guests and IoT by rule, document everything, and test with a layered troubleshooting order.

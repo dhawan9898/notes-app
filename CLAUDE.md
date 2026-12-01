@@ -16,7 +16,7 @@ Hand-off document for any Claude Code session in this repository. Read it before
 
 Modules are derived from lessons; stages derive from `moduleOrder` (0 getting started, below 1 essentials, 1+ core). Learning paths are `src/data/paths.json` (ordered `{track, module}` lists). Glossary: `src/data/glossary.json` (`see` must be a lesson title). Old ids that were renamed are mapped in `src/data/id-aliases.json` so saved progress survives.
 
-C and DSA lessons and the C labs, and every lab with a program, are generated from `authoring/templates/<track>/…` (labs under `authoring/templates/<track>/labs/…`) by `python3 authoring/build.py [substring…]`, embedding tested sources and real command output (`{{include}}`, `{{run}}` on the host, `{{vm :: cmd}}` inside the in-browser Linux, `{{vm mem=1024 :: cmd}}` with 1 GiB of memory). Edit the template, then rebuild only that note (a full rebuild re-measures timings and makes quoted ratios stale). Linux and networking notes are written directly in `src/content` (the Linux lesson templates under `authoring/templates/linux/` are out of date; see `docs/content-review.md`).
+C and DSA lessons and the C labs, and every lab with a program, are generated from `authoring/templates/<track>/…` (labs under `authoring/templates/<track>/labs/…`) by `python3 authoring/build.py [substring…]`, embedding tested sources and real command output (`{{include}}`, `{{run}}` on the host, `{{vm :: cmd}}` inside the in-browser Linux, `{{vm mem=1024 :: cmd}}` with 1 GiB of memory). Edit the template, then rebuild only that note (a full rebuild re-measures timings and makes quoted ratios stale). After a rebuild, re-read the prose numbers against the new output (`check-quoted-numbers.mjs` lists the suspects). Templates and `src/content` have drifted in places: diff them before regenerating, or fixes made only in `src/content` are lost. Linux and networking notes are written directly in `src/content` (the Linux lesson templates under `authoring/templates/linux/` are out of date; see `docs/content-review.md`).
 
 ## 3. Repository layout
 
@@ -58,6 +58,7 @@ node scripts/vm-run.mjs "cmd" …  # run commands in the in-browser Linux headle
 npm run snippets        # which C blocks in lessons can run in the app (src/data/runnable.json); re-run after editing C blocks
 npm run check           # validate + data + test + lint:ui
 npm run audit           # editorial report (long lessons, takeaway counts, spelling, thin explanations, tables, Mermaid traps); never fails
+node scripts/check-quoted-numbers.mjs [path]  # measurements quoted in prose that are missing from the lesson's output blocks (heuristic; run after regenerating a lesson)
 ```
 
 ## 4a. The in-browser Linux (terminal and labs)
@@ -77,13 +78,14 @@ npm run audit           # editorial report (long lessons, takeaway counts, spell
 - **Spelling**: US English in lessons, labs, problems, glossary and UI ("behavior", "neighbor", "optimize"). `npm run audit` flags British forms.
 - **Lessons**: concepts first, from the standard/mechanism; tables for layouts and rules; real commands with captured output; Pitfalls only for real failure modes; 3–6 Key takeaways; sources. Don't embed machine-specific values (hostnames, UIDs, home paths, keys). Every lesson above beginner level needs a prerequisite that is the exact title of another lesson.
 - **Problems**: tests must catch the classic wrong answer, not only the empty stub; check expected values with the solution; the explanation must stand alone (no "the program above").
-- **Be honest about verification**: say what was run and what was not; never invent command output.
+- **Be honest about verification**: say what was run and what was not; never invent command output. An explanation inside an output block must follow `<-` so it cannot be mistaken for program output; never edit what a program printed.
 
 ## 6. Traps already hit
 
 - YAML: a colon+space in an unquoted value breaks the build. `validate --fix` quotes `label:`; quote `title:`/`summary:` yourself.
 - Mermaid: in `sequenceDiagram` a `;` in a message is a separator; in `flowchart` quote node labels. Diagrams have never been rendered on the authoring machine.
 - Notes write `<details>` as raw HTML; at rehype time it is a run of sibling `raw` nodes. After changing a rehype plugin delete `.astro` and `node_modules/.astro` (rendered Markdown is cached).
+- `build.py` captures stdout and stderr in one pipe, but pipe buffering can still reorder them; when the order matters (an error message before an exit status), capture in a terminal with `script -q -c '…' /dev/null`.
 - C demos: compute values into variables before `printf`; print to stderr or flush when a crash is part of the demo; `-O1+` hides branch effects; gcov needs separate object compilation.
 - `pkill -f <pattern>` in a tool command kills the tool's own shell; use `pgrep -x` + `kill`.
 - The in-app compiler is LLVM 8 for wasm32: pointers and `long` are 4 bytes, no threads/sockets/signals/`mmap`/`<stdatomic.h>`; it crashes on common symbols, so `cc.js` passes `-fno-common`.

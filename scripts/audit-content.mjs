@@ -39,7 +39,9 @@ for (const it of [...lessons, ...labs]) {
     if (/^\s*(flowchart|graph)\b/.test(src)) for (const line of src.split('\n')) for (const lm of line.matchAll(/\[([^\]"]*[()<>{}#&;][^\]"]*)\]/g)) add('mermaid: unquoted flowchart label with special characters', f, lm[0].slice(0, 60));
   }
   // spelling consistency: the notes mostly use US spelling; flag British forms in prose
-  for (const m of prose.matchAll(/\b(behaviours?|colours?|organis(?:e|ed|es|ing|ation)|optimis(?:e|ed|es|ing|ation)|analys(?:e|ed|ing)|initialis(?:e|ed|es|ing|ation)|serialis(?:e|ed|es|ing|ation)|normalis(?:e|ed|es|ing)|summaris(?:e|ed|es)|recognis(?:e|ed|es)|favours?|labelled|modelling|centred|honours?|catalogue)\b/g)) add('British spelling in US-spelled notes', f, m[0]);
+  // (the title and summary are checked too, since they appear in lists, search and the page heading)
+  const britishRe = /\b(behaviours?|colours?|neighbours?|neighbourhoods?|favour(?:s|ed|ite)?|honours?|labour|(?:organ|optim|initial|serial|normal|summar|recogn|util|minim|maxim|priorit|virtual|visual|standard|special|central|custom|random|real|author|synchron|categor|character|emphas|apolog)is(?:e|ed|es|ing|ation|ations|able|er|ers)|analys(?:e|ed|ing)|labelled|labelling|modelling|centred|centre|catalogue|licence|defence|offence|grey)\b/gi;
+  for (const m of `${d.title ?? ''}\n${d.summary ?? ''}\n${prose}`.matchAll(britishRe)) add('British spelling in US-spelled notes', f, m[0]);
 }
 for (const p of problems) {
   const f = rel(p.file), d = p.data;

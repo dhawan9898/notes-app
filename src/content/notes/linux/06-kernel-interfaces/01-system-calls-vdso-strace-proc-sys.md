@@ -33,7 +33,7 @@ The CPU runs in privilege levels. Application code runs unprivileged (x86 ring 3
 
 **Errors**: the raw convention returns a negative `-errno` (values −4095…−1). The libc wrapper converts this: it sets the thread-local `errno` and returns −1. Check every return value; `strerror(errno)`/`perror` give text; `EINTR`, `EAGAIN`, `ENOENT`, `EACCES`, `EPERM`, `ENOMEM`, `EINVAL` are the everyday ones.
 
-Linux has ~350 syscalls (`man 2 syscalls`; `ausyscall --dump`). The **syscall ABI is stable forever** ("we don't break userspace"), which is why old binaries still run and why containers and static binaries (Go) can bypass libc and call the kernel directly. Libraries lag behind the kernel: new calls (`openat2`, `clone3`, `pidfd_open`, `io_uring_setup`, `close_range`) may lack glibc wrappers for a while: use `syscall(SYS_xxx, ...)`.
+Linux has well over 400 syscalls on x86-64 (numbers run past 460 on 6.x kernels) (`man 2 syscalls`; `ausyscall --dump`). The **syscall ABI is stable forever** ("we don't break userspace"), which is why old binaries still run and why containers and static binaries (Go) can bypass libc and call the kernel directly. Libraries lag behind the kernel: new calls (`openat2`, `clone3`, `pidfd_open`, `io_uring_setup`, `close_range`) may lack glibc wrappers for a while: use `syscall(SYS_xxx, ...)`.
 
 ### Cost of a syscall
 

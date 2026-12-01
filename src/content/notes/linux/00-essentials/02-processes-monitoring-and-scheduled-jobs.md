@@ -114,7 +114,7 @@ MiB Swap:    355.0 total,    121.0 free,    234.0 used.  12275.0 avail Mem
 
 How to read it:
 
-- **Load average** (1, 5 and 15 minutes) is the average number of processes running or waiting to run. Compare it with the number of CPUs (`nproc`): a load of 8 on an 8-CPU machine means it is fully busy; far above that means work is queueing.
+- **Load average** (1, 5 and 15 minutes) is the average number of processes running or waiting to run (on Linux it also counts processes in uninterruptible `D` sleep, usually waiting for disk). Compare it with the number of CPUs (`nproc`): a load of 8 on an 8-CPU machine means it is fully busy; far above that means work is queueing.
 - **%Cpu(s)**: `us` user code, `sy` kernel code, `id` idle, `wa` waiting for disk or network. A high `wa` points at I/O, not CPU.
 - **Memory**: do not worry that "free" is small. Linux uses spare RAM to cache files (`buff/cache`) and gives it back when programs need it. The number that matters is **avail Mem** (here about 12 GB).
 - **Zombies** (`Z`) are finished processes waiting for their parent to collect their status. A few are harmless; thousands indicate a buggy parent.

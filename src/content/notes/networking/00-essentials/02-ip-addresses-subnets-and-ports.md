@@ -161,7 +161,7 @@ An IP address picks the **machine**. A **port** (a 16-bit number, 0 to 65535) pi
 |---|---|---|---|
 | 22 | SSH | 80 | HTTP |
 | 53 | DNS | 443 | HTTPS |
-| 25 / 587 | email submission | 3389 | remote desktop |
+| 25 / 587 | email: server-to-server relay (SMTP) / client submission | 3389 | remote desktop |
 | 67/68 | DHCP | 123 | NTP |
 
 Clients use a random high **ephemeral** source port (typically 32768 to 60999 on Linux), so one machine can keep thousands of simultaneous conversations with the same server. The pair `address:port` (for example `192.168.10.77:51734`) is called a **socket address**; *TCP and UDP: The Transport Layer* explains how TCP and UDP use ports.

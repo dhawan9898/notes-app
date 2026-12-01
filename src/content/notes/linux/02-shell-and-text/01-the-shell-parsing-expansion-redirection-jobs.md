@@ -53,7 +53,7 @@ $ printf '[%s]' "$v"; echo        # quoted: one word, spaces preserved
 [a  b   c]
 ```
 
-Because splitting happens **after** variable expansion, a filename with spaces held in `$f` becomes several arguments: the classic bug behind `rm $f` deleting the wrong things. Because globbing comes after splitting, `rm *` with a file called `-rf` becomes an option: use `rm -- *` or `./*`.
+Because splitting happens **after** variable expansion, a filename with spaces held in `$f` becomes several arguments: the classic bug behind `rm $f` deleting the wrong things. And because a program sees only the words that remain after globbing, `rm *` in a directory holding a file called `-rf` receives `-rf` as an option: use `rm -- *` or `./*`.
 
 ### `$@` versus `$*`
 
@@ -174,7 +174,7 @@ For a command word the shell checks, in order: **alias** (interactive), **functi
 | Shell kind | Files read (bash) |
 |---|---|
 | **Login** (ssh, `su -`, console) | `/etc/profile`, then the first of `~/.bash_profile`, `~/.bash_login`, `~/.profile` |
-| **Interactive non-login** (new terminal window) | `~/.bashrc` (via `/etc/bash.bashrc`) |
+| **Interactive non-login** (new terminal window) | `/etc/bash.bashrc` (where the distribution builds bash to read it, as Debian does), then `~/.bashrc` |
 | **Non-interactive** (scripts) | none, except `$BASH_ENV` if set |
 
 Put environment (PATH, exports) in the login files and interactive niceties (aliases, prompt) in `.bashrc`; make `.bash_profile` source `.bashrc`. systemd services and cron **do not** read them, a frequent "works in my shell, not in cron" cause: cron's PATH is minimal.

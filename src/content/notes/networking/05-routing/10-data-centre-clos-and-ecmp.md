@@ -14,8 +14,8 @@ sources:
     url: https://www.rfc-editor.org/rfc/rfc7938
   - label: "RFC 2992 — Analysis of an Equal-Cost Multi-Path Algorithm"
     url: https://www.rfc-editor.org/rfc/rfc2992
-  - label: "RFC 5549 — Advertising IPv4 NLRI with an IPv6 Next Hop"
-    url: https://www.rfc-editor.org/rfc/rfc5549
+  - label: "RFC 8950 — Advertising IPv4 NLRI with an IPv6 Next Hop (obsoletes RFC 5549)"
+    url: https://www.rfc-editor.org/rfc/rfc8950
   - label: "RFC 6793 — BGP Support for Four-Octet AS Numbers"
     url: https://www.rfc-editor.org/rfc/rfc6793
   - label: "RFC 7348 — VXLAN"
@@ -63,13 +63,13 @@ RFC 7938 documents why large operators run **eBGP** as the underlay protocol, ev
 - **ECMP for free**: with the same AS-path *length*, BGP can install several paths (multipath).
 - Runs over TCP on directly connected links, with fast failure detection through BFD or link-down events.
 
-A common layout gives **each leaf its own private ASN** (4-byte private AS numbers, RFC 6793) and **all spines of a tier a shared ASN**. Because the two leaves are in different ASes, paths leaf→spine→leaf look like AS-paths of equal length, so a remote prefix is learned from every spine with the same length and multipath works. The shared spine ASN also gives **loop prevention for free**: a route that went leaf → spine → another leaf and tried to come back up through a spine would contain the spine's ASN and be rejected, which is exactly the "valley-free" routing rule (never go up, down, then up again).
+A common layout gives **each leaf its own private ASN** (4-byte private AS numbers, RFC 6996) and **all spines of a tier a shared ASN**. Because the two leaves are in different ASes, paths leaf→spine→leaf look like AS-paths of equal length, so a remote prefix is learned from every spine with the same length and multipath works. The shared spine ASN also gives **loop prevention for free**: a route that went leaf → spine → another leaf and tried to come back up through a spine would contain the spine's ASN and be rejected, which is exactly the "valley-free" routing rule (never go up, down, then up again).
 
 Practical details:
 
 | Topic | Typical choice |
 |---|---|
-| Neighbor discovery | **BGP unnumbered**: eBGP over IPv6 link-local with the IPv4 next hop carried per RFC 5549, so no /30 or /31 addresses to allocate per link |
+| Neighbor discovery | **BGP unnumbered**: eBGP over IPv6 link-local with IPv4 routes carried over an IPv6 next hop per RFC 8950 (formerly RFC 5549), so no /30 or /31 addresses to allocate per link |
 | Multipath across different ASes | enable multipath-relax (`bestpath as-path multipath-relax`) so paths via different neighbor ASNs of the same length count as equal |
 | Timers | BFD (see the BFD note) or aggressive keepalive/hold timers; many fabrics rely on link-down detection |
 | Prefixes advertised | server subnets and loopbacks only; **no default** needed from leaf to spine, defaults only at the border |

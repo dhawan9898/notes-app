@@ -69,7 +69,7 @@ The 6-bit **DSCP** (high bits of the old ToS byte, RFC 2474) selects a **Per-Hop
 
 ### L2 and other
 
-- **802.1p PCP**: 3 bits in the VLAN tag (0–7): 7 network control, 6 voice, 5 video, 4 controlled load, 3 excellent effort, 0 best effort, 2 spare, 1 background (lowest; 802.1Q reordered 0 and 1). Needs a VLAN tag (or priority-tagged frames, VID 0).
+- **802.1p PCP**: 3 bits in the VLAN tag (0–7). The original 802.1D-1998 names were 7 network control, 6 voice, 5 video, 4 controlled load, 3 excellent effort, 0 best effort, 2 spare, 1 background; current 802.1Q shifts them to 7 network control, 6 internetwork control, 5 voice, 4 video, 3 critical applications, 2 excellent effort, 0 best effort, 1 background. In both, 1 ranks *below* 0. Needs a VLAN tag (or priority-tagged frames, VID 0).
 - **MPLS TC** (3 bits) carries class across the MPLS core (RFC 3270 models: uniform, pipe, short-pipe).
 - **Mapping**: DSCP ↔ PCP/TC must be configured at each boundary (typically EF→PCP 5 or 6, CS3→3).
 - The Internet generally does **not honor** DSCP between providers (often bleached to 0); QoS is realized within a managed domain (enterprise WAN, MPLS VPN, ISP access).

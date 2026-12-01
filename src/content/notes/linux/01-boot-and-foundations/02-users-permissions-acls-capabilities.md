@@ -26,7 +26,7 @@ sources:
 A process runs with numeric identities; names are only labels resolved from databases:
 
 - `/etc/passwd`: `name:x:UID:GID:comment:home:shell`
-- `/etc/shadow`: password hashes, aging (root-readable only)
+- `/etc/shadow`: password hashes, aging (readable only by root and, on Debian-family systems, the `shadow` group)
 - `/etc/group`, `/etc/gshadow`: groups and members
 - **NSS** (`/etc/nsswitch.conf`) decides *where* names come from: files, `sss` (SSSD/LDAP/AD), `systemd`... **PAM** (`/etc/pam.d/`) decides how users *authenticate* and session setup.
 

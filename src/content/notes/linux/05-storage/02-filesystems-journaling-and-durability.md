@@ -153,6 +153,6 @@ Diagnostics: `findmnt`, `stat -f /path`, `tune2fs -l /dev/X`, `dumpe2fs -h`, `xf
 
 - ext4 = general-purpose journal; XFS = parallel/large-scale (cannot shrink); Btrfs = CoW with checksums and snapshots (watch fragmentation and balance).
 - Journaling keeps *the filesystem* consistent; only `fsync`/`fdatasync` (plus a directory `fsync` for new names) make *your data* durable.
-- `fsync` is ~1000× slower than a cached write (5.5 ms vs 6 µs measured): batch commits (group commit), preallocate, and measure with the real hardware.
+- `fsync` is ~900× slower than a cached write (5.5 ms vs 6 µs measured): batch commits (group commit), preallocate, and measure with the real hardware.
 - Update files atomically: write temp → `fsync` → `rename` → `fsync` directory. Treat `fsync` errors as fatal for that data.
 - Check the device write cache and power-loss protection before trusting acknowledged writes; monitor space, inodes and mount errors.

@@ -130,7 +130,7 @@ Semantics:
 - **Deletion** of a lower file creates a **whiteout** in upper: a character device with device number 0/0 (seen above as `b.txt`) that hides the lower entry. Deleting a lower directory creates a whiteout and an **opaque** directory marker (xattr `trusted.overlay.opaque`) when recreated. In image layers (tar), whiteouts are `.wh.<name>` files.
 - **Rename of directories** across layers can return `EXDEV` unless `redirect_dir` is on; most tools handle it by copying.
 - All layers must be on filesystems supporting xattrs and `d_type` (ext4, XFS with `ftype=1`); not on NFS for the upper.
-- **Performance**: first-open of many-layer lookups (default max 128 layers; fewer is faster), copy-up latency, `fsync` costs pass to the upper fs; the page cache is shared between containers using the same lower file (dedup in memory!), which makes starting 100 copies of the same image cheap.
+- **Performance**: first-open of many-layer lookups (Docker's `overlay2` driver caps an image at 128 layers; fewer is faster), copy-up latency, `fsync` costs pass to the upper fs; the page cache is shared between containers using the same lower file (dedup in memory!), which makes starting 100 copies of the same image cheap.
 - Storage drivers: Docker `overlay2` (default), `btrfs`/`zfs` snapshots, `fuse-overlayfs` for rootless on older kernels; containerd "snapshotters" (overlayfs, native, stargz/nydus for lazy pulling).
 
 ## Volumes, mounts and storage choices

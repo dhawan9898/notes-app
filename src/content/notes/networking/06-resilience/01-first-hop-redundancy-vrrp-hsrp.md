@@ -56,7 +56,7 @@ stateDiagram-v2
   Master --> Initialize: shutdown
 ```
 
-A router that is the VIP "owner" (priority 255) answers ping to the VIP; in other cases the **accept mode** must be enabled for the Master to accept packets addressed to the VIP (ICMP echo, but not other services), which matters for monitoring.
+A router that is the VIP "owner" (priority 255) answers ping to the VIP; in other cases **accept mode** (off by default) must be enabled for the Master to accept packets addressed to the VIP at all, which matters for monitoring that pings the gateway address.
 
 ### Packet
 

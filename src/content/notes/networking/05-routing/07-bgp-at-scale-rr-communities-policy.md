@@ -120,7 +120,7 @@ Large Clos fabrics often use **eBGP as the only protocol** (no IGP):
 - Each leaf (or each rack) has its own ASN (private, 4-byte), spines share an ASN per tier or per pod. All adjacencies are eBGP, so the AS_PATH naturally prevents loops and gives simple ECMP semantics.
 - Enable **multipath** (`bgp bestpath as-path multipath-relax`) so paths with different (but equal-length) AS_PATHs are used together.
 - Leaves advertise server subnets/loopbacks; **allowas-in** or unique ASNs avoid loop-prevention problems when ASNs are reused.
-- Use **BGP unnumbered** (RFC 5549 extended next hop: IPv4 prefixes with IPv6 link-local next hops) so you don't need /31 addresses on every link and you can auto-discover neighbors using RAs.
+- Use **BGP unnumbered** (RFC 8950, which replaced RFC 5549, extended next hop: IPv4 prefixes with IPv6 link-local next hops) so you don't need /31 addresses on every link and you can auto-discover neighbors using RAs.
 - Tune timers: BFD, short hold times (3 s), `advertisement-interval 0`, ECMP resilient hashing; **graceful shutdown** (RFC 8326) drains traffic before maintenance.
 - Overlay: **EVPN** over the same BGP sessions carries MAC/IP routes for VXLAN (see overlay notes).
 

@@ -55,7 +55,7 @@ When two vendors disagree, find the sentence containing a capitalized keyword an
 2. **Terminology**: defines terms precisely; read it before the rest.
 3. **Packet formats and field semantics**: the tables and ASCII diagrams. Bits are numbered left to right, and 32-bit words are the layout unit.
 4. **State machines and procedures**: the core. Pseudocode in RFCs is normative unless stated otherwise.
-5. **Security Considerations** (mandatory in every RFC since RFC 3552): known attacks.
+5. **Security Considerations** (required in every RFC since the 1990s; RFC 3552 is the guide to writing it): known attacks.
 6. **IANA Considerations**: which registries (types, codes, port numbers) it creates or uses. Often the best summary of what is extensible.
 7. **Appendices**: examples, rationale. Informative.
 

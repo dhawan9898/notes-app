@@ -150,7 +150,7 @@ Ethernet multicast MAC = `33:33` + the last 32 bits of the IPv6 group, so a soli
 
 ## Planning prefixes
 
-- An ISP typically delegates a **/48** (RFC 6177 recommendation) or /56 or /60 (residential) to a site. A /48 gives 16 bits of subnet ID = 65,536 /64 networks.
+- An ISP typically delegates a **/48** to an organization's site and a /56 or /60 to a residential customer (RFC 6177 asks only that sites get more than a single /64). A /48 gives 16 bits of subnet ID = 65,536 /64 networks.
 - **Always /64 for every LAN/VLAN**, even for tiny segments: SLAAC, NDP, privacy extensions and many features assume it. Don't try to conserve addresses.
 - Point-to-point links: **/127** (RFC 6164; avoids ping-pong on /126) or use only link-local addresses with a loopback for management.
 - Loopbacks /128. Allocate on **nibble boundaries** (/48, /52, /56, /60, /64) so that hex digits map to hierarchy, which also eases summarization and ACLs: e.g. `2001:db8:SSSS:VVVV::/64` with SSSS = site, VVVV = VLAN.

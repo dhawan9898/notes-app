@@ -167,7 +167,7 @@ Flow control protects the *receiver*; **congestion control** protects the *netwo
 
 > **rate ≈ 1.22 × MSS / (RTT × √p)**
 
-for loss probability `p`: halving the loss does *not* double the speed, but cutting loss by 100× makes TCP 10× faster, and a path with 1 % loss and 20 ms RTT cannot exceed about 8 Mbit/s however large the pipe. The experiment checks this: a 100 Mbit/s, 20 ms RTT path, each flow running 8 seconds, with random loss added by netem, for both algorithms, each setting run twice.
+for loss probability `p`: halving the loss does *not* double the speed, but cutting loss by 100× makes TCP 10× faster, and a path with 1 % loss and 20 ms RTT cannot exceed about 7 Mbit/s however large the pipe. The experiment checks this: a 100 Mbit/s, 20 ms RTT path, each flow running 8 seconds, with random loss added by netem, for both algorithms, each setting run twice.
 
 {{include networking/tcp/loss.sh}}
 
