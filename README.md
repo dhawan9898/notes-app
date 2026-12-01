@@ -17,7 +17,7 @@ npm run dev            # http://localhost:4321
 npm run build          # validates content, generates data, builds dist/
 ```
 
-Deploy: push to `main`; `.github/workflows/deploy.yml` builds with the Pages `SITE`/`BASE` and publishes. Android: `npm run app:sync` then `cd android && ./gradlew assembleDebug` (JDK 17, Android SDK 34), or take the APK from the latest release.
+Deploy: push to `main`; `.github/workflows/publish.yml` builds with the Pages `SITE`/`BASE`, publishes the site and releases the Android APK. Android: `npm run app:sync` then `cd android && ./gradlew assembleDebug` (JDK 17, Android SDK 34), or take the APK from the latest release.
 
 Node 20 or newer; Astro 5 and Capacitor 6 are pinned for Node 20 compatibility (CI uses Node 22).
 

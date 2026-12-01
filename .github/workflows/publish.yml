@@ -1,0 +1,171 @@
+name: Publish
+# One workflow for every push to main. Job `site` fetches the compiler and the in-browser Linux once and builds the site;
+# `deploy` publishes it to GitHub Pages; `app` (skipped when only docs changed) reuses the fetched files, bumps the version,
+# builds a signed APK, tags the commit and publishes a GitHub Release. A failing app build does not block the Pages deploy.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump for the app release (overrides commit-message rules)'
+        type: choice
+        options: [auto, patch, minor, major, none]
+        default: auto
+permissions:
+  contents: write        # tag and release
+  pages: write
+  id-token: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+
+      - name: Toolchain for the in-browser Linux (static 32-bit programs, needs clang, lld and llvm-ar)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm
+      - name: Restore the built 32-bit toolchain
+        id: vmcache
+        uses: actions/cache/restore@v4
+        with: { path: .cache/vm, key: vm-toolchain-v1 }
+      - name: Fetch the C compiler for the browser (WebAssembly clang)
+        run: npm run fetch-runner
+      - name: Fetch the in-browser Linux and build its lab programs
+        run: npm run fetch-linux
+      - name: Save the built toolchain (so later runs skip the musl download)
+        if: steps.vmcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: .cache/vm, key: vm-toolchain-v1 }
+
+      - name: Build the site for GitHub Pages
+        run: npm run build
+        env:
+          SITE: https://${{ github.repository_owner }}.github.io
+          BASE: /${{ github.event.repository.name }}
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+
+      - name: Keep the fetched compiler and Linux files for the app job
+        uses: actions/upload-artifact@v7
+        with: { name: fetched-assets, path: "public/runner\npublic/vm", retention-days: 1, include-hidden-files: true }
+
+  app:
+    needs: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }      # tags and history are needed to compute the next version
+
+      - name: Compute next version (and whether to release the app)
+        id: ver
+        env:
+          BUMP_INPUT: ${{ github.event.inputs.bump }}
+        run: |
+          last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          last=${last:-v0.0.0}
+          IFS=. read -r major minor patch <<< "${last#v}"
+          range=$([ "$last" = v0.0.0 ] && echo HEAD || echo "$last..HEAD")
+          msgs=$(git log "$range" --format=%B)
+          bump=${BUMP_INPUT:-auto}
+          release=true
+          if [ "$bump" = none ]; then release=false; fi
+          if [ "$bump" = auto ] && [ "$last" != v0.0.0 ]; then
+            # Same rule as before: changes only to Markdown, docs/ or workflow files do not produce a new app release.
+            if ! git diff --name-only "$last" HEAD | grep -qvE '\.md$|^docs/|^\.github/workflows/'; then release=false; fi
+          fi
+          if [ "$bump" = auto ]; then
+            if echo "$msgs" | grep -qiE 'BREAKING CHANGE|#major|^[a-z]+(\(.+\))?!:'; then bump=major
+            elif echo "$msgs" | grep -qiE '#minor|^feat(\(.+\))?:'; then bump=minor
+            else bump=patch; fi
+          fi
+          case $bump in
+            major) major=$((major+1)); minor=0; patch=0;;
+            minor) minor=$((minor+1)); patch=0;;
+            *)     patch=$((patch+1));;
+          esac
+          [ "$last" = v0.0.0 ] && [ "$bump" = patch ] && { major=1; minor=0; patch=0; }   # first release is 1.0.0
+          echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Next version: $major.$minor.$patch ($bump bump from $last); app release: $release"
+
+      - if: steps.ver.outputs.release == 'true'
+        uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - if: steps.ver.outputs.release == 'true'
+        run: npm ci
+      - name: Restore the compiler and Linux files fetched by the site job
+        if: steps.ver.outputs.release == 'true'
+        uses: actions/download-artifact@v8
+        with: { name: fetched-assets, path: public }
+      - if: steps.ver.outputs.release == 'true'
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.ver.outputs.release == 'true'
+        uses: android-actions/setup-android@v4
+      - if: steps.ver.outputs.release == 'true'
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Build the site with base path / and copy it into the Android project
+        if: steps.ver.outputs.release == 'true'
+        run: npm run build && npx cap sync android
+
+      - name: Restore private signing key (optional)
+        if: steps.ver.outputs.release == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "Using the private signing key from repository secrets"
+          else
+            echo "No signing secrets set: using the repository's stable sideload key (updates still install over each other)"
+          fi
+
+      - name: Build signed release APK
+        if: steps.ver.outputs.release == 'true'
+        working-directory: android
+        run: ./gradlew assembleRelease -PversionName=${{ steps.ver.outputs.version }} -PversionCode=${{ steps.ver.outputs.code }}
+
+      - name: Name the artifact and verify it
+        if: steps.ver.outputs.release == 'true'
+        id: apk
+        run: |
+          out="DeepNotes-v${{ steps.ver.outputs.version }}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$out"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$out" | head -3
+          ls -lh "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        if: steps.ver.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.ver.outputs.version }}"
+          git tag "$tag" && git push origin "$tag"
+          notes="Install: download **${{ steps.apk.outputs.file }}** on your Android phone and open it (allow installs from this source when asked). It installs over the previous version. Offline: all notes and the C compiler are inside the app."
+          gh release create "$tag" "${{ steps.apk.outputs.file }}" --title "DeepNotes $tag" --notes "$notes" --generate-notes --latest
+
+      - if: steps.ver.outputs.release == 'true'
+        uses: actions/upload-artifact@v7
+        with: { name: DeepNotes-apk, path: "${{ steps.apk.outputs.file }}" }
+
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v5
