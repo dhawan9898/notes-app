@@ -77,7 +77,7 @@ The server (thread per connection, for clarity) resolves the bind address with `
 
 (`Recv-Q` on a listening socket is the current accept queue length, `Send-Q` its maximum, the backlog.)
 
-## The client, and a 1,500× latency lesson
+## The client, and a 400× latency lesson
 
 {{include c/net/client.c}}
 
@@ -85,7 +85,7 @@ The client connects by trying each `getaddrinfo` result, sends one message and p
 
 {{run c/net :: gcc -std=gnu11 -O1 -Wall -Wextra client.c -o client && gcc -std=gnu11 -O1 -Wall -Wextra -pthread server.c -o server && (./server 9100 2>/dev/null & echo $! > srv.pid); sleep 0.3; ./client 9100; kill $(cat srv.pid); rm -f srv.pid}}
 
-Results: **~46 ms** per request with default settings versus **0.03 ms** with `TCP_NODELAY`, a 1,500× difference caused by two TCP mechanisms interacting:
+Results: **~44 ms** per request with default settings versus **0.1 ms** with `TCP_NODELAY`, a difference of more than 400× caused by two TCP mechanisms interacting:
 
 1. **Nagle's algorithm** (RFC 896): while there is unacknowledged data in flight, hold back small writes and coalesce them until an ACK arrives (or a full segment accumulates). The 4-byte header is sent immediately; the 5-byte body is *held* because the header isn't yet ACKed.
 2. **Delayed ACK** (RFC 1122): the receiver waits up to ~40 ms hoping to piggyback the ACK on outgoing data. The server can't reply (it has only the header), so it doesn't send data and waits for the delayed-ACK timer.
@@ -133,6 +133,6 @@ Design rules for UDP protocols (DNS, DHCP, NTP, QUIC, game state): keep datagram
 
 - TCP is a byte stream: loop on partial `send`/`recv`, frame messages (length prefix), cap lengths, and treat `recv == 0` as EOF.
 - Use `getaddrinfo` (IPv4/IPv6, iterate results), `SO_REUSEADDR`, `accept4` with `SOCK_CLOEXEC`, `MSG_NOSIGNAL`/ignore `SIGPIPE`, and timeouts for every blocking operation.
-- Writing header and body separately triggered Nagle + delayed-ACK: 46 ms vs 0.03 ms per request; send messages in one call or set `TCP_NODELAY`.
+- Writing header and body separately triggered Nagle + delayed-ACK: about 44 ms vs 0.1 ms per request; send messages in one call or set `TCP_NODELAY`.
 - UDP preserves boundaries but not reliability; mind MTU, truncation, spoofing and amplification.
 - Choose a concurrency model (threads, epoll loops, `SO_REUSEPORT`) deliberately; bound resources and test failure modes.

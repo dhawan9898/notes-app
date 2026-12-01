@@ -406,7 +406,7 @@ mkdir corpus && echo -n 'R\x04abcdE' > corpus/seed1
 ./fuzz_parser crash-3f2a...                                             # reproduce
 ```
 
-(Clang isn't installed in the authoring environment, so this harness is shown, not run; AFL++ offers the same via `afl-clang-fast` or GCC plugin mode.) Harness design rules: exercise one entry point per fuzz target, make it deterministic and fast, reset state (no globals), bound memory/time, avoid `exit()`/`abort()` on normal errors, and initialize resources once. Add seeds from real files; use structure-aware mutators or grammar-based fuzzing (libprotobuf-mutator) for complex formats.
+(This harness is shown, not run here; libFuzzer needs Clang. AFL++ offers the same workflow via `afl-clang-fast` or its GCC plugin mode.) Harness design rules: exercise one entry point per fuzz target, make it deterministic and fast, reset state (no globals), bound memory/time, avoid `exit()`/`abort()` on normal errors, and initialize resources once. Add seeds from real files; use structure-aware mutators or grammar-based fuzzing (libprotobuf-mutator) for complex formats.
 
 ### Practical fuzzing
 

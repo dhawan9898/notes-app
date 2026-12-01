@@ -32,7 +32,7 @@ The preprocessor is a separate text-processing pass that runs *before* the compi
 
 | Directive | Purpose |
 |---|---|
-| `#include <f.h>` / `"f.h"` | paste a file (angle brackets: system paths; quotes: current dir first) |
+| `#include <f.h>` / `"f.h"` | paste a file (angle brackets: system paths; quotes: the including file's directory first) |
 | `#define NAME value` / `#define F(x) ...` / `#undef` | object-like and function-like macros |
 | `#if`, `#ifdef`, `#ifndef`, `#elif`, `#else`, `#endif`, `defined(X)` | conditional compilation; `#if` evaluates integer constant expressions (undefined names are 0) |
 | `#error "msg"`, `#warning` | diagnostics |
@@ -50,7 +50,7 @@ Predefined: `__FILE__`, `__LINE__`, `__func__` (a function-local identifier, not
 
 ### Watching expansion step by step
 
-The rules above are easiest to learn by looking at real output. (The labs added in this revision were captured with clang 21 on 64-bit ARM Linux; the others with GCC 14.2 on x86-64. Preprocessor output is the same on both; diagnostics differ only in wording.) `cc -E -P` stops after preprocessing and prints what the compiler proper will see (`-P` drops the `# line` markers):
+The rules above are easiest to learn by looking at real output. (Some listings below were captured with clang 21 on 64-bit ARM Linux, the rest with GCC 14.2 on x86-64. Preprocessor output is the same on both; diagnostics differ only in wording.) `cc -E -P` stops after preprocessing and prints what the compiler proper will see (`-P` drops the `# line` markers):
 
 {{include c/preproc/expand.c}}
 

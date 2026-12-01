@@ -21,7 +21,7 @@ sources:
     url: https://wiki.linuxfoundation.org/networking/netem
 ---
 
-Firewalls and traffic shaping are the two things you can *do* to packets in the Linux stack, and both are easy to experiment with because a network namespace is a free, disposable machine. The lab connects a client namespace `c` (`10.9.0.1`) to a server namespace `s` (`10.9.0.2`) with a virtual cable; nothing touches your real network. Setup (the same technique as *Practice: A Static Routing Lab*):
+Firewalls and traffic shaping are the two things you can *do* to packets in the Linux stack, and both are easy to experiment with because a network namespace is a free, disposable machine. The lab connects a client namespace `c` (`10.9.0.1`) to a server namespace `s` (`10.9.0.2`) with a virtual cable; nothing touches your real network. Setup (the same technique as *A Static Routing Lab*):
 
 ```bash
 unshare -Urnm bash

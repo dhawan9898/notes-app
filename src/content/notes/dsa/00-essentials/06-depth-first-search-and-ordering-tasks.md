@@ -109,7 +109,7 @@ Many real problems are "do these things, but some must come before others": comp
 - Record each vertex **after** all the vertices it points to have been finished (the `order[pos++] = v` line placed *after* the loop over neighbors).
 - **Reverse** that finishing order.
 
-Why it works: a vertex finishes only after everything it points to has finished, so in the finishing order every vertex appears *after* its successors; reversing puts it *before* them. The program's last line prints one valid order, `F G A C B D E`: A before B and C, B and C before D, D before E, and F before G. Several valid orders exist (the earlier BFS-based Kahn algorithm in *Practice: Graph Algorithms* would give another), and any of them is correct.
+Why it works: a vertex finishes only after everything it points to has finished, so in the finishing order every vertex appears *after* its successors; reversing puts it *before* them. The program's last line prints one valid order, `F G A C B D E`: A before B and C, B and C before D, D before E, and F before G. Several valid orders exist (Kahn's BFS-based algorithm, covered in *Graph Representations and Traversals* and used in the practice problem *Order tasks with prerequisites*, would give another), and any of them is correct.
 
 **It only works on a DAG** (a directed acyclic graph). If tasks depend on each other in a circle ("A needs B needs A"), no order exists. DFS reveals this: during the search, if you meet a vertex that is *currently on the active path* (entered but not yet finished), you have found a cycle. Production code tracks three states per vertex (unvisited, in progress, finished) to detect it.
 

@@ -152,7 +152,7 @@ assertdemo: assertdemo.c:10: main: Assertion `x > 0 && "x must be positive"' fai
 exit status: 0
 ```
 
-With `exit(3)` the `atexit` handler ran and output was flushed. With `_Exit(4)` **nothing was printed** — even the `x=3` line, since stdout was a pipe (fully buffered) and the buffer was discarded. The failed `assert` printed the expression (note the trick `&& "message"` to attach text) and aborted with status 134 (128 + `SIGABRT`).
+With `exit(3)` the `atexit` handler ran and output was flushed. With `_Exit(4)` **nothing was printed** — even the `x=3` line, since stdout was a pipe (fully buffered) and the buffer was discarded. The failed `assert` printed the expression (note the trick `&& "message"` to attach text) and aborted with `SIGABRT`, which is status 134 (128 + 6) when run on its own; the `0` shown above is the status of `head`, the last command of that pipeline (bash's `set -o pipefail` or `${PIPESTATUS[0]}` reports the program's own status).
 
 ## Variadic functions
 

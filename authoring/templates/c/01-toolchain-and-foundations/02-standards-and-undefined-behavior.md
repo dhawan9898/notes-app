@@ -98,7 +98,7 @@ This pattern has caused real vulnerabilities (a 2009 Linux kernel `tun` driver b
 
 | Category | Example |
 |---|---|
-| Arithmetic | signed overflow; `INT_MIN / -1`; division by zero; shift by negative or ≥ width (`1 << 32`); left-shifting into the sign bit (pre-C23 wording) |
+| Arithmetic | signed overflow; `INT_MIN / -1`; division by zero; shift by negative or ≥ width (`1 << 32`); left-shifting a signed value when the result is not representable (`1 << 31` with a 32-bit `int`, still UB in C23) |
 | Memory access | null/dangling/wild pointer dereference; out-of-bounds array or pointer arithmetic (more than one past the end); use after `free` (use-after-free), double `free`; reading uninitialized automatic variables (indeterminate values, trap representations); accessing an object through an incompatible type (strict aliasing); misaligned access; modifying a string literal or a `const` object; `memcpy` with overlapping regions; stack-use-after-return |
 | Sequencing | modifying a scalar twice without sequence points (`i = i++ + 1`, `a[i] = i++`) |
 | Concurrency | data races on non-atomic variables |

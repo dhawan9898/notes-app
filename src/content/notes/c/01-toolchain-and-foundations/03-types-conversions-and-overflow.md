@@ -34,7 +34,7 @@ C's arithmetic looks simple and hides more bug-producing rules than any other pa
 | `long long` | 64 | at least 64 |
 | `_Bool` / `bool` | 8 | holds 0 or 1 |
 
-The standard guarantees only minimum ranges and `sizeof(char) == 1`; `CHAR_BIT` (usually 8) is in `<limits.h>`, limits `INT_MAX`, `LONG_MIN`, etc.  Signed types may use any representation per C17, but C23 mandates **two's complement**; overflow of signed types remains undefined.
+The standard guarantees only minimum ranges and `sizeof(char) == 1`; `CHAR_BIT` (usually 8) is in `<limits.h>`, limits `INT_MAX`, `LONG_MIN`, etc.  C17 allows three representations for signed types (two's complement, ones' complement, sign and magnitude); C23 mandates **two's complement**. Overflow of signed types remains undefined either way.
 
 **Use the right type for the job:**
 
@@ -48,7 +48,7 @@ The standard guarantees only minimum ranges and `sizeof(char) == 1`; `CHAR_BIT` 
 | Characters/bytes | `char` for text, `unsigned char`/`uint8_t` for bytes |
 | Time, file offsets | `time_t`, `off_t` (build with `-D_FILE_OFFSET_BITS=64` on 32-bit) |
 
-Printing: `%d` int, `%u` unsigned, `%ld` long, `%lld` long long, **`%zu` size_t, `%zd` ssize_t/ptrdiff_t**, `%p` pointers (cast to `void *`), `PRId64`/`PRIu32` from `<inttypes.h>` for fixed-width types. A wrong specifier is undefined behavior (`-Wformat=2` warns).
+Printing: `%d` int, `%u` unsigned, `%ld` long, `%lld` long long, **`%zu` size_t, `%zd` ssize_t, `%td` ptrdiff_t**, `%p` pointers (cast to `void *`), `PRId64`/`PRIu32` from `<inttypes.h>` for fixed-width types. A wrong specifier is undefined behavior (`-Wformat=2` warns).
 
 ## Conversion rules
 
@@ -158,7 +158,7 @@ Reading the output:
 - **Unsigned arithmetic wraps modulo 2^N** (well-defined): `UINT_MAX + 1 == 0`, `0u - 1 == UINT_MAX`. Use unsigned types for hash functions, bit manipulation, checksums, and ring-buffer indices.
 - **Signed overflow is undefined** (see the UB note): the optimizer assumes it never happens.
 - **Division/modulo**: `INT_MIN / -1` and `INT_MIN % -1` are UB (overflow); `/` truncates toward zero since C99, so `-7 / 2 == -3` and `-7 % 2 == -1` (the remainder has the sign of the dividend; use `((a % n) + n) % n` for a mathematical mod).
-- **Shifts**: shifting by a negative amount or by ≥ the width of the promoted left operand is UB; right shift of a negative signed value is implementation-defined (arithmetic on GCC); left shift of a negative value, or of a value whose result is not representable, is UB (avoid it). Use unsigned operands: `1u << 31` is fine, `1 << 31` is overflow in old standards. Shifting `uint8_t` first promotes to `int`.
+- **Shifts**: shifting by a negative amount or by ≥ the width of the promoted left operand is UB; right shift of a negative signed value is implementation-defined (arithmetic on GCC); left shift of a negative value, or of a value whose result is not representable, is UB (avoid it). Use unsigned operands: `1u << 31` is fine, while `1 << 31` with a 32-bit `int` is undefined behavior in every C standard, C23 included (C++20 made it well-defined; C did not). Shifting `uint8_t` first promotes to `int`.
 - **`abs(INT_MIN)`** overflows; `-INT_MIN` too. Handle explicitly.
 
 ### The `size_t` countdown trap

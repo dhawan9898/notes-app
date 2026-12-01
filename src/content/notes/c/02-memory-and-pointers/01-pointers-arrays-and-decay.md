@@ -153,7 +153,7 @@ constpp.c:21:18: warning: initializing 'const char **' with an expression of typ
 2 warnings generated.
 ```
 
-Through `cpp` the program stores the address of a `const char` into a plain `char *`, then writes through it: a const object modified with no cast anywhere. If `c` lives in read-only memory the write crashes; otherwise the optimizer may keep using the old value. The two diagnostics are the compiler refusing exactly this pattern. clang warns by default (the output above was captured with clang 21 on 64-bit ARM Linux, as were the other labs added in this revision; the remaining labs used GCC 14.2 on x86-64). GCC 14 and later treat incompatible pointer types as an error by default, and C++ rejects the conversion outright.
+Through `cpp` the program stores the address of a `const char` into a plain `char *`, then writes through it: a const object modified with no cast anywhere. If `c` lives in read-only memory the write crashes; otherwise the optimizer may keep using the old value. The two diagnostics are the compiler refusing exactly this pattern. clang warns by default (the output above was captured with clang 21 on 64-bit ARM Linux; most other listings in this track use GCC 14.2 on x86-64). GCC 14 and later treat incompatible pointer types as an error by default, and C++ rejects the conversion outright.
 
 `const char *const *` is safe because nothing can be stored through it at any level, and C++ accepts that conversion implicitly. C does not: it still needs the explicit cast shown on line 17. A function that only reads an array of strings should take `const char *const *`, and C callers pass `(const char *const *)argv`.
 

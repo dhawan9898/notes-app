@@ -42,11 +42,11 @@ A program with eight arguments and a 24-byte struct return (`frames.c`):
 
 Compiled with `gcc -O0 -fno-omit-frame-pointer` (unoptimized, so every step is visible):
 
-{{run c/stack :: awk '/^main:/,/\.size\tmain/' frames.s | sed -n 1,26p}}
+{{run c/stack :: gcc -O0 -fno-omit-frame-pointer -fno-asynchronous-unwind-tables -fcf-protection=none -S frames.c -o frames.s && awk '/^main:/,/\.size\tmain/' frames.s | sed -n 1,26p}}
 
 In `main`, arguments 7 and 8 are pushed on the stack (`pushq $8; pushq $7`), arguments 1–6 go in registers, then `call many`; afterwards `addq $16, %rsp` cleans up the two pushed slots (the caller removes stack arguments in the System V convention). For `make_big`, `main` passes the **address of its local struct in `%rdi`** (`leaq -32(%rbp), %rax; movq %rax, %rdi`), so the real arguments shift: `v` arrives in `%rsi`.
 
-{{run c/stack :: awk '/^many:/,/\.size\tmany/' frames.s | grep -v '^\s*\.' | sed -n 1,12p}}
+{{run c/stack :: awk '/^many:/,/\.size\tmany/' frames.s | grep -v '^\s*\.' | sed -n 1,24p}}
 
 Look at how `many` receives its parameters: the six register arguments are spilled to its frame (`-24(%rbp)` … `-64(%rbp)`) only because this is `-O0`; the 7th and 8th are read from **`16(%rbp)` and `24(%rbp)`**, above the saved `rbp` (offset 0) and the return address (offset 8). The result goes in `%rax`.
 
@@ -85,7 +85,7 @@ ret                   ; pop return address into rip
 
 {{run c/stack :: gcc -O0 -no-pie -fno-omit-frame-pointer addrs.c -o addrs && ./addrs}}
 
-Each recursive call moved the frame down by `0x30` = 48 bytes (frame pointer values 0x…640 → 0x…610 → 0x…5e0). The return address `0x4011ad` points into `main` (just after the call to `show`), and `0x401174` into `show` itself (the recursive call). Compile as PIE (the default) and the code addresses change on each run (ASLR), while the *relative* offsets stay fixed:
+Each recursive call moved the frame down by `0x30` = 48 bytes (frame pointer values 0x…b00 → 0x…ad0 → 0x…aa0). The return address `0x401208` points into `main` (just after the call to `show`), and `0x4011b7` into `show` itself (the recursive call). Compile as PIE (the default) and the code addresses change on each run (ASLR), while the *relative* offsets stay fixed:
 
 {{run c/stack :: gcc -O0 -fno-omit-frame-pointer addrs.c -o addrs_pie && ./addrs_pie | head -1 && ./addrs_pie | head -1}}
 
@@ -98,9 +98,9 @@ Each recursive call moved the frame down by `0x30` = 48 bytes (frame pointer val
 
 Lifetime: locals die when the function returns. Returning `&local` or storing it in a longer-lived structure gives a **dangling pointer** (stack-use-after-return); GCC warns (`-Wreturn-local-addr`), AddressSanitizer detects (`ASAN_OPTIONS=detect_stack_use_after_return=1`).
 
-Large locals (big arrays, `alloca`, VLAs) can exhaust the stack. The stack of the main thread is limited by `ulimit -s` (default **8 MiB**, grows on demand up to the limit); other threads get a fixed size at creation (`pthread_attr_setstacksize`, default usually 8 MiB virtual, 2 MiB for some libcs/musl: 128 KiB). Runaway recursion (`depth.c`: 288-byte frames):
+Large locals (big arrays, `alloca`, VLAs) can exhaust the stack. The stack of the main thread is limited by `ulimit -s` (default **8 MiB**, grows on demand up to the limit); other threads get a fixed size at creation (`pthread_attr_setstacksize`; glibc's default is the `ulimit -s` value, usually 8 MiB of virtual memory, while musl's is only 128 KiB). Runaway recursion (`depth.c`: 288-byte frames):
 
-{{run c/stack :: ./depth 2>&1 | tail -n 3; echo "--- with ulimit -s 1024:"; (ulimit -s 1024; ./depth 2>&1 | tail -n 2); echo "exit status $?"}}
+{{run c/stack :: gcc -O0 depth.c -o depth && ./depth 2>&1 | tail -n 3; echo "--- with ulimit -s 1024:"; (ulimit -s 1024; ./depth 2>&1 | tail -n 2); echo "exit status $?"}}
 
 At 8 MiB the recursion crashed with `SIGSEGV` after about 30,000 frames (8 MiB / ~288 B); with a 1 MiB stack the limit is hit near 3,600. The kernel places a **guard page** below the stack so overflow faults immediately rather than silently corrupting the heap. Mitigations: convert deep recursion to iteration with an explicit heap-allocated stack, limit recursion depth on untrusted input (parsers, JSON/XML), allocate big buffers with `malloc`, and avoid VLAs/`alloca` with attacker-controlled sizes (`-Wvla`, `-Wstack-usage=N`, `-fstack-clash-protection`).
 

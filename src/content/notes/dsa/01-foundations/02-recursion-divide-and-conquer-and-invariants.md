@@ -176,6 +176,9 @@ iterative: 100000
 tail-recursive (-O2 makes it a loop): 100000
 recursive: 100000
 --- -O0, 1,000,000 nodes:
+list of 1000000 nodes
+iterative: 1000000
+/bin/bash: line 1: 3002427 Segmentation fault      (core dumped) ./deep_O0 1000000
 exit status: 139
 --- -O2, 1,000,000 nodes:
 list of 1000000 nodes
@@ -183,7 +186,6 @@ iterative: 1000000
 tail-recursive (-O2 makes it a loop): 1000000
 recursive: 1000000
 exit status: 0
-/bin/bash: line 1: 3002427 Segmentation fault      (core dumped) ./deep_O0 1000000
 ```
 
 - At `-O0` each call really pushes a frame: 100,000 nodes fit, 1,000,000 do not — the process dies with `SIGSEGV` (status 139) when the stack is exhausted. The failure occurs in the first recursive version it reaches (the tail-recursive one: `-O0` does not optimize tail calls).

@@ -30,8 +30,9 @@ def include(arg):
 
 def run(arg):
     where, cmd = [x.strip() for x in arg.split("::", 1)]
-    r = subprocess.run(cmd, shell=True, cwd=ROOT / "authoring" / "examples" / where, capture_output=True, text=True, timeout=300, executable=shutil.which("bash") or "/bin/bash")
-    out = (r.stdout + r.stderr).rstrip("\n")
+    # stderr goes into the same pipe as stdout, so error messages appear where the program printed them (not all at the end)
+    r = subprocess.run(cmd, shell=True, cwd=ROOT / "authoring" / "examples" / where, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300, executable=shutil.which("bash") or "/bin/bash")
+    out = r.stdout.rstrip("\n")
     return "```text\n$ " + cmd + "\n" + out + "\n```"
 
 def vm(arg):

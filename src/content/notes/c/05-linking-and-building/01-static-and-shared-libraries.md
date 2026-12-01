@@ -72,10 +72,10 @@ mathx in ldd: 0
 A shared object must be compiled as **position-independent code** (`-fPIC`) because it can be mapped at any address in each process; it carries a **soname** identifying its ABI version.
 
 ```text
-$ gcc -shared -fPIC -Wl,-soname,libmathx.so.1 mathx.o -o libmathx.so.1.2.0 && ln -sf libmathx.so.1.2.0 libmathx.so.1 && ln -sf libmathx.so.1 libmathx.so && ls -l libmathx.so* | awk '{print $1, $9, $10, $11}'
-lrwxrwxrwx 09:58 libmathx.so ->
-lrwxrwxrwx 09:58 libmathx.so.1 ->
--rwxr-xr-x 09:58 libmathx.so.1.2.0 
+$ gcc -shared -fPIC -Wl,-soname,libmathx.so.1 mathx.o -o libmathx.so.1.2.0 && ln -sf libmathx.so.1.2.0 libmathx.so.1 && ln -sf libmathx.so.1 libmathx.so && for f in libmathx.so*; do printf "%-18s %s\n" "$f" "$(readlink "$f" || echo "(the file itself)")"; done
+libmathx.so        libmathx.so.1
+libmathx.so.1      libmathx.so.1.2.0
+libmathx.so.1.2.0  (the file itself)
 ```
 
 The three names have distinct jobs:
@@ -240,8 +240,8 @@ int main(int argc, char **argv) {
 $ gcc -shared -fPIC plugin.c -o plugin.so && gcc host.c -o host -ldl && ./host && ./host ./missing.so; echo "exit status: $?"
 plugin: got 21
 result: 42
-exit status: 1
 dlopen failed: ./missing.so: cannot open shared object file: No such file or directory
+exit status: 1
 ```
 
 API: `dlopen(path, flags)` (`RTLD_NOW` resolves everything immediately and reports errors early, `RTLD_LAZY`, `RTLD_LOCAL` keeps the plugin's symbols private, `RTLD_GLOBAL` makes them available to later loads), `dlsym(handle, "name")`, `dlerror()` (returns a message once), `dlclose` (unloads when the refcount reaches 0: unloading code that left threads, `atexit` handlers or registered callbacks running is a classic crash). Rules for plugin systems: define a small stable C ABI (a registration struct with a version field), use `extern "C"` for C++ plugins, avoid sharing memory ownership across the boundary (plugin allocates → plugin frees, or use a common allocator), mind different `libc`/runtime copies, and check the `ELF` `NEEDED` set. Constructors/destructors in libraries (`__attribute__((constructor))`, `.init_array`) run at load/unload.

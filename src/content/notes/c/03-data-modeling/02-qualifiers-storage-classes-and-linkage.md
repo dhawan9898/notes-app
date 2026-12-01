@@ -133,9 +133,9 @@ int main(void) {
 ```text
 $ gcc -O1 -Wwrite-strings constdemo.c -o constdemo 2>&1 | grep warning | cut -c1-110; ./constdemo; echo "exit status: $?"
 constdemo.c:7:15: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded
-exit status: 139
 ro=5 *p=6
 /bin/bash: line 1: 2427679 Segmentation fault      (core dumped) ./constdemo
+exit status: 139
 ```
 
   The same object printed as `5` (folded constant) and `6` (via the pointer) in one statement, and the write to the **string literal** crashed with `SIGSEGV` (status 139) because literals live in `.rodata`. Declare literal pointers as `const char *`; use `char s[] = "..."` when you need a writable copy.

@@ -21,7 +21,7 @@ sources:
     url: https://en.cppreference.com/w/c
 ---
 
-C is not frozen in 1989. Compilers have supported C99 for two decades, and C23 (published 2024, supported by GCC 13–15 and Clang 15+) adds features that remove classic pain points. Compile modern code with explicit standards (`-std=c11`, `-std=c17`, `-std=c23`) rather than the default GNU dialect, and verify what your toolchain and target platforms support.
+C is not frozen in 1989. Compilers have supported C99 for two decades, and C23 (published 2024; `-std=c23` is accepted by GCC 14 and Clang 18 and later, with partial support in earlier versions under `-std=c2x`) adds features that remove classic pain points. Compile modern code with explicit standards (`-std=c11`, `-std=c17`, `-std=c23`) rather than the default GNU dialect, and verify what your toolchain and target platforms support.
 
 ## C99: the baseline everyone should use
 
@@ -43,7 +43,7 @@ Output of a C99 demo (`c99.c`):
 
 {{run c/modern :: gcc -std=c99 -Wall -Wextra c99.c -o c99 2>&1 | grep -c warning; ./c99}}
 
-(`-Wvla` produced one warning for the variable-length array, as intended.) Note `sizeof(struct packet)` is 4: the flexible array contributes nothing, so allocate `sizeof *p + payload_len`. The array `primes` shows designated indices (`[2] = 5, [5] = 13, 17`): the next unlabeled element continues from the previous index, and unlisted ones are zero.
+(`-Wall -Wextra` print no warning for the variable-length array, as the `0` shows: `-Wvla` is not part of either, so add it explicitly to flag VLAs.) Note `sizeof(struct packet)` is 4: the flexible array contributes nothing, so allocate `sizeof *p + payload_len`. The array `primes` shows designated indices (`[2] = 5, [5] = 13, 17`): the next unlabeled element continues from the previous index, and unlisted ones are zero.
 
 ## C11: concurrency, generics, safety
 
@@ -66,7 +66,7 @@ A threading demo (`threads11.c`) with atomic, mutex-protected, and racy counters
 
 {{run c/modern :: gcc -std=c23 -O1 -Wall -Wextra threads11.c -o threads11 && ./threads11}}
 
-The atomic and mutex counters are exact; the plain counter **lost updates** (1,999,805 instead of 2,000,000, varying per run) because `plain_counter++` is a read-modify-write that two threads can interleave: a data race, undefined behavior. `thread_local` gave each thread its own counter, `call_once` ran initialization exactly once. See the Linux threads note for memory-ordering details.
+The atomic and mutex counters are exact; the plain counter **lost updates** (1,999,910 instead of 2,000,000 in this run; the number varies) because `plain_counter++` is a read-modify-write that two threads can interleave: a data race, undefined behavior. `thread_local` gave each thread its own counter, `call_once` ran initialization exactly once. See the Linux threads note for memory-ordering details.
 
 ## C17
 
@@ -116,6 +116,6 @@ Observations from the run: `_BitInt(12)` wrapped from 4095 to 0 and occupies 2 b
 ## Key takeaways
 
 - C99 features (designated initializers, compound literals, flexible arrays, `<stdint.h>`) are the everyday core; avoid VLAs.
-- C11 adds `_Static_assert`, `_Generic`, `_Alignas`, atomics, threads, and a memory model; plain `++` on a shared counter lost updates (1,999,805 of 2,000,000), atomics and mutexes did not.
+- C11 adds `_Static_assert`, `_Generic`, `_Alignas`, atomics, threads, and a memory model; plain `++` on a shared counter lost updates (1,999,910 of 2,000,000 in the run above), atomics and mutexes did not.
 - C23 brings `nullptr`, `constexpr`, `typeof`, `auto`, `[[attributes]]`, `ckd_*` checked arithmetic, `_BitInt`, `#embed` and `<stdbit.h>` — available in GCC 14 and verified above.
 - Select the standard explicitly and check compiler availability before depending on newer features.

@@ -21,7 +21,7 @@ sources:
     url: https://queue.acm.org/detail.cfm?id=2071893
 ---
 
-QoS is often described with diagrams; here you will watch it. The experiment shows the two facts at the center of the subject: a **saturated link adds delay to everyone** because of queuing, and a **scheduler can give selected traffic a short queue** so that it does not suffer. Everything runs between two virtual hosts in a throwaway namespace (set up as in *Practice: A Firewall and Traffic Control Lab*): client `c` (`10.7.0.1`) and server `s` (`10.7.0.2`).
+QoS is often described with diagrams; here you will watch it. The experiment shows the two facts at the center of the subject: a **saturated link adds delay to everyone** because of queuing, and a **scheduler can give selected traffic a short queue** so that it does not suffer. Everything runs between two virtual hosts in a throwaway namespace (set up as in *A Firewall and Traffic Control Lab*): client `c` (`10.7.0.1`) and server `s` (`10.7.0.2`).
 
 ## Setup
 

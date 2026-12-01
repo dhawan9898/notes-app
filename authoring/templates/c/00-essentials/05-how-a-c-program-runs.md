@@ -83,7 +83,7 @@ This one table explains most beginner bugs:
 - **Writing past the end of a local array**: neighboring stack data, possibly the return address, is overwritten (stack buffer overflow).
 - **Forgetting `free`**: heap memory is never reclaimed until the process exits (memory leak).
 - **Using memory after `free`**: the heap block may be reused by someone else (use-after-free).
-- **Writing to a string literal** (`char *s = "abc"; s[0] = 'x';`): it lives in read-only memory, so the program crashes.
+- **Writing to a string literal** (`char *s = "abc"; s[0] = 'x';`): this is undefined behavior; on Linux the literal lives in read-only memory, so the program usually crashes with a segmentation fault.
 - **Very deep recursion**: each call adds a frame; the stack region is limited (typically 8 MiB) and overflows.
 
 ## What happens when you press Enter

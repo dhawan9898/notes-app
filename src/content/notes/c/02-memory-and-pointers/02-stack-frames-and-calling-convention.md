@@ -10,14 +10,14 @@ prerequisites:
   - "Structs, Enums and Typedef"
   - "From Source to Running Process: A Bridge to Systems C"
 sources:
-  - label: "System V Application Binary Interface - AMD64 Architecture Processor Supplement (psABI)"
+  - label: System V Application Binary Interface - AMD64 Architecture Processor Supplement (psABI)
     url: https://gitlab.com/x86-psABIs/x86-64-ABI
-  - label: "Intel 64 and IA-32 Architectures Software Developer's Manual, Vol. 1 Ch. 6 (Procedure Calls)"
-  - label: "GCC manual — Instrumentation Options (-fstack-protector), Function Attributes, __builtin_frame_address"
+  - label: Intel 64 and IA-32 Architectures Software Developer's Manual, Vol. 1 Ch. 6 (Procedure Calls)
+  - label: GCC manual — Instrumentation Options (-fstack-protector), Function Attributes, __builtin_frame_address
     url: https://gcc.gnu.org/onlinedocs/gcc/Instrumentation-Options.html
-  - label: "Aleph One — Smashing the Stack for Fun and Profit (Phrack 49, 1996)"
+  - label: Aleph One — Smashing the Stack for Fun and Profit (Phrack 49, 1996)
     url: http://phrack.org/issues/49/14.html
-  - label: "Bryant & O'Hallaron — Computer Systems - A Programmer's Perspective, Ch. 3"
+  - label: Bryant & O'Hallaron — Computer Systems - A Programmer's Perspective, Ch. 3
 ---
 
 Every function call needs somewhere to keep arguments, local variables, saved registers and the way back to the caller. On x86-64 Linux the contract that governs this is the **System V AMD64 ABI**. Knowing it makes crash dumps, stack overflows, `-fstack-protector`, variadic functions, debuggers and profilers (frame-pointer unwinding) understandable.
@@ -61,15 +61,63 @@ int main(void) {
 Compiled with `gcc -O0 -fno-omit-frame-pointer` (unoptimized, so every step is visible):
 
 ```text
-$ awk '/^main:/,/\.size\tmain/' frames.s | sed -n 1,26p
-awk: cannot open "frames.s" (No such file or directory)
+$ gcc -O0 -fno-omit-frame-pointer -fno-asynchronous-unwind-tables -fcf-protection=none -S frames.c -o frames.s && awk '/^main:/,/\.size\tmain/' frames.s | sed -n 1,26p
+main:
+	pushq	%rbp
+	movq	%rsp, %rbp
+	subq	$48, %rsp
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	pushq	$8
+	pushq	$7
+	movl	$6, %r9d
+	movl	$5, %r8d
+	movl	$4, %ecx
+	movl	$3, %edx
+	movl	$2, %esi
+	movl	$1, %edi
+	call	many
+	addq	$16, %rsp
+	movq	%rax, -40(%rbp)
+	leaq	-32(%rbp), %rax
+	movl	$10, %esi
+	movq	%rax, %rdi
+	call	make_big
+	movq	-16(%rbp), %rdx
+	movq	-40(%rbp), %rax
+	movq	%rax, %rsi
+	leaq	.LC0(%rip), %rax
 ```
 
 In `main`, arguments 7 and 8 are pushed on the stack (`pushq $8; pushq $7`), arguments 1–6 go in registers, then `call many`; afterwards `addq $16, %rsp` cleans up the two pushed slots (the caller removes stack arguments in the System V convention). For `make_big`, `main` passes the **address of its local struct in `%rdi`** (`leaq -32(%rbp), %rax; movq %rax, %rdi`), so the real arguments shift: `v` arrives in `%rsi`.
 
 ```text
-$ awk '/^many:/,/\.size\tmany/' frames.s | grep -v '^\s*\.' | sed -n 1,12p
-awk: cannot open "frames.s" (No such file or directory)
+$ awk '/^many:/,/\.size\tmany/' frames.s | grep -v '^\s*\.' | sed -n 1,24p
+many:
+	pushq	%rbp
+	movq	%rsp, %rbp
+	movq	%rdi, -24(%rbp)
+	movq	%rsi, -32(%rbp)
+	movq	%rdx, -40(%rbp)
+	movq	%rcx, -48(%rbp)
+	movq	%r8, -56(%rbp)
+	movq	%r9, -64(%rbp)
+	movq	-24(%rbp), %rdx
+	movq	-32(%rbp), %rax
+	addq	%rax, %rdx
+	movq	-40(%rbp), %rax
+	addq	%rax, %rdx
+	movq	-48(%rbp), %rax
+	addq	%rax, %rdx
+	movq	-56(%rbp), %rax
+	addq	%rax, %rdx
+	movq	-64(%rbp), %rax
+	addq	%rax, %rdx
+	movq	16(%rbp), %rax
+	addq	%rax, %rdx
+	movq	24(%rbp), %rax
+	addq	%rdx, %rax
 ```
 
 Look at how `many` receives its parameters: the six register arguments are spilled to its frame (`-24(%rbp)` … `-64(%rbp)`) only because this is `-O0`; the 7th and 8th are read from **`16(%rbp)` and `24(%rbp)`**, above the saved `rbp` (offset 0) and the return address (offset 8). The result goes in `%rax`.
@@ -124,18 +172,18 @@ int main(void) {
 
 ```text
 $ gcc -O0 -no-pie -fno-omit-frame-pointer addrs.c -o addrs && ./addrs
-main is at 0x401177, show is at 0x401126
-depth 0: &local=0x7ffe092e644c frame=0x7ffe092e6450 return address=0x4011ad
-depth 1: &local=0x7ffe092e641c frame=0x7ffe092e6420 return address=0x401174
-depth 2: &local=0x7ffe092e63ec frame=0x7ffe092e63f0 return address=0x401174
+main is at 0x4011ce, show is at 0x401156
+depth 0: &local=0x7ffc4fd1aaf4 frame=0x7ffc4fd1ab00 return address=0x401208
+depth 1: &local=0x7ffc4fd1aac4 frame=0x7ffc4fd1aad0 return address=0x4011b7
+depth 2: &local=0x7ffc4fd1aa94 frame=0x7ffc4fd1aaa0 return address=0x4011b7
 ```
 
-Each recursive call moved the frame down by `0x30` = 48 bytes (frame pointer values 0x…640 → 0x…610 → 0x…5e0). The return address `0x4011ad` points into `main` (just after the call to `show`), and `0x401174` into `show` itself (the recursive call). Compile as PIE (the default) and the code addresses change on each run (ASLR), while the *relative* offsets stay fixed:
+Each recursive call moved the frame down by `0x30` = 48 bytes (frame pointer values 0x…b00 → 0x…ad0 → 0x…aa0). The return address `0x401208` points into `main` (just after the call to `show`), and `0x4011b7` into `show` itself (the recursive call). Compile as PIE (the default) and the code addresses change on each run (ASLR), while the *relative* offsets stay fixed:
 
 ```text
 $ gcc -O0 -fno-omit-frame-pointer addrs.c -o addrs_pie && ./addrs_pie | head -1 && ./addrs_pie | head -1
-main is at 0x55cce096a18a, show is at 0x55cce096a139
-main is at 0x555a1f8c918a, show is at 0x555a1f8c9139
+main is at 0x5634535881e1, show is at 0x563453588169
+main is at 0x561ef818c1e1, show is at 0x561ef818c169
 ```
 
 ## What lives on the stack, and what doesn't
@@ -147,13 +195,16 @@ main is at 0x555a1f8c918a, show is at 0x555a1f8c9139
 
 Lifetime: locals die when the function returns. Returning `&local` or storing it in a longer-lived structure gives a **dangling pointer** (stack-use-after-return); GCC warns (`-Wreturn-local-addr`), AddressSanitizer detects (`ASAN_OPTIONS=detect_stack_use_after_return=1`).
 
-Large locals (big arrays, `alloca`, VLAs) can exhaust the stack. The stack of the main thread is limited by `ulimit -s` (default **8 MiB**, grows on demand up to the limit); other threads get a fixed size at creation (`pthread_attr_setstacksize`, default usually 8 MiB virtual, 2 MiB for some libcs/musl: 128 KiB). Runaway recursion (`depth.c`: 288-byte frames):
+Large locals (big arrays, `alloca`, VLAs) can exhaust the stack. The stack of the main thread is limited by `ulimit -s` (default **8 MiB**, grows on demand up to the limit); other threads get a fixed size at creation (`pthread_attr_setstacksize`; glibc's default is the `ulimit -s` value, usually 8 MiB of virtual memory, while musl's is only 128 KiB). Runaway recursion (`depth.c`: 288-byte frames):
 
 ```text
-$ ./depth 2>&1 | tail -n 3; echo "--- with ulimit -s 1024:"; (ulimit -s 1024; ./depth 2>&1 | tail -n 2); echo "exit status $?"
-/bin/bash: line 1: ./depth: No such file or directory
+$ gcc -O0 depth.c -o depth && ./depth 2>&1 | tail -n 3; echo "--- with ulimit -s 1024:"; (ulimit -s 1024; ./depth 2>&1 | tail -n 2); echo "exit status $?"
+depth 27000
+depth 28000
+depth 29000
 --- with ulimit -s 1024:
-/bin/bash: line 1: ./depth: No such file or directory
+depth 2000
+depth 3000
 exit status 0
 ```
 
@@ -185,20 +236,20 @@ Built twice, with and without `-fstack-protector-strong`, and run with a 32-byte
 
 ```text
 $ gcc -O0 -fno-stack-protector -o canary_off canary.c 2>/dev/null; gcc -O0 -fstack-protector-strong -o canary_on canary.c; ./canary_off AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; echo "exit status: $?"; ./canary_on AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; echo "exit status: $?"
+/usr/bin/bash: line 1:  4820 Segmentation fault      ./canary_off AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 exit status: 139
-exit status: 134
-/bin/bash: line 1: 2427559 Segmentation fault      (core dumped) ./canary_off AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 *** stack smashing detected ***: terminated
-/bin/bash: line 1: 2427560 Aborted                 (core dumped) ./canary_on AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+/usr/bin/bash: line 1:  4821 Aborted                 ./canary_on AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+exit status: 134
 ```
 
 The unprotected binary crashed with `SIGSEGV` (status 139 = 128 + 11: the saved return address was overwritten with 'A' bytes and `ret` jumped to garbage); the protected one printed `*** stack smashing detected ***: terminated` and aborted with `SIGABRT` (status 134). The compiler inserted a **stack canary**:
 
 ```text
 $ objdump -d --no-show-raw-insn canary_on | awk '/<copy>:/,/ret/' | grep -E 'fs:|stack_chk'
-    1175:	mov    %fs:0x28,%rax
-    11b7:	sub    %fs:0x28,%rax
-    11c2:	call   1050 <__stack_chk_fail@plt>
+    11b9:	mov    %fs:0x28,%rax
+    11fb:	sub    %fs:0x28,%rax
+    1206:	call   10a0 <__stack_chk_fail@plt>
 ```
 
 On entry it loads a random value from thread-local storage (`%fs:0x28`, chosen at process start from the auxiliary vector `AT_RANDOM`) and stores it between the locals and the saved registers; before returning it re-reads and compares: any contiguous overflow that reaches the return address must also overwrite the canary, so the check fails and `__stack_chk_fail` aborts. Limits: it doesn't protect against non-contiguous writes (e.g. an arbitrary-write primitive), leaks of the canary, or corruption of other locals/function pointers before the canary; it detects the overflow only at return.

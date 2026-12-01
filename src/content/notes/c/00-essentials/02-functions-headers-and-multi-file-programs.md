@@ -73,7 +73,7 @@ int main(void) {
 
 Points to understand:
 
-- `#include "geometry.h"` literally pastes the header's text into the file during **preprocessing**, before compilation. Quotes search the project directory first; angle brackets (`<stdio.h>`) search the system directories.
+- `#include "geometry.h"` literally pastes the header's text into the file during **preprocessing**, before compilation. Quotes search the directory of the file that contains the `#include` first, then the system directories; angle brackets (`<stdio.h>`) search only the system directories (and any added with `-I`).
 - The **include guard** (`#ifndef GEOMETRY_H` ... `#endif`) makes a second inclusion of the same header produce nothing. Without it, a header included twice (directly and through another header) would declare `Vec` twice and fail to compile. Every header you write needs one.
 - `geometry.c` includes its own header too, so the compiler checks that the definitions match the declarations.
 - `static` on a file-level variable or function means "private to this file": other files cannot see it, and two files may each have their own `static int calls` without clashing. Make everything `static` unless another file needs it.
@@ -128,7 +128,7 @@ broken.c:4:20: error: implicit declaration of function ‘square’ [-Wimplicit-
       |                    ^~~~~~
 ```
 
-"Implicit declaration" means: you called a function the compiler has never heard of. The fix is to `#include` the right header or add a prototype above the call. Old C silently guessed a signature here, which caused real bugs; C99 and later make it an error.
+"Implicit declaration" means: you called a function the compiler has never heard of. The fix is to `#include` the right header or add a prototype above the call. Old C silently guessed a signature here, which caused real bugs. C99 removed that rule from the language; compilers kept accepting it with a warning for years, and current ones (GCC 14, Clang 16 and later) reject it as an error, as above.
 
 Declaring a function but never defining it gives a **link** error (the linker cannot find the code):
 

@@ -162,8 +162,8 @@ $ gcc -std=c17 -Wall -Wextra -o args1 args1.c && ./args1 4 5 6; ./args1 4 x; ech
 program name: ./args1, arguments given: 3
 sum = 15
 program name: ./args1, arguments given: 2
-exit status: 1
 'x' is not a whole number
+exit status: 1
 ```
 
 `strtol(text, &end, 10)` stores in `end` where parsing stopped; if `*end` is not `'\0'`, part of the text was not a number. Error messages go to `stderr` (`fprintf(stderr, ...)`), and `return 1` tells the shell the program failed: the shell variable `$?` shows the exit status, and `0` always means success.

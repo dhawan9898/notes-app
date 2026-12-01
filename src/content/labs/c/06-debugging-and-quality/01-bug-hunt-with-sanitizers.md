@@ -184,7 +184,7 @@ $ gcc -std=c17 -fanalyzer -c -o /dev/null p6_bug4.c 2>&1 | grep -E "warning" | s
 warning: double-‘free’ of ‘buf’ [CWE-415] [-Wanalyzer-double-free]
 ```
 
-(`-fanalyzer` explains the path with numbered events; only the headline is shown.) Static analysis covers paths your tests never take, while sanitizers have no false positives but only see executed code: use both. Fix: remove the second `free` (and prefer one cleanup point: `goto cleanup`, see *Practice: Macros, Callbacks and Error Handling*).
+(`-fanalyzer` explains the path with numbered events; only the headline is shown.) Static analysis covers paths your tests never take, while sanitizers have no false positives but only see executed code: use both. Fix: remove the second `free` (and prefer one cleanup point: `goto cleanup`, see *Error Handling, Variadic Functions and setjmp/longjmp*).
 
 **5. Stack buffer overflow (off by one).**
 

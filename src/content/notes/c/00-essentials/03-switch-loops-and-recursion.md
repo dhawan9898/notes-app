@@ -138,7 +138,7 @@ How it works: each call gets its own copy of its parameters and local variables 
 Recursion is not magic and not always the best tool:
 
 - **Forget the base case or never move toward it**, and the function calls itself forever until the stack runs out and the program crashes with a *stack overflow* (a segmentation fault).
-- **Depth costs memory.** A loop uses constant space; a recursion 100,000 deep uses 100,000 stack frames. `factorial(25)` also overflows `unsigned long`, an example of the integer limits described in *Binary, Hexadecimal and Bits*.
+- **Depth costs memory.** A loop uses constant space; a recursion 100,000 deep uses 100,000 stack frames. `factorial(21)` already overflows a 64-bit `unsigned long` (and `factorial(13)` a 32-bit one), an example of the integer limits described in *Binary, Hexadecimal and Bits*.
 - Some recursions repeat work enormously (naive Fibonacci recomputes the same values exponentially many times). The DSA notes *Thinking in Data Structures* and *Dynamic Programming* show the fix, called memoization.
 - Use recursion where the data is itself recursive (folders in folders, trees) or the problem splits naturally into smaller copies; use a loop when a simple counter will do.
 

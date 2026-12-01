@@ -59,8 +59,8 @@ Summing a 4096×4096 `int` matrix by rows (consecutive addresses) versus by colu
 
 {{run c/perf :: gcc -O2 cache.c -o cache && ./cache}}
 
-- Same arithmetic, same result: the column walk is ~**50× slower** because every access misses cache and TLB, and the prefetcher can't help with the large stride. C arrays are row-major, so *the last index should vary fastest* in the inner loop. Loop interchange and **blocking/tiling** (process 64×64 tiles) are the standard fixes for matrix code.
-- The pointer-chasing latencies reveal the hierarchy: ~**3 ns** while the set fits in L1 (4–32 KiB), ~8 ns in L2 (256 KiB), ~24 ns in L3 (2 MiB), ~**93–212 ns** once it spills out of cache into DRAM (plus TLB misses: 4 KiB pages mean large sets need **huge pages**, see the Linux memory notes). Random access to large data is two orders of magnitude slower than to small data: shrink the working set (smaller types, compact structures, indices instead of pointers, sorting/batching accesses).
+- Same arithmetic, same result: the column walk is ~**80× slower** in this run because every access misses cache and TLB, and the prefetcher can't help with the large stride. C arrays are row-major, so *the last index should vary fastest* in the inner loop. Loop interchange and **blocking/tiling** (process 64×64 tiles) are the standard fixes for matrix code.
+- The pointer-chasing latencies reveal the hierarchy: ~**3 ns** while the set fits in L1 (4–32 KiB), ~7 ns in L2 (256 KiB), ~22 ns in L3 (2 MiB), ~**80–165 ns** once it spills out of cache into DRAM (plus TLB misses: 4 KiB pages mean large sets need **huge pages**, see the Linux memory notes). Random access to large data is two orders of magnitude slower than to small data: shrink the working set (smaller types, compact structures, indices instead of pointers, sorting/batching accesses).
 
 ### Experiment 2: data layout (AoS vs SoA)
 
@@ -80,7 +80,7 @@ Four threads each increment *their own* counter 50 million times. In one version
 
 {{run c/perf :: gcc -O2 -pthread falseshare.c -o falseshare && ./falseshare}}
 
-No data is shared, but cores must own a cache line exclusively to write it, so the line **ping-pongs** between cores via the coherence protocol: ~**18× slower**. Pad or align per-thread data to the cache-line size (`alignas(64)`, `_Alignas`; 128 on some ARM/Apple/POWER chips), use thread-local accumulators merged at the end, and measure with `perf c2c`. The same effect hits arrays of locks, per-CPU statistics, and adjacent fields written by different threads.
+No data is shared, but cores must own a cache line exclusively to write it, so the line **ping-pongs** between cores via the coherence protocol: ~**11× slower** in this run. Pad or align per-thread data to the cache-line size (`alignas(64)`, `_Alignas`; 128 on some ARM/Apple/POWER chips), use thread-local accumulators merged at the end, and measure with `perf c2c`. The same effect hits arrays of locks, per-CPU statistics, and adjacent fields written by different threads.
 
 ## Branches
 
@@ -90,7 +90,7 @@ CPUs predict branches and execute speculatively; a misprediction flushes the pip
 
 {{run c/perf :: gcc -O1 -fno-if-conversion -fno-if-conversion2 branch.c -o branch && ./branch}}
 
-With the real branch, the unsorted data runs several times slower than the sorted data (the predictor guesses right ~50 % of the time on random data, ~100 % on sorted data); the branchless form is fast on both. Lessons:
+With the real branch, the unsorted data runs about 16× slower than the sorted data (the predictor guesses right ~50 % of the time on random data, ~100 % on sorted data); the branchless form is fast on both. Lessons:
 
 - Let the compiler pick (it uses `cmov`/`setcc`/SIMD blends when profitable); check the assembly of hot loops.
 - Make branches predictable: sort or partition data, process in batches by category, hoist invariant checks out of loops, separate fast and slow paths (`__builtin_expect`, `[[likely]]` in C++/GCC attributes; `likely()/unlikely()` macros in the kernel) so the slow path is laid out of line.
@@ -119,7 +119,7 @@ Without `-ffast-math` the float sum compiled to scalar adds; with it, the loop u
 |---|---|
 | **Inlining** | small hot functions: `static inline`; `-O2` decides, LTO inlines across files; `__attribute__((always_inline))`/`noinline` for control; avoid huge inlines that blow the instruction cache |
 | **Allocation** | `malloc` costs ~20–100 ns and fragments; reuse buffers, arenas, pools, stack buffers for small sizes; avoid per-element allocation |
-| **System calls** | batch (`readv`, big reads, `sendmmsg`), avoid per-byte syscalls (600× in the I/O note) |
+| **System calls** | batch (`readv`, big reads, `sendmmsg`), avoid per-byte syscalls (~500× in the I/O note) |
 | **Prefetching** | `__builtin_prefetch(&a[i + 16])` for irregular but predictable access (graph/tree traversals); measure, the hardware often wins |
 | **Alignment** | align hot arrays to cache lines/pages; avoid cache-line splits |
 | **Integer division and modulo** | ~20–40 cycles; use power-of-two sizes and masks, multiply by reciprocal, hoist invariants |
@@ -140,8 +140,8 @@ Without `-ffast-math` the float sum compiled to scalar adds; with it, the loop u
 
 ## Key takeaways
 
-- Memory dominates: row-vs-column traversal differed ~50×, AoS vs SoA ~5×, false sharing ~18×; keep working sets small, access sequentially, and group data by use.
-- Pointer chasing exposes the hierarchy (~3 ns in L1 to >200 ns in DRAM): avoid pointer-rich structures in hot paths.
+- Memory dominates: row-vs-column traversal differed ~80×, AoS vs SoA ~2×, false sharing ~11× in the runs above; keep working sets small, access sequentially, and group data by use.
+- Pointer chasing exposes the hierarchy (~3 ns in L1 to ~165 ns in DRAM in this run): avoid pointer-rich structures in hot paths.
 - Unpredictable data-dependent branches cost a pipeline flush; the compiler's branchless conversions, sorting/batching and `likely` hints help.
 - Auto-vectorization needs simple loops, `restrict`, SoA data, and for float reductions `-ffast-math`; check assembly or `-fopt-info`; target the right ISA without breaking portability.
 - Always measure with a methodology that defeats compiler tricks and noise; optimize what the profiler says matters.

@@ -87,7 +87,7 @@ Counting newlines in a 15.5 MiB cached file with five strategies (`readbench.c`)
 
 | Method | Why it performs this way |
 |---|---|
-| `read(fd, &c, 1)` per byte | one syscall per byte: **~600× slower** than blocks (16 million system calls) |
+| `read(fd, &c, 1)` per byte | one syscall per byte: **~500× slower** than blocks (16 million system calls) |
 | `getc` | buffered; ~4× slower than the best because every call locks/unlocks the `FILE` |
 | `getc_unlocked` | buffered without locking; near block speed (use only when one thread owns the stream) |
 | `read` in 64 KiB blocks | few syscalls, then a tight loop over memory; the practical default |
@@ -136,5 +136,5 @@ closedir(d);
 
 - stdio buffers in user space (18 syscalls instead of 10,000 for the same output); POSIX descriptors expose each syscall and the full control of the OS. Know the buffering mode and flush before fork, exit via `_exit`, or crashes.
 - `read`/`write` can transfer less than requested and fail with `EINTR`/`EAGAIN`: always loop; never ignore return values, including `close`/`fclose`.
-- Use big block reads (or `mmap`); byte-at-a-time syscalls were ~600× slower in the measurement.
+- Use big block reads (or `mmap`); byte-at-a-time syscalls were ~500× slower in the measurement.
 - Replace files atomically (`mkstemp` → write → `fsync` → `rename` → `fsync` dir) and check `fclose`/`close`; use `O_CLOEXEC`, `pread`, `openat`, and `off_t` with 64-bit offsets.

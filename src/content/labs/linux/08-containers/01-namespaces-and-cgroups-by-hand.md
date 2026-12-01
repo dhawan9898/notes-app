@@ -83,7 +83,7 @@ sit0@NONE        DOWN           0.0.0.0 <NOARP>
 lo               UNKNOWN        127.0.0.1/8 ::1/128
 ```
 
-A **network namespace** is a complete, separate network stack: its own interfaces, addresses, routing table, firewall rules and ports. The new one contains only a **loopback device that is down** (the other lines are placeholder tunnel devices that appear when those kernel modules are loaded; they are unused), so *nothing* works, not even `ping 127.0.0.1`, until you bring `lo` up: afterwards it has `127.0.0.1` and `::1`. To connect the namespace to the world a runtime creates a **veth pair** (a virtual cable) with one end inside and one outside, attached to a bridge, and adds NAT: exactly the labs in *Practice: A Static Routing Lab*. Two namespaces can both listen on port 80 without conflict because their stacks are separate.
+A **network namespace** is a complete, separate network stack: its own interfaces, addresses, routing table, firewall rules and ports. The new one contains only a **loopback device that is down** (the other lines are placeholder tunnel devices that appear when those kernel modules are loaded; they are unused), so *nothing* works, not even `ping 127.0.0.1`, until you bring `lo` up: afterwards it has `127.0.0.1` and `::1`. To connect the namespace to the world a runtime creates a **veth pair** (a virtual cable) with one end inside and one outside, attached to a bridge, and adds NAT: exactly the labs in *A Static Routing Lab*. Two namespaces can both listen on port 80 without conflict because their stacks are separate.
 
 **4.**
 

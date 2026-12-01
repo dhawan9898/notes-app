@@ -23,7 +23,7 @@ sources:
     url: https://www.rfc-editor.org/rfc/rfc1812
 ---
 
-Subnetting skill is the foundation of every network design. Do each exercise on paper, then run the program at the end to check yourself. The simpler "same network?" and "network and broadcast address" drills are in *Practice: Networking Exercises*; these four are the ones that appear in real design work.
+Subnetting skill is the foundation of every network design. Do each exercise on paper, then run the program at the end to check yourself. The simpler "same network?" and "network and broadcast address" drills are in *Networking Exercises*; these four are the ones that appear in real design work.
 
 ## Exercises
 

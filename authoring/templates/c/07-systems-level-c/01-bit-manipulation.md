@@ -89,9 +89,9 @@ Same task (count the 1 bits of 20 million random 64-bit values), five implementa
 
 {{run c/bits :: gcc -O2 bitbench.c -o bitbench && ./bitbench; echo '--- with -mpopcnt (hardware POPCNT):'; gcc -O2 -mpopcnt bitbench.c -o bitbench_popcnt && ./bitbench_popcnt | tail -n 1}}
 
-- The simple loop and Kernighan's trick cost ~25 ns each (data-dependent: proportional to the bit width or the count, with branch mispredictions).
-- A byte table and the branch-free **SWAR** version are 5–10× faster (SWAR needs no memory lookups).
-- Without `-mpopcnt` GCC compiles `__builtin_popcountll` into a call to a libgcc helper (`__popcountdi2`), slower than inline SWAR here; **with `-mpopcnt` it becomes the single `POPCNT` instruction** and is the fastest (~1.8 ns, mostly loop and load overhead).
+- The simple loop and Kernighan's trick cost about 26 and 48 ns per value (data-dependent: proportional to the bit width or the count, with branch mispredictions; on random data Kernighan's trick loses because half the bits are set).
+- A byte table and the branch-free **SWAR** version are about 3× and 7× faster than the loop (SWAR needs no memory lookups).
+- Without `-mpopcnt` GCC compiles `__builtin_popcountll` into a call to a libgcc helper (`__popcountdi2`), slower than inline SWAR here; **with `-mpopcnt` it becomes the single `POPCNT` instruction** and is the fastest (about 3 ns per value, mostly loop and load overhead).
 - The lesson: let the compiler/CPU do it, but *tell the compiler the target* (`-march=x86-64-v2` or later, `-mpopcnt`, `-march=native` for local builds) or use runtime dispatch (`__builtin_cpu_supports("popcnt")`, function multiversioning `__attribute__((target_clones(...)))`).
 
 ## Bit fields vs. masks, and endianness
@@ -122,5 +122,5 @@ Use masks/shifts (or bitfield macros) for external layouts; bit-fields are imple
 
 - Work in unsigned types, parenthesize, mask shift counts, and use `1ULL` for wide masks; promotions turn `uint8_t` operations into `int` operations.
 - The core idioms: set/clear/toggle/test, field extract/insert, `x & (x-1)`, `x & -x`, power-of-two checks, sign extension, rotation.
-- Prefer builtins (`popcount`, `clz`, `ctz`, `bswap`) and give the compiler the target ISA flag; the same popcount ranged from 25 ns (loop) to under 2 ns (hardware instruction).
+- Prefer builtins (`popcount`, `clz`, `ctz`, `bswap`) and give the compiler the target ISA flag; the same popcount ranged from about 26 ns (loop) to about 3 ns (hardware instruction) in the run above.
 - Bit-level structures (bitsets, bitmaps, SWAR, bitmask DP) give compact storage and word-parallel speed.

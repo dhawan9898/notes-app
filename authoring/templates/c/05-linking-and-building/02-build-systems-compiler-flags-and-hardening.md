@@ -141,7 +141,7 @@ gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -fstack-clash-pr
 | `-fno-plt`, `-fvisibility=hidden` | fewer PLT stubs/exports | attack surface |
 | `-D_GLIBCXX_ASSERTIONS` (C++), `-fstrict-flex-arrays=3` | container bounds assertions, stricter flexible arrays | |
 
-Many distributions (Debian, Ubuntu, Fedora, Arch) already enable PIE, stack protector, FORTIFY and relro by default, as the `default` row shows partially on this Debian host (PIE and partial RELRO, but no canary: Debian doesn't enable `-fstack-protector-strong` by default whereas Ubuntu does). Use `hardening-check`, `checksec`, or `scanelf` to audit release artifacts, and make the flags part of your build presets so developers can't forget them.
+Distributions differ in what the compiler does by default: Ubuntu, Fedora and Arch turn on PIE, the stack protector, FORTIFY and RELRO, while Debian's compiler enables only PIE and partial RELRO and leaves the rest to its packaging flags (`dpkg-buildflags`). The `default` row above, captured on a Debian host, shows exactly that: PIE and partial RELRO, but no canary and no FORTIFY. Use `hardening-check`, `checksec`, or `scanelf` to audit release artifacts, and make the flags part of your build presets so developers can't forget them.
 
 ## Reproducible and cacheable builds
 

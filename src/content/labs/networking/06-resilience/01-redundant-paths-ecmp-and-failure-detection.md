@@ -23,7 +23,7 @@ sources:
     url: https://docs.kernel.org/networking/ip-sysctl.html
 ---
 
-Redundancy has two halves: **having** a second path and **noticing** quickly that the first one failed. This lab shows the first half with a real kernel and does the arithmetic for the second. A client `c` reaches a server address `10.9.9.9` through two routers, `r1` and `r2`, over two equal-cost paths (the topology is the same four-namespace technique as *Practice: A Static Routing Lab*).
+Redundancy has two halves: **having** a second path and **noticing** quickly that the first one failed. This lab shows the first half with a real kernel and does the arithmetic for the second. A client `c` reaches a server address `10.9.9.9` through two routers, `r1` and `r2`, over two equal-cost paths (the topology is the same four-namespace technique as *A Static Routing Lab*).
 
 ```text
           10.0.1.0/24             10.0.11.0/24

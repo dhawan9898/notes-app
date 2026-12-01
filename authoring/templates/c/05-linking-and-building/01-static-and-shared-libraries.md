@@ -45,7 +45,7 @@ A static library is an `ar` archive of object files. The linker pulls in **only 
 
 A shared object must be compiled as **position-independent code** (`-fPIC`) because it can be mapped at any address in each process; it carries a **soname** identifying its ABI version.
 
-{{run c/libs :: gcc -shared -fPIC -Wl,-soname,libmathx.so.1 mathx.o -o libmathx.so.1.2.0 && ln -sf libmathx.so.1.2.0 libmathx.so.1 && ln -sf libmathx.so.1 libmathx.so && ls -l libmathx.so* | awk '{print $1, $9, $10, $11}'}}
+{{run c/libs :: gcc -shared -fPIC -Wl,-soname,libmathx.so.1 mathx.o -o libmathx.so.1.2.0 && ln -sf libmathx.so.1.2.0 libmathx.so.1 && ln -sf libmathx.so.1 libmathx.so && for f in libmathx.so*; do printf "%-18s %s\n" "$f" "$(readlink "$f" || echo "(the file itself)")"; done}}
 
 The three names have distinct jobs:
 
