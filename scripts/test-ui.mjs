@@ -152,8 +152,11 @@ if (!isMainThread) {
   /* ---- runnable C blocks inside a lesson: every one gets its own Run button (regression: forEach(hydrate) passed the index as an argument) */
   const withBlocks = manifest.lessons.find((l) => (fs.readFileSync(path.join(ROOT, 'dist', l.u, 'index.html'), 'utf8').match(/data-runnable=/g) || []).length >= 3);
   w = await open(withBlocks.u.replace(/^\/|\/$/g, ''), ['runner!']);
-  const blocks = $$(w, 'pre[data-runnable]'), boxes = $$(w, '.runbox');
-  ok(boxes.length >= 3 && $$(w, '.run-btn').length === boxes.length && $$(w, '.run-btn').every((b) => !b.hidden), 'every runnable block has a visible Run button (' + boxes.length + ' blocks)'); void blocks;
+  // Two kinds of box: ones that can run (a Run button) and whole programs the in-app compiler cannot run (a note saying so).
+  const boxes = $$(w, '.runbox'), runnable = boxes.filter((x) => x.querySelector('.run-btn')), labelled = boxes.filter((x) => !x.querySelector('.run-btn'));
+  ok(runnable.length >= 3 && runnable.every((x) => !x.querySelector('.run-btn').hidden), 'every runnable block has a visible Run button (' + runnable.length + ' blocks)');
+  ok($$(w, 'pre[data-runnable]').every((pre) => pre.closest('.runbox')?.querySelector('.run-btn')), 'every block marked runnable got its Run button');
+  ok(labelled.every((x) => /needs more than the in-app compiler/.test(x.querySelector('.run-status')?.textContent || '')), 'a block without a Run button says why (' + labelled.length + ' blocks)');
 
   /* ---- cascade: the show/hide rules that decide what a reader sees (jsdom computes styles from the real stylesheets, without layout or media queries) */
   const styled = async (p, scripts = []) => {
