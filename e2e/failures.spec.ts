@@ -63,7 +63,7 @@ test.describe('compiler', () => {
     const button = page.locator('[data-pg-out] [data-retry]');
     await expect(button).toHaveText('Reload page');
     await page.unroute('**/_astro/runner*.js');
-    await button.click();
+    await Promise.all([page.waitForEvent('load'), button.click()]);      // the editor's script has run again by then
     await run(page, HELLO);
     await expect(page.locator('[data-pg-out]')).toContainText('café → ✓', SLOW);
   });
