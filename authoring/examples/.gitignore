@@ -22,6 +22,10 @@ core*
 !*.sh
 !*.map
 !*.txt
+# data files that the in-browser Linux installs in /labs (scripts/lib/vm-assets.mjs)
+!*.log
+!*.csv
+!*.conf
 !Makefile
 !CMakeLists.txt
 !.gitignore

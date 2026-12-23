@@ -1,5 +1,6 @@
 name: Publish
-# One workflow for every push to main. Job `site` fetches the compiler and the in-browser Linux once and builds the site;
+# One workflow for every push to main. Job `checks` runs everything in checks.yml first; nothing is built for release,
+# deployed or tagged unless it passes. Job `site` fetches the compiler and the in-browser Linux once and builds the site;
 # `deploy` publishes it to GitHub Pages; `app` (skipped when only docs changed) reuses the fetched files, bumps the version,
 # builds a signed APK, tags the commit and publishes a GitHub Release. A failing app build does not block the Pages deploy.
 on:
@@ -20,7 +21,14 @@ concurrency:
   group: publish
   cancel-in-progress: false
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+    with: { gate: true }
+    permissions:
+      contents: read
+
   site:
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -115,7 +123,7 @@ jobs:
 
       - name: Build the site with base path / and copy it into the Android project
         if: steps.ver.outputs.release == 'true'
-        run: npm run build && npx cap sync android
+        run: npm run build && npm run check:dist && npx cap sync android
 
       - name: Restore private signing key (optional)
         if: steps.ver.outputs.release == 'true'
