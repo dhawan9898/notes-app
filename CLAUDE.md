@@ -2,6 +2,21 @@
 
 Hand-off document for any Claude Code session in this repository. Read it before changing anything. The product and platform design is in `docs/design.md`; this file is the working manual.
 
+## 0. Working here with few tokens
+
+Do not explore broadly: sections 2 to 4 say where everything is. Never open `node_modules/`, `dist/`, `public/vm/`, `public/runner/`, `src/data/generated/` or `package-lock.json`. Re-run only the checks that failed.
+
+Role agents are in `.claude/agents/`. Use one when the job is big enough to repay a cold start; do small edits directly.
+
+| Agent | Model, effort | For |
+|---|---|---|
+| `scout` | Haiku | finding code and content |
+| `developer` | Sonnet, medium | a decided change with tests |
+| `debugger` | Sonnet, high | root cause of a failure |
+| `qa` | Sonnet, medium | real-browser testing |
+| `ux-reviewer` | Sonnet, high | usability, accessibility, motion |
+| `reviewer` | Opus, medium | the final review of a diff |
+
 ## 1. What this is
 
 **DeepNotes** is a static learning platform for one author today, built to be released to anyone from students to veterans: source-backed lessons, practice problems and labs on **C, data structures and algorithms (in C), Linux and networking (L2/L3)**. Static site on GitHub Pages (`dhawan9898/notes-app`, base path `/notes-app`), wrapped for Android with Capacitor. No server, no accounts: progress and saved code live in the browser's `localStorage` (and the app's WebView).
@@ -56,7 +71,9 @@ npm run fetch-linux     # downloads the Linux kernel image and BIOS (SHA-256 pin
 npm run terminal:verify # the terminal page examples and the in-app labs' commands run in the real VM; add --blocks (npm run terminal:blocks) to rescan lesson command blocks into src/data/terminal-blocks.json
 node scripts/vm-run.mjs "cmd" …  # run commands in the in-browser Linux headlessly and print a transcript
 npm run snippets        # which C blocks in lessons can run in the app (src/data/runnable.json); re-run after editing C blocks
-npm run check           # validate + data + test + lint:ui
+npm run typecheck       # tsc over src/scripts
+npm run test:e2e        # Playwright in Chromium, desktop and phone, over the built site (needs a build; set BASE as the build did)
+npm run check           # validate + data + typecheck + test + lint:ui
 npm run audit           # editorial report (long lessons, takeaway counts, spelling, thin explanations, tables, Mermaid traps); never fails
 node scripts/check-quoted-numbers.mjs [path]  # measurements quoted in prose that are missing from the lesson's output blocks (heuristic; run after regenerating a lesson)
 ```
