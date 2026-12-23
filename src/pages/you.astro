@@ -58,6 +58,19 @@ const { lessons, labs } = await loadAll();
       </div>
     </section>
 
+    <section class="block" aria-labelledby="h-offline" data-offline hidden>
+      <h2 class="block-title" id="h-offline">Offline</h2>
+      <div class="card plain data-card">
+        <p class="muted">Pages you have opened work without a connection. Download everything to also keep every lesson, the C compiler and the Linux terminal. After a new release, the changes are downloaded by themselves.</p>
+        <p data-offline-state role="status">Checking what is saved…</p>
+        <span class="bar" data-offline-bar role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" hidden><i></i></span>
+        <div class="btn-row">
+          <button class="btn primary" type="button" data-offline-get hidden>Download everything</button>
+          <button class="btn danger" type="button" data-offline-remove hidden>Remove download</button>
+        </div>
+      </div>
+    </section>
+
     <section class="block" aria-labelledby="h-data">
       <h2 class="block-title" id="h-data">Your data</h2>
       <div class="card plain data-card">
@@ -102,3 +115,4 @@ const { lessons, labs } = await loadAll();
   </div>
 </Base>
 <script>import '../scripts/you';</script>
+<script>import '../scripts/offline';</script>

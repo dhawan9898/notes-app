@@ -53,6 +53,8 @@ android/                      Capacitor 6 project
 docs/                         design.md, release-checklist.md, backlog.md, fact-check-log.md, content-review.md
 ```
 
+**Offline:** `public/sw.js` is a template. At the end of `astro build`, `src/plugins/offline-manifest.mjs` writes every file's hash into `dist/sw.js`; each release downloads only what changed before it takes over. A new large lazy part (like Mermaid) belongs in that plugin's `PARTS`. The You page's "Download everything" is `src/scripts/offline.ts`. `e2e/offline.spec.ts` covers it, with the network off.
+
 URL scheme: lessons `/{track}/{module}/{lesson}/` (numeric prefixes stripped), tracks `/{track}/`, labs `/practice/labs/{track}/{lab}/`, problems `/practice/{track}/{slug}/`, paths `/paths/{id}/`, plus `/start/ /learn/ /practice/ /practice/labs/ /practice/terminal/ /practice/playground/ /you/ /search/ /glossary/ /about/`.
 
 ## 4. Commands

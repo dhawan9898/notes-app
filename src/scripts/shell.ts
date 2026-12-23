@@ -2,6 +2,7 @@
 // progress runtime only on pages that use it.
 import { settings, apply, setTheme } from './lib/settings';
 import { appUrl, inApp, toast, go, href } from './lib/ui';
+import { registerWorker } from './lib/sw-client';
 
 /* ---------- preferences (the inline script in <head> has already applied them before first paint) ---------- */
 const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -46,6 +47,9 @@ function dailyCopy() {
   } catch { /* storage blocked */ }
 }
 if ('requestIdleCallback' in window) requestIdleCallback(dailyCopy, { timeout: 4000 }); else setTimeout(dailyCopy, 1500);
+
+/* ---------- offline: the service worker (the Android app ships every file, so it needs none) ---------- */
+registerWorker();
 
 /* ---------- search shortcuts: "/" and Ctrl/Cmd+K ---------- */
 addEventListener('keydown', (e) => {
