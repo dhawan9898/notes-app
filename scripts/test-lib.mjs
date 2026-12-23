@@ -198,5 +198,19 @@ if (mods.includes('search')) {
   ok(Q.commandsFromQuery('').length === 0 && Q.commandsFromQuery('?x=1').length === 0, 'no commands in the URL, no queue');
   ok(Q.ctrlOf('c') === '\x03' && Q.ctrlOf('D') === '\x04' && Q.ctrlOf('1') === null && Q.ctrlOf('ab') === null, 'Ctrl plus a letter gives the control character');
   ok(Q.KEY_CODES.Esc === '\x1b' && Q.KEY_CODES.Up === '\x1b[A' && Q.KEY_CODES.Tab === '\t', 'key row codes');
+
+  const sh = Q.shellState(), M = Q.PROMPT_MARK;
+  ok(sh.output('Welcome\r\n~% ').plain && !sh.atPrompt, 'the system prompt at boot is recognized and is not yet ready for commands');
+  ok(!sh.output(M.slice(0, 4)).prompt && sh.output(M.slice(4) + '$ ').prompt && sh.atPrompt, 'a prompt mark split across two reads is still seen');
+  sh.input('cat\n'); ok(!sh.atPrompt, 'after Enter the shell is busy');
+  ok(!sh.output('price: 5$ ').prompt && !sh.atPrompt, 'program output that looks like a prompt does not count');
+  sh.input('\x03'); ok(sh.output('^C\r\n' + M + '$ ').prompt && sh.atPrompt, 'the prompt returns after Ctrl-C');
+  sh.input('ech'); ok(sh.typed && sh.atPrompt, 'a half-typed line is known');
+  sh.input('\x04'); ok(sh.atPrompt, 'Ctrl-D inside a line does not end the command');
+  sh.input('\n'); sh.output(M + '$ '); sh.input('\x1b[24;80R'); ok(!sh.typed, 'the terminal answering the shell is not typing');
+
+  const J = await load('judge');
+  ok(J.codeLines('int f(void) {\n    return x;\n}') === 3 && J.codeLines('a\nb\n\n\n') === 2, 'lines of the reader\'s code, with or without a final newline');
+  ok(J.relocateDiagnostics('main.c:13:1: error: e', 10, J.codeLines('a\nb\nc')) === 'line 3, col 1: error: e', 'an error on the last line is reported on that line');
 }
 process.exit(bad ? 1 : 0);

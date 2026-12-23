@@ -1,85 +1,136 @@
 // The Linux terminal page: start the virtual machine on demand, show its console with xterm.js, a key row for phones, and a queue of
 // commands handed over by lessons, labs and the examples on the page.
 import '@xterm/xterm/css/xterm.css';
-import { commandsFromQuery, KEY_CODES, ctrlOf } from './lib/terminal-queue';
+import { commandsFromQuery, queueQuery, KEY_CODES, ctrlOf, shellState, SETUP_COMMAND } from './lib/terminal-queue';
 import type { Engine } from './lib/terminal-engine';
+import { reload, APP_PART_MISSING } from './lib/failure';
 import { $, $$, esc } from './lib/ui';
 
+const BOOT_LIMIT_S = 120;
 const startBox = $('[data-t-start]')!, termBox = $('[data-t-term]')!, statusEl = $('[data-t-status]')!, dot = $('[data-t-dot]')!;
-const bootBtn = $<HTMLButtonElement>('[data-t-boot]')!, restartBtn = $<HTMLButtonElement>('[data-t-restart]')!;
-const queueBox = $('[data-t-queue]')!, queueList = $('[data-t-queue-list]')!;
+const bootBtn = $<HTMLButtonElement>('[data-t-boot]')!, restartBtn = $<HTMLButtonElement>('[data-t-restart]')!, errorNote = $('[data-t-error]')!;
+const queueBox = $('[data-t-queue]')!, queueList = $('[data-t-queue-list]')!, waitBox = $('[data-t-wait]')!;
+const runNextBtn = $<HTMLButtonElement>('[data-t-run-next]')!, runAllBtn = $<HTMLButtonElement>('[data-t-run-all]')!;
 let engine: Engine | null = null, term: import('@xterm/xterm').Terminal | null = null, fit: import('@xterm/addon-fit').FitAddon | null = null;
-let ready = false, tail = '', ctrl = false, queue: string[] = [], running = false, stopBootTimer = () => {};
+// off -> starting (download, boot, shell setup) -> ready. `session` changes on every start and stop, so late callbacks are ignored.
+let phase: 'off' | 'starting' | 'ready' = 'off', session = 0, size = '', ctrl = false, needsReload = false;
+let queue: string[] = [], mode: 'off' | 'one' | 'all' = 'off';
+let abort: AbortController | null = null, bootClock: ReturnType<typeof setInterval> | undefined;
+const shell = shellState();
 
 const setStatus = (text: string, state: 'idle' | 'busy' | 'ready' | 'error') => { statusEl.textContent = text; dot.dataset.state = state; };
-const strip = (s: string) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const promptShown = () => /\$ $/.test(strip(tail));
 
-function send(data: string) { engine?.send(data); }
-const sendKey = (name: string) => { const v = KEY_CODES[name]; if (v) { send(v); term?.focus(); } };
+/** Everything sent to the shell goes through here, so the page knows whether it is busy. */
+function type(data: string) { shell.input(data); engine?.send(data); renderQueue(); }
+const sendKey = (name: string) => { const v = KEY_CODES[name]; if (v && phase === 'ready') { type(v); term?.focus(); } };
 
+let listed = '';
 function renderQueue() {
   queueBox.hidden = queue.length === 0;
-  queueList.innerHTML = queue.map((c, i) => `<li class="${i === 0 ? 'next' : ''}"><code>${esc(c)}</code></li>`).join('');
+  const items = queue.map((c, i) => `<li class="${i === 0 ? 'next' : ''}"><code>${esc(c)}</code></li>`).join('');
+  if (items !== listed) queueList.innerHTML = listed = items;        // announced to screen readers only when it changes
+  const idle = phase === 'ready' && shell.atPrompt;
+  runNextBtn.disabled = runAllBtn.disabled = !idle;
+  waitBox.hidden = phase !== 'ready' || idle;
 }
-async function runNext() {
-  if (!ready || !queue.length) return;
-  const cmd = queue.shift()!; renderQueue(); tail = '';
-  send(cmd + '\n'); term?.focus();
-  for (let t = 0; t < 400 && !promptShown(); t++) await sleep(50);          // wait up to 20 s for the prompt to come back
+/** Sends the next queued command, only when the shell is waiting for one. A running program never receives it. */
+function pump() {
+  if (phase !== 'ready' || !shell.atPrompt || mode === 'off' || !queue.length) return renderQueue();
+  const cmd = queue.shift()!;
+  if (mode === 'one' || !queue.length) mode = 'off';
+  type((shell.typed ? '\x05\x15' : '') + cmd + '\n');          // a half-typed line is cleared first: it is not part of the command
+  term?.focus();
 }
-async function runAll() { if (running) return; running = true; while (queue.length && ready) await runNext(); running = false; }
-function enqueue(cmds: string[], runNow = false) { queue = [...queue, ...cmds]; renderQueue(); if (runNow && ready) void runAll(); }
+function run(how: 'one' | 'all') { mode = how; pump(); }
+function enqueue(cmds: string[]) { queue = [...queue, ...cmds]; run('all'); }
 
-function fail(message: string) {
-  shutdown(); setStatus(message, 'error');
-  termBox.hidden = true; startBox.hidden = false; bootBtn.disabled = false; bootBtn.textContent = 'Try again';
-  const note = $('[data-t-error]'); if (note) { note.textContent = message; note.hidden = false; }
+function fail(message: string, needs: 'retry' | 'reload' = 'retry') {
+  shutdown(); setStatus('Linux could not start', 'error');
+  termBox.hidden = true; startBox.hidden = false; bootBtn.disabled = false;
+  needsReload = needs === 'reload'; bootBtn.textContent = needsReload ? reload.label : 'Try again';
+  errorNote.textContent = message; errorNote.hidden = false;
 }
 async function boot() {
-  try { await bootUnsafe(); } catch (e) { fail(`Linux could not start: ${(e as Error).message || 'unknown error'}. This device or browser may not support it.`); }
+  if (phase !== 'off') return;
+  const mine = ++session;
+  phase = 'starting'; abort = new AbortController();
+  bootBtn.disabled = true; startBox.hidden = true; termBox.hidden = false; restartBtn.hidden = false; errorNote.hidden = true;
+  setStatus('Loading Linux…', 'busy'); renderQueue();
+  let parts;
+  try { parts = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit'), import('./lib/terminal-engine')]); }
+  catch { if (mine === session) fail(APP_PART_MISSING, 'reload'); return; }
+  try {
+    const [{ Terminal }, { FitAddon }, { downloadLinux, startEngine }] = parts;
+    const files = await downloadLinux(abort.signal, (bytes) => { if (mine === session) setStatus(`Downloading Linux (${(bytes / 1048576).toFixed(1)} MB)…`, 'busy'); });
+    if (mine !== session) return;
+    setStatus('Starting Linux (about 10 seconds)…', 'busy');
+    term = new Terminal({ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 14, cursorBlink: true, scrollback: 2000, theme: terminalTheme(), allowProposedApi: false });
+    fit = new FitAddon(); term.loadAddon(fit); termBox.innerHTML = ''; term.open(termBox); fit.fit();
+    term.onData((d) => {
+      if (phase !== 'ready') return;
+      if (ctrl && d.length === 1) { const c = ctrlOf(d); ctrl = false; $$('[data-key="Ctrl"]').forEach((b) => b.classList.remove('on')); if (c) return type(c); }
+      type(d);
+    });
+    const decoder = new TextDecoder();
+    let setup: 'waiting' | 'sent' | 'done' = 'waiting';
+    let waited = 0;
+    bootClock = setInterval(() => {
+      if (document.hidden) return;                                   // a hidden tab runs slowly: only time on screen counts
+      if (phase === 'ready') return clearInterval(bootClock);
+      if (++waited >= BOOT_LIMIT_S) fail('Linux did not finish starting within two minutes. The device may be short of memory: close other tabs, then try again.');
+    }, 1000);
+    const started = await startEngine(files, (bytes) => {
+      if (mine !== session) return;
+      const seen = shell.output(decoder.decode(bytes, { stream: true }));
+      if (setup === 'done') term!.write(bytes);
+      if (seen.plain && setup !== 'sent') { setup = 'sent'; type(SETUP_COMMAND); }          // first boot, or the shell was restarted
+      else if (seen.prompt && setup === 'sent') { setup = 'done'; greet(); }
+      else if (seen.prompt) pump();
+    });
+    if (mine !== session) return started.stop();
+    engine = started;
+  } catch (e) {
+    if (mine !== session) return;
+    if ((e as Error).name === 'AppPartMissing') fail(APP_PART_MISSING, 'reload');
+    else fail((e as Error).message || 'This device or browser may not support it.');
+  }
 }
-async function bootUnsafe() {
-  bootBtn.disabled = true; startBox.hidden = true; termBox.hidden = false; restartBtn.hidden = true; const note = $('[data-t-error]'); if (note) note.hidden = true;
-  setStatus('Starting Linux (about 10 seconds, the first time a little longer)…', 'busy');
-  const [{ Terminal }, { FitAddon }, { startEngine }] = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit'), import('./lib/terminal-engine')]);
-  term = new Terminal({ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 14, cursorBlink: true, scrollback: 2000, theme: terminalTheme(), allowProposedApi: false });
-  fit = new FitAddon(); term.loadAddon(fit); termBox.innerHTML = ''; term.open(termBox); fit.fit();
-  let booting = true, hold = '';
-  engine = await startEngine((bytes) => {
-    const text = new TextDecoder().decode(bytes); tail = (tail + text).slice(-400);
-    if (booting) { hold += text; if (/~% ?$/.test(strip(hold))) { booting = false; finishBoot(); } return; }      // hide the boot messages
-    term!.write(bytes);
-  });
-  const bootTimer = setTimeout(() => { if (booting) fail('Linux did not finish starting within two minutes. The device may be too slow or short of memory; close other tabs and try again.'); }, 120000);
-  stopBootTimer = () => clearTimeout(bootTimer);
-  term.onData((d) => {
-    if (!ready) return;
-    if (ctrl && d.length === 1) { const c = ctrlOf(d); ctrl = false; $$('[data-key="Ctrl"]').forEach((b) => b.classList.remove('on')); if (c) return send(c); }
-    send(d);
-  });
-  addEventListener('resize', refit);
-}
-function finishBoot() {
-  stopBootTimer(); ready = true; refit();
-  // a clean, familiar shell: "$ " prompt, a real terminal type, the window size, and the lab programs as the working directory
-  send(`export PS1='$ ' TERM=xterm-256color; stty rows ${term!.rows} cols ${term!.cols}; cd /labs; clear\n`);
-  setTimeout(() => {
-    term!.reset(); term!.writeln('\x1b[1mLinux\x1b[0m (kernel 5.6, BusyBox) running in your browser. You are root in a throw-away machine: nothing here touches your device,');
+/** The shell is set up: clear the screen, say where the reader is, and ask for a fresh prompt. */
+function greet() {
+  const first = phase !== 'ready';
+  phase = 'ready'; size = '';
+  term!.reset();
+  if (first) {
+    term!.writeln('\x1b[1mLinux\x1b[0m (kernel 5.6, BusyBox) running in your browser. You are root in a throw-away machine: nothing here touches your device,');
     term!.writeln('and files disappear when you close or restart it. The lab programs are in /labs (try ./hello).\r\n');
-    send('\n'); setStatus('Linux is running', 'ready'); restartBtn.hidden = false; term!.focus();
-    if (queue.length) void runAll();
-  }, 400);
+  } else term!.writeln('The shell was restarted.\r\n');
+  type('\n'); setStatus('Linux is running', 'ready'); term!.focus();
+  refit();
+  // the size helper may still be opening its port: send the size again shortly
+  for (const ms of [500, 2000]) setTimeout(() => { size = ''; refit(); }, ms);
 }
-function refit() { if (!term || !fit) return; try { fit.fit(); if (ready) send(`stty rows ${term.rows} cols ${term.cols}\n`); } catch { /* not visible yet */ } }
+function refit() {
+  if (!term || !fit) return;
+  try {
+    fit.fit();
+    const now = `${term.rows} ${term.cols}`;
+    if (phase === 'ready' && now !== size) { size = now; engine?.resize(term.rows, term.cols); }
+  } catch { /* not visible yet */ }
+}
 function terminalTheme() {
   const dark = document.documentElement.dataset.theme === 'dark';
   return dark ? { background: '#0e1424', foreground: '#eef1f8', cursor: '#5aa2ff', selectionBackground: '#2b3a5f' } : { background: '#f7f9fd', foreground: '#131822', cursor: '#0a62e6', selectionBackground: '#cfe0ff' };
 }
-function shutdown() { stopBootTimer(); engine?.stop(); engine = null; term?.dispose(); term = null; ready = false; running = false; }
+function shutdown() {
+  session++; phase = 'off'; mode = queue.length ? mode : 'off';
+  abort?.abort(); clearInterval(bootClock); engine?.stop(); engine = null; term?.dispose(); term = null; shell.reset(); restartBtn.hidden = true; renderQueue();
+}
 
-bootBtn.addEventListener('click', () => { void boot(); });
+addEventListener('resize', refit);
+bootBtn.addEventListener('click', () => {
+  if (needsReload) location.assign(location.pathname + (queue.length ? queueQuery(queue) : ''));     // queued commands survive the reload
+  else { if (queue.length) mode = 'all'; void boot(); }
+});
 restartBtn.addEventListener('click', () => { shutdown(); startBox.hidden = true; void boot(); });
 $$('[data-key]').forEach((b) => {
   b.addEventListener('pointerdown', (e) => e.preventDefault());          // keep focus (and the on-screen keyboard) in the terminal
@@ -88,12 +139,13 @@ $$('[data-key]').forEach((b) => {
     if (k === 'Ctrl') { ctrl = !ctrl; b.classList.toggle('on', ctrl); term?.focus(); } else sendKey(k);
   });
 });
-$('[data-t-run-next]')?.addEventListener('click', () => { if (ready) void runNext(); });
-$('[data-t-run-all]')?.addEventListener('click', () => { if (ready) void runAll(); });
-$('[data-t-clear]')?.addEventListener('click', () => { queue = []; renderQueue(); });
+runNextBtn.addEventListener('click', () => run('one'));
+runAllBtn.addEventListener('click', () => run('all'));
+$('[data-t-stop]')!.addEventListener('click', () => { mode = 'off'; sendKey('Ctrl-C'); });          // stops the program; the rest stays queued
+$('[data-t-clear]')?.addEventListener('click', () => { queue = []; mode = 'off'; renderQueue(); });
 $$('[data-example]').forEach((b) => b.addEventListener('click', () => {
-  enqueue(JSON.parse(b.dataset.example!) as string[], true);
-  if (!ready && !engine) void boot();
+  enqueue(JSON.parse(b.dataset.example!) as string[]);
+  void boot();
   $('[data-t-screen]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }));
 

@@ -160,17 +160,18 @@ test('a new release replaces what changed, keeps the rest and drops old files', 
   test.setTimeout(180_000);
   await downloadAll(page);
   const before = await saved(page);
-  const lesson = 'about/index.html', script = 'runner/cc.js';
+  const lesson = 'about/index.html', script = 'runner/cc.js';     // the compiler's scripts keep their names between releases
   const html = fs.readFileSync(path.join(DIST, lesson), 'utf8').replace(/<h1([^>]*)>[^<]*<\/h1>/, '<h1$1>Second release</h1>');
-  release(server, { [lesson]: html, [script]: `${fs.readFileSync(path.join(DIST, script), 'utf8')}\n// second release\n` });
+  const newer = (name: string) => `${fs.readFileSync(path.join(DIST, name), 'utf8')}\n// second release\n`;
+  release(server, { [lesson]: html, [script]: newer(script), 'runner/worker.js': newer('runner/worker.js') });
   server.seen.length = 0;
   expect(await update(page)).toBe('activated');
-  expect(server.seen.filter((n) => n !== 'sw.js').sort()).toEqual([lesson, script]);        // nothing unchanged was downloaded again
-  await expect.poll(async () => (await saved(page)).length).toBe(before.length);              // the old copies of the two are gone
+  expect(server.seen.filter((n) => n !== 'sw.js').sort()).toEqual([lesson, script, 'runner/worker.js']);        // nothing unchanged was downloaded again
+  await expect.poll(async () => (await saved(page)).length).toBe(before.length);              // the old copies are gone
   server.mode = 'down';
   await page.goto(`${server.url}about/`);
   await expect(page.locator('h1')).toHaveText('Second release');
-  expect(await page.evaluate(async (u) => (await fetch(u)).text(), server.url + script)).toContain('// second release');
+  for (const name of [script, 'runner/worker.js']) expect(await page.evaluate(async (u) => (await fetch(u)).text(), server.url + name)).toContain('// second release');
 });
 
 test('a half-published release is refused and the saved copy stays whole', async ({ page }) => {

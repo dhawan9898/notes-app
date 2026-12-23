@@ -1,8 +1,12 @@
 // Run buttons for C code blocks and the playground. The compiler lives in a Web Worker (public/runner/worker.js).
+import { showFailure } from './lib/failure';
+
 const baseMeta = document.querySelector<HTMLMetaElement>('meta[name="dn-base"]');
 const BASE = new URL(baseMeta?.content || '/', location.href).href;
 const RUNNER = new URL('runner/', BASE).href;
 const RUN_LIMIT_MS = 20000;
+// The worker reports progress while it loads and compiles. Silence this long means it will not finish on its own.
+const START_LIMIT_MS = 30000, STALL_LIMIT_MS = 180000;          // generous: a slow phone compiles for a while without a word
 
 export type RunResult = { ok: boolean; phase: string; diagnostics: string; stdout: string; stderr: string; exitCode: number | null; timings: Record<string, number> };
 
@@ -14,7 +18,9 @@ export const flattenIncludes = (code: string) => code.replace(/^(\s*#\s*include\
 
 export async function filesFor(hash?: string): Promise<Record<string, string>> {
   if (!hash) return {};
-  bundles ||= fetch(RUNNER + 'bundles.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  bundles ||= fetch(RUNNER + 'bundles.json', { signal: AbortSignal.timeout?.(20000) })
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .catch(() => { bundles = null; throw new Error('Could not load the header files this program needs. Check your connection and try again.'); });   // not remembered: the next Run asks again
   return (await bundles)[hash] || {};
 }
 
@@ -24,20 +30,32 @@ export function run(source: string, opts: { stdin?: string; files?: Record<strin
   let timer: ReturnType<typeof setTimeout> | undefined;
   let settle: (r: RunResult) => void = () => {}, fail: (e: Error) => void = () => {};
   const promise = new Promise<RunResult>((res, rej) => { settle = res; fail = rej; });
-  const done = () => { clearTimeout(timer); w.removeEventListener('message', onMsg); busy = false; };
+  const done = () => { clearTimeout(timer); w.removeEventListener('message', onMsg); w.removeEventListener('error', onError); busy = false; };
+  const kill = () => { done(); w.terminate(); if (worker === w) worker = null; };
+  const giveUp = (message: string) => { kill(); fail(new Error(message)); };
+  const watch = (ms: number, message: string) => {
+    clearTimeout(timer);
+    // a page in the background may be frozen by the system: that time does not count against the compiler
+    timer = setTimeout(() => (document.hidden ? watch(ms, message) : giveUp(message)), ms);
+  };
+  const stalled = 'The compiler stopped responding. Check your connection and that the device has free memory, then try again.';
   const onMsg = (e: MessageEvent) => {
     if (e.data.id !== id) return;
     if (e.data.status) {
       opts.onStatus?.(e.data.status);
-      if (e.data.status === 'Running…') { clearTimeout(timer); timer = setTimeout(() => { kill(); fail(new Error(`Stopped: the program ran longer than ${RUN_LIMIT_MS / 1000} seconds (infinite loop?)`)); }, RUN_LIMIT_MS); }
+      if (e.data.status === 'Running…') { clearTimeout(timer); timer = setTimeout(() => giveUp(`Stopped: the program ran longer than ${RUN_LIMIT_MS / 1000} seconds (infinite loop?)`), RUN_LIMIT_MS); }
+      else watch(STALL_LIMIT_MS, stalled);
     } else if (e.data.error) { done(); fail(new Error(e.data.error)); }
     else if (e.data.result) { done(); settle(e.data.result); }
   };
-  const kill = () => { done(); w.terminate(); if (worker === w) worker = null; };
+  // the worker script itself did not load, or it crashed (out of memory, for example)
+  const onError = (e: Event) => { e.preventDefault(); giveUp('The compiler could not start. Check your connection, then try again.'); };
   w.addEventListener('message', onMsg);
+  w.addEventListener('error', onError);
   busy = true;
+  watch(START_LIMIT_MS, stalled);
   w.postMessage({ id, source: flattenIncludes(source), stdin: opts.stdin || '', files: opts.files || {} });
-  return { promise, cancel: () => { kill(); fail(new Error('Cancelled')); } };
+  return { promise, cancel: () => giveUp('Cancelled') };
 }
 export const isBusy = () => busy;
 
@@ -58,7 +76,7 @@ export function renderResult(out: HTMLElement, r: RunResult) {
   }
   out.innerHTML = parts.join(''); out.hidden = false;
 }
-export function renderError(out: HTMLElement, msg: string) { out.innerHTML = `<div class="ro-sec err"><span class="ro-label">Could not run</span><pre>${esc(msg)}</pre></div>`; out.hidden = false; }
+export function renderError(out: HTMLElement, msg: string, retry?: () => void) { showFailure(out, 'Could not run', msg, retry && { label: 'Try again', run: retry }); }
 
 const needsInput = (src: string) => /\b(scanf|getchar|fgets|getline|fread|gets|getc|fscanf)\s*\(/.test(src);
 
@@ -87,7 +105,7 @@ function hydrateBlock(pre: HTMLElement, fragment = false) {
   const stdin = document.createElement('textarea'); stdin.className = 'run-stdin'; stdin.placeholder = 'Input for the program (standard input)'; stdin.rows = 2; stdin.hidden = true;
   box.append(bar, stdin, out);
   const runBtn = bar.querySelector<HTMLButtonElement>('.run-btn')!, editBtn = bar.querySelector<HTMLButtonElement>('.run-edit')!, resetBtn = bar.querySelector<HTMLButtonElement>('.run-reset')!, status = bar.querySelector<HTMLElement>('.run-status')!;
-  let editor: HTMLTextAreaElement | null = null, active: ReturnType<typeof run> | null = null;
+  let editor: HTMLTextAreaElement | null = null, active: ReturnType<typeof run> | null = null, starting = false;
   if (needsInput(original)) stdin.hidden = false;
   if (fragment) {
     runBtn.hidden = true; editBtn.textContent = '✎ Edit and run'; editBtn.title = 'Complete this fragment into a program and run it here';
@@ -114,15 +132,17 @@ function hydrateBlock(pre: HTMLElement, fragment = false) {
   });
   runBtn.addEventListener('click', async () => {
     if (active) { active.cancel(); return; }
+    if (starting) return;
     if (isBusy()) { status.textContent = 'Another program is running…'; return; }
+    starting = true;
     const src = editor ? editor.value : original;
     runBtn.classList.add('running'); runBtn.querySelector('span')!.textContent = 'Stop'; status.textContent = 'Starting…'; out.hidden = true;
     try {
       const files = await filesFor(hash);
       active = run(src, { stdin: stdin.value, files, onStatus: (m) => (status.textContent = m) });
       renderResult(out, await active.promise);
-    } catch (e) { if ((e as Error).message !== 'Cancelled') renderError(out, (e as Error).message); }
-    finally { active = null; runBtn.classList.remove('running'); runBtn.querySelector('span')!.textContent = 'Run'; status.textContent = ''; }
+    } catch (e) { if ((e as Error).message !== 'Cancelled') renderError(out, (e as Error).message, () => runBtn.click()); }
+    finally { starting = false; active = null; runBtn.classList.remove('running'); runBtn.querySelector('span')!.textContent = 'Run'; status.textContent = ''; }
   });
 }
 

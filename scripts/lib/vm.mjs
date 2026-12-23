@@ -11,7 +11,7 @@ export async function bootVm({ memoryMb = 128, timeoutMs = 180000 } = {}) {
   const emu = new V86({
     wasm_path: path.join(ROOT, 'node_modules/v86/build/v86.wasm'), memory_size: memoryMb * 1024 * 1024, vga_memory_size: 2 * 1024 * 1024,
     bios: { url: path.join(OUT, 'seabios.bin') }, vga_bios: { url: path.join(OUT, 'vgabios.bin') },
-    bzimage: { url: path.join(OUT, 'bzImage') }, initrd: { url: path.join(OUT, 'labs.cpio') }, cmdline: CMDLINE,
+    bzimage: { url: path.join(OUT, 'bzImage.bin') }, initrd: { url: path.join(OUT, 'labs.cpio') }, cmdline: CMDLINE,
     autostart: true, disable_keyboard: true, disable_speaker: true, disable_mouse: true,
   });
   let buf = '';
