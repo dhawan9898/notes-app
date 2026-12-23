@@ -18,9 +18,6 @@ body.pp-page { overflow: hidden; } body.pp-page .footer { display: none; }
 .example pre { padding: 0; background: none; border: 0; font-size: 0.84rem; white-space: pre-wrap; overflow-wrap: anywhere; } .why { font-size: 0.86rem; color: var(--text-2); }
 .cons { padding-left: 1.2rem; margin: 0; } .cons li { margin: 0.3rem 0; }
 .hints { padding-left: 1.3rem; } .hints li { margin: var(--s2) 0; }
-.empty-inline { color: var(--muted); font-size: 0.9rem; }
-.subs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); } .subs li { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); background: var(--surface-2); border-radius: var(--r2); border-left: 3px solid var(--bad); padding: var(--s2) var(--s3); } .subs li.ok { border-left-color: var(--ok); }
-.subs div { display: grid; } .subs strong { font-size: 0.88rem; } .subs li.ok strong { color: var(--ok); } .subs li.bad strong { color: var(--bad); } .subs span { color: var(--muted); font-size: 0.76rem; }
 .codeview { margin: var(--s2) 0 0; padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--code-bg); border: 1px solid var(--code-line); font-size: 0.82rem; line-height: 1.55; }
 
 /* editor */

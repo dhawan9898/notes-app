@@ -86,6 +86,7 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
           {isCode && <div data-tabpane="subs" hidden>
             <p class="empty-inline" data-pp-subs-empty>No submissions yet. Press Submit to save your code and record the result.</p>
             <ol class="subs" data-pp-subs></ol>
+            <div data-pp-kept hidden></div>
           </div>}
         </div>
       </section>
@@ -120,6 +121,7 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
           <div class="pp-pane" data-pane="work">
             <div class="ed-bar"><span class="ed-lang">Your notes</span><span class="saved" data-pp-saved aria-live="polite"></span></div>
             <textarea class="notes-ta" data-notes placeholder="Write your reasoning and your answer here. It is saved on this device." aria-label="Your notes"></textarea>
+            <div class="given" data-q-kept hidden></div>
           </div>
         </section>
       )}

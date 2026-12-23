@@ -26,7 +26,10 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   let s = mk(); ok(s.get().n === 0, 'a new store is empty');
   s.update((d) => { d.n = 5; }); ok(JSON.parse(mem.get('t:a')).v === 2 && JSON.parse(mem.get('t:a')).data.n === 5, 'writes a versioned envelope');
   mem.set('t:a', JSON.stringify({ v: 1, data: { count: 9 } })); s = mk(); ok(s.get().n === 9, 'migrates data written by an older version');
-  mem.set('t:a', JSON.stringify({ v: 3, data: { n: 1 } })); s = mk(); ok(s.get().n === 0 && s.state === 'recovered' && mem.has('t:a:corrupt'), 'data from a newer version is set aside, not destroyed');
+  const newer = JSON.stringify({ v: 3, data: { n: 1, extra: true } }); mem.set('t:a', newer); s = mk();
+  ok(s.get().n === 1 && s.state === 'locked', 'data from a newer version is read as far as possible and locked');
+  ok(s.update((d) => { d.n = 2; }) === false && s.replace({ n: 3 }) === false && s.reset() === false && (s.flush(), mem.get('t:a') === newer), 'and nothing ever writes over it');
+  mem.delete('t:a'); ok(s.update((d) => { d.n = 4; }) === true && s.state === 'ok', 'once it is gone the store writes again');
   mem.set('t:a', '{oops'); s = mk(); ok(s.get().n === 0 && s.state === 'recovered', 'invalid JSON recovers to empty');
   mem.set('t:a', JSON.stringify({ v: 2, data: { n: 'x' } })); s = mk(); ok(s.get().n === 0 && s.state === 'recovered', 'data failing validation recovers to empty');
   mem.delete('t:a'); mem.set('old', JSON.stringify({ n: 4 })); s = mk({ legacy: { key: 'old', convert: (r) => ({ n: r.n }) } }); ok(s.get().n === 4 && JSON.parse(mem.get('t:a')).data.n === 4, 'imports a legacy key and writes the new one');
@@ -39,6 +42,19 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   ok(s.replace({ n: 'bad' }) === false && s.get().n === 3, 'replace rejects invalid data and changes nothing');
   mem.set('t:a', JSON.stringify({ v: 2, data: { n: 42 } })); handlers.storage.forEach((f) => f({ key: 't:a' })); ok(s.get().n === 42, 'another tab’s write is picked up');
   s.reset(); ok(s.get().n === 0, 'reset');
+  const big = '{"v":2,"data":' + 'x'.repeat(300000); mem.clear(); mem.set('t:a', big); s = mk(); s.get();
+  ok(mem.get('t:a:corrupt') === big, 'unreadable data is kept whole');
+  mem.set('t:a', '{two'); s = mk(); s.get(); ok(mem.get('t:a:corrupt') === big && mem.get('t:a:corrupt:2') === '{two', 'and an earlier rescued copy is not replaced');
+  mem.set('t:a:corrupt:3', 'z'); mem.set('t:a', '{three'); s = mk(); s.get();
+  ok(s.state === 'locked' && s.update((d) => { d.n = 1; }) === false && mem.get('t:a') === '{three', 'data that cannot be copied is left where it is');
+  mem.clear(); mem.set('t:a', '{oops'); full = true; s = mk(); s.get(); full = false; ok(s.state === 'locked' && s.update((d) => { d.n = 1; }) === false && mem.get('t:a') === '{oops', 'also when storage is too full to copy it');
+  mem.clear(); mem.set('t:a', JSON.stringify({ v: 2, data: { n: 1 } })); s = mk(); s.get(); full = true;
+  ok(s.update((d) => { d.n = 2; }) === false && s.replace({ n: 9 }) === false && s.get().n === 2, 'a full storage is reported by update and replace, and replace changes nothing');
+  full = false;
+  mem.clear(); s = mk(); s.update((d) => { d.a = 1; }); mem.set('t:a', JSON.stringify({ v: 2, data: { n: 0, b: 1 } })); s.update((d) => { d.c = 1; });
+  ok(JSON.stringify(s.get()) === JSON.stringify({ n: 0, b: 1, c: 1 }), 'a change is applied to what is stored now, not to a stale copy');
+  s.update((d) => { d.n += 5; }, { defer: true }); mem.set('t:a', JSON.stringify({ v: 2, data: { n: 100 } })); s.flush();
+  ok(JSON.parse(mem.get('t:a')).data.n === 105, 'and a waiting change is applied again on top of it');
 }
 /* ---- progress */
 {
@@ -85,6 +101,51 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   const before = JSON.parse(lib.exportAll());
   ok(!lib.importAll(JSON.stringify({ format: 'deepnotes-backup', v: 1, progress: { done: { a: 1 }, scroll: {}, days: {} }, practice: { p: 'bad' } })).ok && JSON.parse(lib.exportAll()).progress.done.a === 1, 'a partly invalid backup is refused as a whole');
   void p; void q; void s2; void before;
+}
+/* ---- kept drafts, review marks */
+{
+  mem.clear(); const q = await load('practice');
+  q.setDraft('c/x', 'mine'); q.setDraft('c/x', 'starter', { why: 'reset', starter: 'starter' });
+  ok(q.versions('c/x')[0].text === 'mine' && q.versions('c/x')[0].why === 'reset', 'a draft replaced by Reset is kept');
+  q.setDraft('c/x', 'other', { why: 'loaded', starter: 'starter' }); ok(q.versions('c/x').length === 1, 'the starter itself is not worth keeping');
+  q.setDraft('c/x', 'typed', { known: 'other' }); ok(q.versions('c/x').length === 1, 'ordinary typing keeps nothing');
+  q.setDraft('c/x', 'stale page', { known: 'other' }); ok(q.versions('c/x')[0].text === 'typed' && q.versions('c/x')[0].why === 'elsewhere', 'a draft changed elsewhere is kept before being written over');
+  for (let i = 0; i < 30; i++) q.setDraft('c/x', 'v' + i, { why: 'loaded' }); ok(q.versions('c/x').length === 10 && q.versions('c/x')[0].text === 'v28', 'kept drafts are capped, newest first');
+  q.setDraft('c/y', 'newer edit'); q.addSubmission('c/y', { verdict: 'Accepted', passed: 1, total: 1, ms: 1, code: 'submitted' }, Date.now() - 1000);
+  ok(q.getDraft('c/y') === 'newer edit' && q.lastSubmission('c/y').code === 'submitted', 'a submission does not replace a draft edited while it ran');
+  q.setSolved('c/q', true); q.setReview('c/q'); ok(q.status('c/q') === 'review' && q.solvedCount(['c/q']) === 0, '"Review again" is remembered');
+  q.setSolved('c/q', true); ok(q.status('c/q') === 'solved' && !q.marks('c/q').review, 'and cleared by "I got it"');
+}
+/* ---- backup: cleaning, merging, safety */
+{
+  mem.clear(); const lib = await load('backup');
+  const file = (parts) => JSON.stringify({ format: 'deepnotes-backup', v: 1, exported: '2026-01-01T00:00:00Z', ...parts });
+  const data = () => JSON.parse(lib.exportAll());
+  const sub = (ts, code) => ({ ts, verdict: 'Accepted', passed: 1, total: 1, ms: 1, code });
+  const here = { progress: { done: { a: 10, b: 20 }, scroll: { a: 0.8 }, days: { d: 60 }, last: { id: 'a', title: 'A', href: '/a/', track: 'c', ts: 50 } }, practice: { p: { p1: { draft: 'new draft', draftTs: 200, subs: [sub(2, 'two')] } } }, playground: { code: 'here', stdin: '', example: 0, ts: 100 } };
+  ok(lib.importAll(file(here), 'replace').ok, 'replace import');
+  const old = { progress: { done: { a: 5, c: 30 }, scroll: { a: 0.2 }, days: { d: 30 }, last: { id: 'c', title: 'C', href: '/c/', track: 'c', ts: 10 } }, practice: { p: { p1: { draft: 'old draft', draftTs: 100, subs: [sub(1, 'one')], solved: 1 }, p2: { subs: [], draft: 'other' } } }, playground: { code: 'there', stdin: '', example: 0, ts: 50 } };
+  const read = lib.readBackup(file(old)), pv = lib.preview(lib.snapshot(), read.data);
+  ok(pv.adds.done === 1 && pv.onlyHere.done === 1 && pv.adds.solved === 1 && pv.adds.code === 1, 'preview counts what is new and what replacing would remove: ' + JSON.stringify(pv));
+  ok(lib.importAll(file(old)).ok, 'importing merges by default');
+  let d = data();
+  ok(Object.keys(d.progress.done).sort().join() === 'a,b,c' && d.progress.scroll.a === 0.8 && d.progress.days.d === 60 && d.progress.last.id === 'a', 'merge keeps the newer progress');
+  const p1 = d.practice.p.p1;
+  ok(p1.draft === 'new draft' && p1.kept[0].text === 'old draft' && p1.subs.length === 2 && p1.solved === 1 && d.practice.p.p2.draft === 'other', 'merge keeps both drafts, the newer one in the editor');
+  ok(d.playground.code === 'here' && d.playground.kept[0].text === 'there', 'merge keeps both playground programs');
+  lib.importAll(file(old)); ok(data().practice.p.p1.subs.length === 2 && data().practice.p.p1.kept.length === 1, 'importing the same file twice adds nothing');
+  const evil = '<img src=x onerror=alert(1)>';
+  const crafted = lib.readBackup(file({ practice: { p: { p1: { subs: [{ ts: 1, verdict: evil, passed: evil, total: {}, ms: evil, code: 'x', html: evil }, { ts: 1 }, evil], solved: evil, extra: evil }, ['__proto__']: { subs: [] } } } }));
+  const rec = crafted.data.practice.p.p1;
+  ok(crafted.ok && rec.subs.length === 1 && rec.subs[0].verdict === 'Wrong Answer' && rec.subs[0].passed === 0 && rec.subs[0].ms === 0 && !('html' in rec.subs[0]) && !('extra' in rec) && !rec.solved && crafted.skipped === 3, 'import keeps only known fields of the right type');
+  ok(!lib.readBackup(JSON.stringify({ format: 'deepnotes-backup', v: 2 })).ok, 'a backup from a newer version is refused');
+  const before = lib.exportAll().replace(/"exported".*\n/, '');
+  const limit = mem.get('dn:practice').length + 50; const set = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = (k, v) => { if (k === 'dn:practice' && v.length > limit) throw new Error('quota'); set(k, v); };
+  const r = lib.importAll(file({ progress: { done: { zz: 1 }, scroll: {}, days: {} }, practice: { p: { big: { subs: [], draft: 'y'.repeat(5000) } } } }));
+  globalThis.localStorage.setItem = set;
+  ok(!r.ok && /storage/.test(r.reason) && lib.exportAll().replace(/"exported".*\n/, '') === before && !JSON.parse(mem.get('dn:progress')).data.done.zz, 'an import that does not fit changes nothing and says so');
+  ok(lib.resetAll() && !data().playground && !Object.keys(data().practice.p).length, 'erase clears the playground too');
 }
 /* ---- judge (see src/scripts/lib/judge.ts) */
 {

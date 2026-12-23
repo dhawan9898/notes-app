@@ -8,26 +8,29 @@ if (page) init(page);
 
 function init(page: HTMLElement) {
   const id = page.dataset.id!, nextHref = page.dataset.next || '';
+  const saved = progress.get().scroll[id];              // read before anything on this visit can overwrite it
   setLast({ id, title: page.dataset.title!, href: location.pathname, track: page.dataset.track! });
   const bar = $('[data-readbar]');
   let ticking = false, lastInput = Date.now();
 
-  const update = () => {
+  /** Draws the reading bar; the position is saved only once the reader has scrolled, so a visit alone does not reset it. */
+  const update = (save: boolean) => {
     ticking = false;
     const r = page.getBoundingClientRect(), span = r.height - innerHeight * 0.6;
     const ratio = Math.min(1, Math.max(0, span > 0 ? -r.top / span : 1));
     if (bar) bar.style.transform = `scaleX(${ratio})`;
-    setScroll(id, ratio);
+    if (save) setScroll(id, ratio);
   };
-  addEventListener('scroll', () => { lastInput = Date.now(); if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('scroll', () => { lastInput = Date.now(); if (!ticking) { ticking = true; requestAnimationFrame(() => update(true)); } }, { passive: true });
   ['pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, () => (lastInput = Date.now()), { passive: true }));
-  update();
+  update(false);
 
   // completion
   let wasDone = isDone(id);
   progress.subscribe(() => {
     const now = isDone(id);
-    if (now && !wasDone) toast('Marked as complete', nextHref ? { label: 'Next →', run: () => go(nextHref) } : undefined);
+    if (now && !wasDone && (progress.state === 'memory-only' || progress.state === 'locked')) toast('Marked as complete, but NOT saved: storage is full or blocked', undefined, 9000);
+    else if (now && !wasDone) toast('Marked as complete', nextHref ? { label: 'Next →', run: () => go(nextHref) } : undefined);
     wasDone = now;
   });
   addEventListener('keydown', (e) => {
@@ -35,7 +38,6 @@ function init(page: HTMLElement) {
   });
 
   // offer to resume where the reader stopped
-  const saved = progress.get().scroll[id];
   if (saved && saved > 0.04 && saved < 0.96 && !location.hash) {
     const target = () => { const r = page.getBoundingClientRect(); return scrollY + r.top + (r.height - innerHeight * 0.6) * saved - 90; };
     toast(`Resume at ${Math.round(saved * 100)}%?`, { label: 'Resume', run: () => scrollTo({ top: target(), behavior: reduceMotion() ? 'auto' : 'smooth' }) });

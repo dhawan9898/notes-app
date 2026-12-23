@@ -38,7 +38,7 @@ const n = (d: string) => problems.filter((p) => p.difficulty === d).length;
       <details class="more-filters" data-pl-more>
         <summary>More filters</summary>
         <div class="more-filters-in">
-          <div class="chips" role="group" aria-label="Status"><button class="chip on" type="button" data-pl-status="">Any status</button><button class="chip" type="button" data-pl-status="todo">To do</button><button class="chip" type="button" data-pl-status="attempted">Attempted</button><button class="chip" type="button" data-pl-status="solved">Solved</button></div>
+          <div class="chips" role="group" aria-label="Status"><button class="chip on" type="button" data-pl-status="">Any status</button><button class="chip" type="button" data-pl-status="todo">To do</button><button class="chip" type="button" data-pl-status="attempted">Attempted</button><button class="chip" type="button" data-pl-status="solved">Solved</button><button class="chip" type="button" data-pl-status="review">To review</button></div>
           <div class="chips" role="group" aria-label="Kind"><button class="chip on" type="button" data-pl-kind="">Code and questions</button><button class="chip" type="button" data-pl-kind="code">Code</button><button class="chip" type="button" data-pl-kind="question">Questions</button></div>
           <label class="select"><span class="sr-only">Module</span>
             <select data-pl-module><option value="">All modules</option>{mods.map((m) => <option value={m.title} data-track={m.track}>{TRACKS[m.track].short} · {m.title} ({m.problems.length})</option>)}</select>

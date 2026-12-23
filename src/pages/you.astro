@@ -61,16 +61,42 @@ const { lessons, labs } = await loadAll();
     <section class="block" aria-labelledby="h-data">
       <h2 class="block-title" id="h-data">Your data</h2>
       <div class="card plain data-card">
-        <p class="muted">Progress, saved code and settings live only on this device. Export a backup to keep it safe or to move to another browser, then import it there.</p>
+        <p class="muted">Progress, saved code and settings live only on this device. Export a backup to keep it safe or to move it between the app and the website, then import it there.</p>
         <div class="btn-row">
           <button class="btn" type="button" data-export>Export backup</button>
           <button class="btn" type="button" data-import>Import backup</button>
-          <input type="file" accept="application/json" data-import-file hidden />
+          <input type="file" data-import-file hidden />
           <button class="btn danger" type="button" data-reset>Erase progress and saved code</button>
         </div>
         <p class="muted small" data-storage-note hidden></p>
+        <div class="btn-row" data-rescue hidden>
+          <button class="btn" type="button" data-rescue-download>Download unreadable data</button>
+          <button class="btn danger" type="button" data-rescue-discard>Delete that copy</button>
+        </div>
       </div>
     </section>
+
+    <section class="block" aria-labelledby="h-copies">
+      <h2 class="block-title" id="h-copies">Safety copies</h2>
+      <div class="card plain data-card">
+        <p class="muted">A copy is made on each day you use DeepNotes, and before an import, an erase or a restore. The copies stay on this device, so they do not replace a backup.</p>
+        <p class="empty-inline" data-copies-empty>No copies yet.</p>
+        <ol class="copies" data-copies></ol>
+        <div class="btn-row"><button class="btn danger" type="button" data-copies-delete hidden>Delete safety copies</button></div>
+      </div>
+    </section>
+
+    <dialog class="sheet" data-import-dialog aria-labelledby="h-import">
+      <div class="sheet-head"><h2 class="block-title" id="h-import">Import backup</h2><button class="mini" type="button" data-import-cancel>Cancel</button></div>
+      <div class="sheet-body">
+        <ul class="import-summary" data-import-summary></ul>
+        <p class="muted small"><b>Merge</b> keeps everything from both. Where the same draft differs, the newer one is used and the other stays under "Earlier versions". <b>Replace</b> uses the file instead of what is here. A safety copy is made first either way.</p>
+        <div class="btn-row">
+          <button class="btn primary" type="button" data-import-mode="merge">Merge (recommended)</button>
+          <button class="btn danger" type="button" data-import-mode="replace">Replace</button>
+        </div>
+      </div>
+    </dialog>
 
     <p class="muted foot-note"><a href={url('/about/')}>About DeepNotes</a> · <a href={url('/glossary/')}>Glossary</a> · <a href={url('/paths/')}>Learning paths</a></p>
   </div>
