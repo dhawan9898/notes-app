@@ -78,6 +78,10 @@ npm run audit           # editorial report (long lessons, takeaway counts, spell
 node scripts/check-quoted-numbers.mjs [path]  # measurements quoted in prose that are missing from the lesson's output blocks (heuristic; run after regenerating a lesson)
 ```
 
+**Claude cloud sessions:** Node's `fetch` needs `NODE_USE_ENV_PROXY=1` for `fetch-runner` and `fetch-linux`, and the hosts `binji.github.io` and `i.copy.sh` must be allowed. The musl sites are blocked; put the same tarball in place first (the pinned SHA-256 still checks it): `curl -fo .cache/vm/musl-1.2.5.tar.gz http://archive.ubuntu.com/ubuntu/pool/universe/m/musl/musl_1.2.5.orig.tar.gz`.
+
+**Failing as of 2026-12-23** (remove each line once fixed): `terminal:verify` on the Linux Exercises lab (`/labs/access.log` is never committed: `authoring/examples/.gitignore` hides it); `test:ui` "every runnable block has a visible Run button" (the test counts label-only `.runbox`es from `offerFragment`). `terminal:verify` "example processes" failed once in CI and passes locally.
+
 ## 4a. The in-browser Linux (terminal and labs)
 
 - **What it is:** the v86 PC emulator (WebAssembly, `npm` package `v86`) running a Buildroot Linux 5.6 with BusyBox (i686) and 128 MiB of RAM; serial console in xterm.js on `/practice/terminal/`. Assets in `public/vm/`: `bzImage`, `seabios.bin`, `vgabios.bin` (downloaded, SHA-256 pinned in `scripts/lib/vm-assets.mjs`) and `labs.cpio` (built: an initramfs unpacked under `/labs`). Booting is on demand (about 5 to 20 seconds); nothing persists.
