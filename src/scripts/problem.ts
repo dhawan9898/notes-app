@@ -1,8 +1,10 @@
 // The problem page: code problems get a function-only editor with Run / Submit; questions get a notes box and self-assessment.
 // Both share the frame: tabs, hints, solution, saved state, and the phone layout.
 import { getDraft, setDraft, addSubmission, submissions, lastSubmission, status, setSolved, practice, type Submission } from './lib/practice';
-import { judge, assemble, countLines, relocateDiagnostics, highlightC, type Judged, type RunLike } from './lib/judge';
+import { judge, assemble, countLines, codeLines, relocateDiagnostics, highlightC, type Judged, type RunLike } from './lib/judge';
 import { createEditor } from './lib/editor';
+import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
+import { watchKeyboard } from './lib/keyboard';
 import { toast, go } from './lib/ui';
 
 type Data = { id: string; kind: 'code' | 'question'; title: string; hints: string[]; next: string; nextTitle: string; lesson: string; prefix?: string; starter?: string; suffix?: string; solution?: string };
@@ -32,10 +34,14 @@ function init(root: HTMLElement) {
   showPane('desc');
 
   /* ---------------- description tabs ---------------- */
+  const answerOpen = () => { root.toggleAttribute('data-answer', !isCode && currentTab === 'solution' && !$('[data-pp-sol]').hidden); };
+  let currentTab = '';
   const tab = (name: string) => {
+    currentTab = name;
     $$('[data-tab]').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     $$('[data-tabpane]').forEach((p) => (p.hidden = p.dataset.tabpane !== name));
     $('.pp-scroll').scrollTop = 0;
+    answerOpen();
   };
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab!)));
 
@@ -56,6 +62,7 @@ function init(root: HTMLElement) {
   $('[data-pp-sol-btn]').addEventListener('click', () => {
     if (isCode && data.solution) $('[data-pp-sol-code]').innerHTML = highlightC(data.solution);
     $('[data-pp-sol-gate]').hidden = true; $('[data-pp-sol]').hidden = false;
+    answerOpen();
   });
   const refreshSolved = () => { $('[data-pp-solved]').hidden = status(data.id) !== 'solved'; };
 
@@ -109,28 +116,40 @@ function init(root: HTMLElement) {
     /* ---------- run and submit ---------- */
     const runBtn = $<HTMLButtonElement>('[data-pp-run]'), submitBtn = $<HTMLButtonElement>('[data-pp-submit]');
     const resBox = $('[data-pp-res]'), resEmpty = $('[data-pp-res-empty]');
-    let active: { cancel: () => void } | null = null;
+    let active: { cancel: () => void } | null = null, starting = false;
     const setBusy = (busy: boolean, label = '') => { runBtn.classList.toggle('running', busy); runBtn.querySelector('span')!.textContent = busy ? 'Stop' : 'Run'; submitBtn.disabled = busy; statusEl.textContent = label; };
 
+    /** The program never ran: say why and offer another go. Nothing is recorded as a submission. */
+    function couldNotRun(message: string, retry: Parameters<typeof showFailure>[3]) {
+      reveal('result'); resEmpty.hidden = true;
+      showFailure(resBox, 'Could not run', message, retry);
+      if (phone.matches && grid.dataset.active !== 'result') $('[data-pp-dot]').hidden = false;
+    }
     async function execute(submit: boolean) {
       if (active) { active.cancel(); return; }
+      if (starting) return;
       const mine = code();
       if (!mine.trim()) { statusEl.textContent = 'The editor is empty'; return; }
-      const runner = await import('./runner');
-      if (runner.isBusy()) { statusEl.textContent = 'Another program is running…'; return; }
       if (draftTimer) saveDraft();
+      starting = true;
+      let runner: typeof import('./runner');
+      try { runner = await import('./runner'); }
+      catch { starting = false; couldNotRun(APP_PART_MISSING, reload); return; }
+      if (runner.isBusy()) { starting = false; statusEl.textContent = 'Another program is running…'; return; }
       setBusy(true, 'Starting…'); reveal('result'); pending(submit ? 'Submitting…' : 'Running…');
       let result: RunLike | null = null, error = '', ms = 0;
       const t0 = performance.now();
       try {
-        const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => setBusy(true, m) });
+        const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => { setBusy(true, m); const p = resBox.querySelector('.pending span'); if (p) p.textContent = m; } });
         active = h; const r = await h.promise; result = r; ms = Math.round(r.timings?.run ?? performance.now() - t0);
       } catch (e) {
         error = (e as Error).message;
-        if (error === 'Cancelled') { active = null; setBusy(false); resBox.hidden = true; resEmpty.hidden = false; return; }
+        if (error === 'Cancelled') { starting = false; active = null; setBusy(false); resBox.hidden = true; resEmpty.hidden = false; return; }
       }
-      active = null; setBusy(false);
-      const j = judge(result, error), lines = countLines(mine);
+      starting = false; active = null; setBusy(false);
+      // only a program that ran too long is the code's verdict; anything else is the app's failure
+      if (!result && !error.startsWith('Stopped:')) { couldNotRun(error, { label: 'Try again', run: () => void execute(submit) }); return; }
+      const j = judge(result, error), lines = codeLines(mine);
       if (j.verdict === 'Compile Error') j.message = relocateDiagnostics(j.message, prefixLines, lines);
       render(j, ms, result?.diagnostics ? relocateDiagnostics(result.diagnostics, prefixLines, lines) : '', submit);
       if (submit) {
@@ -191,13 +210,5 @@ function init(root: HTMLElement) {
     renderSubs(); practice.subscribe(renderSubs);
   }
 
-  /* ---------------- fixed-height screen that follows the visual viewport (keyboard-safe) ---------------- */
-  const vv = window.visualViewport, header = document.querySelector<HTMLElement>('header.topbar');
-  const fit = () => {
-    const h = vv?.height ?? innerHeight, top = header && getComputedStyle(header).position !== 'static' ? Math.min(120, header.getBoundingClientRect().height) : 0;
-    root.style.setProperty('--pp-h', `${Math.max(240, Math.round(h - top))}px`);
-    root.classList.toggle('kb-open', phone.matches && !!vv && innerHeight - vv.height > 140);
-    if (scrollY) scrollTo(0, 0);
-  };
-  vv?.addEventListener('resize', fit); addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
+  watchKeyboard(root, phone);
 }

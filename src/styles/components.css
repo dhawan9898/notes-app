@@ -197,7 +197,7 @@ ol.list, ul.list { list-style: none; padding: 0; margin: 0; }
 .run-stdin { display: block; width: 100%; margin-top: var(--s2); font: 0.85rem var(--mono); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r2); padding: var(--s2) var(--s3); }
 .run-out { margin-top: var(--s3); border: 1px solid var(--line); border-radius: var(--r2); overflow: hidden; background: var(--surface); }
 .ro-sec { padding: var(--s3) var(--s4); border-top: 1px solid var(--line); } .ro-sec:first-child { border-top: 0; } .ro-label { display: block; font-size: 0.72rem; font-weight: 650; color: var(--muted); margin-bottom: 0.25rem; }
-.ro-sec pre { background: none; border: 0; padding: 0; font-size: 0.82rem; white-space: pre-wrap; } .ro-sec.err { background: var(--bad-soft); } .ro-sec.warn { background: var(--warn-soft); }
+.ro-sec pre { background: none; border: 0; padding: 0; font-size: 0.82rem; white-space: pre-wrap; } .ro-sec p { margin: 0 0 var(--s2); font-size: 0.88rem; } .ro-sec.err { background: var(--bad-soft); } .ro-sec.warn { background: var(--warn-soft); }
 .ro-foot { padding: var(--s2) var(--s4); font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); }
 
 /* ------------------------------------------------------------ phones and the app: tab bar, single column */

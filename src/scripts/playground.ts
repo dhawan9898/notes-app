@@ -1,5 +1,6 @@
 // The C playground: the shared editor, a list of examples, Run with standard input, and the code kept in this browser.
 import { createEditor } from './lib/editor';
+import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
 import { createStore, isObj } from './lib/store';
 import { $, $$ } from './lib/ui';
 
@@ -26,13 +27,17 @@ const load = (i: number) => { const e = examples[i]; if (!e) return; ed.set(e.co
 $$('[data-ex]').forEach((b) => b.addEventListener('click', () => load(Number(b.dataset.ex))));
 $('[data-pg-reset]')!.addEventListener('click', () => load(store.get().example));
 
-let active: { cancel: () => void } | null = null;
+let active: { cancel: () => void } | null = null, starting = false;
 runBtn.addEventListener('click', async () => {
   if (active) { active.cancel(); return; }
-  const r = await import('./runner');
-  if (r.isBusy()) return;
+  if (starting) return;
+  starting = true;
+  let r: typeof import('./runner');
+  try { r = await import('./runner'); }
+  catch { starting = false; store.flush(); showFailure(out, 'Could not run', APP_PART_MISSING, reload); return; }
+  if (r.isBusy()) { starting = false; return; }
   runBtn.classList.add('running'); runBtn.querySelector('span')!.textContent = 'Stop'; status.textContent = 'Starting…'; out.hidden = true;
   try { const h = r.run(ed.get(), { stdin: stdin.value, onStatus: (m) => (status.textContent = m) }); active = h; r.renderResult(out, await h.promise); }
-  catch (e) { if ((e as Error).message !== 'Cancelled') r.renderError(out, (e as Error).message); }
-  finally { active = null; runBtn.classList.remove('running'); runBtn.querySelector('span')!.textContent = 'Run'; status.textContent = ''; }
+  catch (e) { if ((e as Error).message !== 'Cancelled') r.renderError(out, (e as Error).message, () => runBtn.click()); }
+  finally { starting = false; active = null; runBtn.classList.remove('running'); runBtn.querySelector('span')!.textContent = 'Run'; status.textContent = ''; }
 });
