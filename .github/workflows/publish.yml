@@ -123,7 +123,7 @@ jobs:
 
       - name: Build the site with base path / and copy it into the Android project
         if: steps.ver.outputs.release == 'true'
-        run: npm run build && npx cap sync android
+        run: npm run build && npm run check:dist && npx cap sync android
 
       - name: Restore private signing key (optional)
         if: steps.ver.outputs.release == 'true'

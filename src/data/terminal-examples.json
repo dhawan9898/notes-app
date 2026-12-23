@@ -84,7 +84,7 @@
   "commands": [
    "sleep 100 & echo started $!",
    "ps | grep sleep",
-   "kill $!; wait",
+   "kill $!; wait $! || true",
    "ps | grep \"[s]leep 100\" || echo \"sleep is gone\""
   ]
  },
