@@ -29,7 +29,7 @@ async function session(commands, dir) {
     else if (BAD_OUTPUT.test(out)) problems.push(`suspicious output for: ${cmd}\n      ${out.split('\n')[0]}`);
   }
   // A command can make the shell exit; init starts a new one only when more input arrives, so ask after the last command.
-  // A reader would see the boot banner again and lose their directory and variables.
+  // Seen with this runner's quiet shell (line editing off), not with line editing on as in the app; it still spoils the run.
   if ((await shellPid()) !== shell) {
     problems.push('the shell restarted or stopped answering during this session');
     await vm.run("stty -echo; export PS1='' TERM=dumb").catch(() => {});        // quiet again, so later sessions are judged alone
