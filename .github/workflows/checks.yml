@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 5 * * 1"        # weekly link check, Monday 05:17 UTC
   workflow_dispatch:
+  workflow_call:                # publish.yml runs the build job as its release gate
+    inputs:
+      gate:
+        type: boolean
+        default: false
 jobs:
   build:
     if: github.event_name != 'schedule'
@@ -53,7 +58,8 @@ jobs:
         env:
           BASE: /${{ github.event.repository.name }}
   links:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Never part of the release gate: a dead external link must not block publishing.
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

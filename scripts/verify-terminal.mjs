@@ -19,12 +19,17 @@ let bad = 0;
 async function session(commands, dir) {
   const problems = [];
   await vm.run(`rm -rf ${dir}; mkdir -p ${dir}; cd /labs`);
+  const shellPid = async () => (await vm.run('echo $$')).output.trim();
+  const shell = await shellPid();
   for (const cmd of commands) {
     let r; try { r = await vm.run(cmd, { timeout: 20000 }); } catch (e) { problems.push(`timeout: ${cmd}`); break; }
     const out = clean(r.output);
     if (r.rc !== 0) problems.push(`exit ${r.rc}: ${cmd}\n      ${out.split('\n').slice(0, 3).join('\n      ')}`);
     else if (BAD_OUTPUT.test(out)) problems.push(`suspicious output for: ${cmd}\n      ${out.split('\n')[0]}`);
   }
+  // A command can make the shell exit; init starts a new one only when more input arrives, so ask after the last command.
+  // A reader would see the boot banner again and lose their directory and variables.
+  if ((await shellPid()) !== shell) problems.push('the shell restarted during this session');
   return problems;
 }
 
