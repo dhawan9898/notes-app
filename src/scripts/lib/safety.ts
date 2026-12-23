@@ -1,6 +1,6 @@
 // Safety copies: whole snapshots of the reader's data, kept in IndexedDB (which has far more room than localStorage).
 // One is made each day the app is opened, and before anything replaces or erases data. Each can be restored.
-import { snapshot, readBackup, applyBackup, counts, describe, FORMAT, type Result } from './backup';
+import { snapshot, readBackup, applyBackup, holdsAnything, counts, describe, FORMAT, type Result } from './backup';
 
 export type Reason = 'auto' | 'before-import' | 'before-erase' | 'before-restore';
 export type Copy = { id: number; ts: number; reason: Reason; summary: string; data: string };
@@ -8,7 +8,10 @@ export const REASONS: Record<Reason, string> = { auto: 'Daily copy', 'before-imp
 const KEEP_DAILY = 7, KEEP_OTHER = 6;
 
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
-async function store<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => Promise<T>): Promise<T> {
+/** A database that never answers must not leave Import or Erase hanging without a word. */
+const within = <T>(ms: number, p: Promise<T>) => Promise.race([p, new Promise<never>((_, fail) => setTimeout(() => fail(new Error('timeout')), ms))]);
+const store = <T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => Promise<T>) => within(5000, transaction(mode, run));
+async function transaction<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => Promise<T>): Promise<T> {
   const open = indexedDB.open('dn-safety', 1);
   open.onupgradeneeded = () => open.result.createObjectStore('copies', { keyPath: 'id', autoIncrement: true });
   const db = await done(open);
@@ -28,7 +31,9 @@ export async function listCopies(): Promise<Copy[]> {
 export async function saveCopy(reason: Reason): Promise<boolean> {
   try {
     const all = snapshot(), n = counts(all);
-    if (!n.done && !n.solved && !n.code && !Object.keys(all.progress.scroll).length) return true;
+    // before something is replaced, anything counts; a daily copy is for work, so that empty days do not push good ones out
+    const work = n.done || n.solved || n.code || Object.keys(all.progress.scroll).length;
+    if (reason === 'auto' ? !work : !holdsAnything(all)) return true;
     const data = JSON.stringify({ format: FORMAT, v: 1, ...all });
     await store('readwrite', async (s) => {
       const copies = (await done(s.getAll() as IDBRequest<Copy[]>)).sort(newestFirst);

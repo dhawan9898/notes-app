@@ -65,8 +65,9 @@ $('[data-reset]')?.addEventListener('click', async () => {
   if (!confirm('Erase all progress and saved code on this device? A safety copy is kept, so you can undo this.')) return;
   if (!(await saveCopy('before-erase')) && !confirm('A safety copy could not be made. Erase anyway? This cannot be undone.')) return;
   const before = snapshot();
-  if (resetAll()) toast('Progress and saved code erased', undo(before), 12000);
-  else toast('Some data could not be erased: storage is blocked, or it was written by a newer version.', undefined, 9000);
+  const r = resetAll();
+  if (r.ok) toast('Progress and saved code erased', undo(before), 12000);
+  else toast(r.reason, undefined, 9000);
   changed();
 });
 

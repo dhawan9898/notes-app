@@ -162,7 +162,7 @@ function init(root: HTMLElement) {
       let stored: boolean | undefined;
       if (submit) {
         stored = addSubmission(data.id, { verdict: j.verdict, passed: j.passed, total: j.total, ms, code: mine }, since);
-        known = getDraft(data.id);
+        if (getDraft(data.id) === mine) known = mine;   // else the draft is newer, or from another tab: not seen by this page
         const what = j.verdict === 'Accepted' ? 'Accepted' : 'Submitted';
         if (stored) flash(`${what}: code saved`); else { flash(NOT_SAVED); unsaved(what); }
       }

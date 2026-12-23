@@ -22,7 +22,7 @@ function save(why?: Version['why'], defer = false, example?: number) {
   known = next;
   return store.update((s) => {
     const old = { code: s.code, stdin: s.stdin };
-    if (isWritten(s) && !sameText(old, next) && !isExample(old) && (why || !sameText(old, prev))) s.kept = addVersions(s.kept, { ts: s.ts ?? Date.now(), text: old.code, stdin: old.stdin, why: why ?? 'elsewhere' });
+    if (isWritten(s) && !sameText(old, next) && !isExample(old) && (why || !sameText(old, prev))) s.kept = addVersions(s.kept, [{ ts: s.ts ?? Date.now(), text: old.code, stdin: old.stdin, why: why ?? 'elsewhere' }]);
     s.code = next.code; s.stdin = next.stdin; s.ts = Date.now(); if (example !== undefined) s.example = example;
   }, { defer });
 }

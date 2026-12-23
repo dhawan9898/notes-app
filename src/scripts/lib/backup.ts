@@ -5,7 +5,7 @@ import { practice, MAX_SUBMISSIONS, type Practice, type Rec, type Submission, ty
 import { playground, isWritten, type Playground } from './playground';
 import { settings, isSettings, emptySettings, type Settings } from './settings';
 import { isObj, type Store } from './store';
-import { addVersions, isVersion, same } from './versions';
+import { addVersions, isVersion, same, MAX_MERGED } from './versions';
 
 export const FORMAT = 'deepnotes-backup';
 export type Backup = { progress?: Progress; practice?: Practice; settings?: Settings; playground?: Playground };
@@ -55,7 +55,7 @@ function readRec(v: unknown, c: Count): Rec | null {
   if (num(v.draftTs)) rec.draftTs = num(v.draftTs);
   if (num(v.solved)) rec.solved = num(v.solved);
   if (num(v.review)) rec.review = num(v.review);
-  if (Array.isArray(v.kept)) rec.kept = addVersions([], ...v.kept.filter(isVersion));
+  if (Array.isArray(v.kept)) rec.kept = addVersions([], v.kept.filter(isVersion), MAX_MERGED);
   return rec;
 }
 function readPractice(v: unknown, c: Count): Practice | null {
@@ -68,7 +68,7 @@ function readPlayground(v: unknown): Playground | null {
   if (!isObj(v) || typeof v.code !== 'string' || typeof v.stdin !== 'string') return null;
   const out: Playground = { code: v.code, stdin: v.stdin, example: num(v.example) };
   if (num(v.ts)) out.ts = num(v.ts);
-  if (Array.isArray(v.kept)) out.kept = addVersions([], ...v.kept.filter(isVersion));
+  if (Array.isArray(v.kept)) out.kept = addVersions([], v.kept.filter(isVersion), MAX_MERGED);
   return out;
 }
 function readSettings(v: unknown): Settings | null {
@@ -113,7 +113,8 @@ function mergeRec(a: Rec, b: Rec): Rec {
   const out: Rec = { subs };
   if (win.draft !== undefined) { out.draft = win.draft; if (win.draftTs) out.draftTs = win.draftTs; }
   const lost = lose.draft !== undefined && !same(lose.draft, win.draft ?? '') && !subs.some((s) => same(s.code, lose.draft!));
-  const kept = addVersions(a.kept, ...(b.kept ?? []), ...(lost ? [{ ts: lose.draftTs ?? 0, text: lose.draft!, why: 'import' as const }] : []));
+  // stamped with the time of the merge, so the cap on the list cannot drop it at once
+  const kept = addVersions(a.kept, [...(b.kept ?? []), ...(lost ? [{ ts: Date.now(), text: lose.draft!, why: 'import' as const }] : [])], MAX_MERGED);
   if (kept.length) out.kept = kept;
   // the latest mark counts: "Review again" after "I got it" (or the other way round)
   const solved = [a.solved, b.solved].filter((x): x is number => !!x), review = Math.max(a.review ?? 0, b.review ?? 0);
@@ -130,7 +131,7 @@ function mergePlayground(a: Playground, b: Playground): Playground {
   if (!isWritten(a)) return b;
   const [win, lose] = (b.ts ?? 0) > (a.ts ?? 0) ? [b, a] : [a, b];
   const lost = !same(lose.code, win.code) || lose.stdin !== win.stdin;
-  const kept = addVersions(a.kept, ...(b.kept ?? []), ...(lost ? [{ ts: lose.ts ?? 0, text: lose.code, stdin: lose.stdin, why: 'import' as const }] : []));
+  const kept = addVersions(a.kept, [...(b.kept ?? []), ...(lost ? [{ ts: Date.now(), text: lose.code, stdin: lose.stdin, why: 'import' as const }] : [])], MAX_MERGED);
   return { ...win, ...(kept.length ? { kept } : {}) };
 }
 function mergeSettings(a: Settings, b: Settings): Settings {
@@ -169,26 +170,35 @@ export function preview(here: Backup, file: Backup): { adds: Counts; onlyHere: C
 export const describe = (c: Counts) => `${c.done} completed ${c.done === 1 ? 'lesson or lab' : 'lessons and labs'}, ${c.solved} solved ${c.solved === 1 ? 'problem' : 'problems'}, code saved in ${c.code} ${c.code === 1 ? 'place' : 'places'}`;
 
 /* ---------------------------------------------------------------- applying: all of it or none of it */
-export function applyBackup(file: Backup, mode: Mode): Result {
-  PARTS.forEach((part) => STORES[part].flush());
-  const before = snapshot(), next: Backup = mode === 'merge' ? merge(before, file) : file;
-  const written: (typeof PARTS)[number][] = [];
-  for (const part of PARTS) {
-    const data = next[part];
-    if (data === undefined) continue;
-    const store = STORES[part] as unknown as Store<unknown>;
-    if (!store.replace(data)) {
-      const locked = store.state === 'locked';
-      for (const done of written.reverse()) (STORES[done] as unknown as Store<unknown>).replace(before[done]);
-      return { ok: false, reason: locked ? 'Data from a newer version of DeepNotes is stored here, so nothing was changed. Update the app or reload first.' : 'Could not save: storage is full or blocked. Nothing was changed.' };
+const LOCKED = 'Data from a newer version of DeepNotes is stored here, so nothing was changed. Update the app or reload first.';
+/** Runs `write` on each part in turn. If one fails, the parts already written are put back. */
+function allOrNothing(parts: (typeof PARTS)[number][], write: (part: (typeof PARTS)[number], store: Store<unknown>) => boolean): Result {
+  const at = (part: (typeof PARTS)[number]) => STORES[part] as unknown as Store<unknown>;
+  parts.forEach((part) => at(part).flush());
+  if (parts.some((part) => { at(part).get(); return at(part).state === 'locked'; })) return { ok: false, reason: LOCKED };
+  const before = snapshot(), written: (typeof PARTS)[number][] = [];
+  for (const part of parts) {
+    if (!write(part, at(part))) {
+      const back = written.reverse().map((done) => at(done).replace(before[done])).every(Boolean);
+      return { ok: false, reason: back ? 'Could not save: storage is full or blocked. Nothing was changed.' : 'Could not save: storage is full or blocked. Some data was changed: restore the latest safety copy.' };
     }
     written.push(part);
   }
   return { ok: true };
+}
+export function applyBackup(file: Backup, mode: Mode): Result {
+  PARTS.forEach((part) => STORES[part].flush());
+  const next: Backup = mode === 'merge' ? merge(snapshot(), file) : file;
+  return allOrNothing(PARTS.filter((part) => next[part] !== undefined), (part, store) => store.replace(next[part]));
 }
 export function importAll(text: string, mode: Mode = 'merge'): Result {
   const r = readBackup(text);
   return r.ok ? applyBackup(r.data, mode) : r;
 }
 /** Erases progress, saved code and the playground. Settings stay. */
-export function resetAll(): boolean { return [progress.reset(), practice.reset(), playground.reset()].every(Boolean); }
+export const resetAll = (): Result => allOrNothing(['progress', 'practice', 'playground'], (_, store) => store.reset());
+/** True if anything differs from a device that was never used. */
+export function holdsAnything(b: Required<Backup>): boolean {
+  const { done, scroll, days, last } = b.progress;
+  return !!(last || Object.keys(done).length || Object.keys(scroll).length || Object.keys(days).length || Object.keys(b.practice.p).length) || isWritten(b.playground) || JSON.stringify(b.settings) !== JSON.stringify(emptySettings());
+}

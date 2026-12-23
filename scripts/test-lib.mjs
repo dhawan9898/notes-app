@@ -49,7 +49,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   ok(s.state === 'locked' && s.update((d) => { d.n = 1; }) === false && mem.get('t:a') === '{three', 'data that cannot be copied is left where it is');
   mem.clear(); mem.set('t:a', '{oops'); full = true; s = mk(); s.get(); full = false; ok(s.state === 'locked' && s.update((d) => { d.n = 1; }) === false && mem.get('t:a') === '{oops', 'also when storage is too full to copy it');
   mem.clear(); mem.set('t:a', JSON.stringify({ v: 2, data: { n: 1 } })); s = mk(); s.get(); full = true;
-  ok(s.update((d) => { d.n = 2; }) === false && s.replace({ n: 9 }) === false && s.get().n === 2, 'a full storage is reported by update and replace, and replace changes nothing');
+  ok(s.update((d) => { d.n = 2; }) === false && s.replace({ n: 9 }) === false && s.reset() === false && s.get().n === 2, 'a full storage is reported by update, replace and reset, and the last two change nothing');
   full = false;
   mem.clear(); s = mk(); s.update((d) => { d.a = 1; }); mem.set('t:a', JSON.stringify({ v: 2, data: { n: 0, b: 1 } })); s.update((d) => { d.c = 1; });
   ok(JSON.stringify(s.get()) === JSON.stringify({ n: 0, b: 1, c: 1 }), 'a change is applied to what is stored now, not to a stale copy');
@@ -111,6 +111,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   q.setDraft('c/x', 'typed', { known: 'other' }); ok(q.versions('c/x').length === 1, 'ordinary typing keeps nothing');
   q.setDraft('c/x', 'stale page', { known: 'other' }); ok(q.versions('c/x')[0].text === 'typed' && q.versions('c/x')[0].why === 'elsewhere', 'a draft changed elsewhere is kept before being written over');
   for (let i = 0; i < 30; i++) q.setDraft('c/x', 'v' + i, { why: 'loaded' }); ok(q.versions('c/x').length === 10 && q.versions('c/x')[0].text === 'v28', 'kept drafts are capped, newest first');
+  q.setDraft('c/n', 'from the other tab'); q.setDraft('c/n', 'this tab', { known: undefined });
+  ok(q.versions('c/n')[0]?.text === 'from the other tab', 'also when this page opened before there was any draft');
   q.setDraft('c/y', 'newer edit'); q.addSubmission('c/y', { verdict: 'Accepted', passed: 1, total: 1, ms: 1, code: 'submitted' }, Date.now() - 1000);
   ok(q.getDraft('c/y') === 'newer edit' && q.lastSubmission('c/y').code === 'submitted', 'a submission does not replace a draft edited while it ran');
   q.setSolved('c/q', true); q.setReview('c/q'); ok(q.status('c/q') === 'review' && q.solvedCount(['c/q']) === 0, '"Review again" is remembered');
@@ -145,7 +147,14 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   const r = lib.importAll(file({ progress: { done: { zz: 1 }, scroll: {}, days: {} }, practice: { p: { big: { subs: [], draft: 'y'.repeat(5000) } } } }));
   globalThis.localStorage.setItem = set;
   ok(!r.ok && /storage/.test(r.reason) && lib.exportAll().replace(/"exported".*\n/, '') === before && !JSON.parse(mem.get('dn:progress')).data.done.zz, 'an import that does not fit changes nothing and says so');
-  ok(lib.resetAll() && !data().playground && !Object.keys(data().practice.p).length, 'erase clears the playground too');
+  const full10 = { p: { p9: { draft: 'local', draftTs: 500, subs: [], kept: Array.from({ length: 10 }, (_, i) => ({ ts: 1000 + i, text: 'k' + i, why: 'reset' })) } } };
+  lib.importAll(file({ practice: full10 }), 'replace'); lib.importAll(file({ practice: { p: { p9: { draft: 'from the file', draftTs: 1, subs: [] } } } }));
+  ok(data().practice.p.p9.kept.some((v) => v.text === 'from the file') && data().practice.p.p9.kept.length === 11, 'the losing draft is kept even when the list is full');
+  const real = globalThis.localStorage.setItem, held = lib.exportAll().replace(/"exported".*\n/, '');
+  globalThis.localStorage.setItem = (k, v) => { if (k === 'dn:playground') throw new Error('blocked'); real(k, v); };
+  const erased = lib.resetAll(); globalThis.localStorage.setItem = real;
+  ok(!erased.ok && lib.exportAll().replace(/"exported".*\n/, '') === held, 'an erase that cannot finish erases nothing');
+  ok(lib.resetAll().ok && !data().playground && !Object.keys(data().practice.p).length, 'erase clears the playground too');
 }
 /* ---- judge (see src/scripts/lib/judge.ts) */
 {

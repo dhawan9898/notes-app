@@ -189,3 +189,15 @@ test('"Review again" is remembered', async ({ page }) => {
   await page.goto('./practice/');
   await expect(page.locator(`[data-pr][data-id="${id}"] [data-status], [data-pr][data-id="${id}"][data-status]`).first()).toHaveAttribute('data-state', 'review');
 });
+
+test('a draft saved in another tab is kept, not written over', async ({ page }) => {
+  await page.goto(`./${PROBLEM}`);
+  const other = await page.context().newPage();
+  await other.goto(`./${PROBLEM}`);
+  await openWork(page); await openWork(other);
+  await other.locator('[data-ed-ta]').fill(OLD);
+  await expect.poll(async () => (await stored(other, 'dn:practice'))?.p[ID].draft).toBe(OLD);
+  await page.locator('[data-ed-ta]').fill(MINE);
+  await expect.poll(async () => (await stored(page, 'dn:practice')).p[ID].draft).toBe(MINE);
+  expect((await stored(page, 'dn:practice')).p[ID].kept[0].text).toBe(OLD);
+});

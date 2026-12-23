@@ -25,7 +25,7 @@ export const versions = (id: string): Version[] => practice.get().p[id]?.kept ??
 function keepDraft(r: Rec, next: string, why: Version['why'], starter?: string) {
   const old = r.draft;
   if (old === undefined || same(old, next) || (starter !== undefined && same(old, starter)) || r.subs.some((s) => same(s.code, old))) return;
-  r.kept = addVersions(r.kept, { ts: r.draftTs ?? Date.now(), text: old, why });
+  r.kept = addVersions(r.kept, [{ ts: r.draftTs ?? Date.now(), text: old, why }]);
 }
 
 /**
@@ -36,7 +36,7 @@ export function setDraft(id: string, text: string, o: { known?: string; why?: Ve
   return practice.update((d) => {
     const r = rec(d, id);
     if (o.why) keepDraft(r, text, o.why, o.starter);
-    else if (o.known !== undefined && r.draft !== o.known) keepDraft(r, text, 'elsewhere', o.starter);
+    else if ('known' in o && r.draft !== o.known) keepDraft(r, text, 'elsewhere', o.starter); // `known: undefined`: this page saw no draft
     r.draft = text; r.draftTs = Date.now();
   });
 }

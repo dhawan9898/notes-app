@@ -17,7 +17,7 @@ export interface Store<T> {
   update(fn: (draft: T) => void, opts?: { defer?: boolean }): boolean;
   /** Replaces the data. Returns false and changes nothing if the data is invalid or cannot be written. */
   replace(next: T): boolean;
-  /** Empties the store. Returns false if the key is locked or the empty data cannot be written. */
+  /** Empties the store. Returns false and changes nothing if the key is locked or cannot be written. */
   reset(): boolean;
   flush(): boolean;
   subscribe(fn: () => void): () => void;
@@ -167,10 +167,9 @@ export function createStore<T>(o: StoreOptions<T>): Store<T> {
     reset() {
       current();
       if (state === 'locked') return false;
-      clearTimeout(timer); cache = o.empty(); pending = [];
-      const saved = write(cache);
-      if (!saved) pending = [() => {}];
-      notify(); return saved;
+      const next = o.empty();
+      if (!write(next)) return false;
+      clearTimeout(timer); cache = next; pending = []; notify(); return true;
     },
     flush: () => persist(),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
