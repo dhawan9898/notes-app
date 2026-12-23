@@ -1,31 +1,59 @@
 // The C playground: the shared editor, a list of examples, Run with standard input, and the code kept in this browser.
 import { createEditor } from './lib/editor';
 import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
-import { createStore, isObj } from './lib/store';
-import { $, $$ } from './lib/ui';
+import { playground as store, isWritten } from './lib/playground';
+import { addVersions, same, type Version } from './lib/versions';
+import { renderVersions } from './lib/versions-list';
+import { $, $$, toast } from './lib/ui';
 
 type Example = { title: string; blurb: string; code: string; stdin: string };
-type Saved = { code: string; stdin: string };
 const examples: Example[] = JSON.parse(document.getElementById('pg-data')!.textContent || '[]');
-const store = createStore<Saved & { example: number }>({
-  key: 'dn:playground', version: 1, empty: () => ({ code: examples[0]?.code ?? '', stdin: examples[0]?.stdin ?? '', example: 0 }),
-  check: (d): d is Saved & { example: number } => isObj(d) && typeof d.code === 'string' && typeof d.stdin === 'string' && typeof d.example === 'number',
-  legacy: { key: 'deepnotes:playground:v1', convert: (r) => (isObj(r) && typeof r.code === 'string' ? { code: r.code, stdin: String(r.stdin ?? ''), example: 0 } : null) },
-});
 const root = $('[data-playground]')!;
 const stdin = $<HTMLTextAreaElement>('[data-pg-stdin]')!, out = $('[data-pg-out]')!, status = $('[data-pg-status]')!, runBtn = $<HTMLButtonElement>('[data-pg-run]')!;
 const mark = (i: number) => $$('[data-ex]').forEach((b) => b.classList.toggle('on', Number(b.dataset.ex) === i));
-const ed = createEditor(root, {
-  symbols: $('.symbols'),
-  onInput: () => store.update((s) => { s.code = ed.get(); }, { defer: true }),
-  onRun: () => runBtn.click(),
-});
+
+type Text = { code: string; stdin: string };
+let known: Text;                                              // what this page last saw stored
+const sameText = (a: Text, b: Text) => same(a.code, b.code) && a.stdin === b.stdin;
+const isExample = (t: Text) => examples.some((e) => sameText(e, t));
+
+/** Saves what is in the editor. What it replaces is kept when `why` is given, or when it was changed somewhere else. */
+function save(why?: Version['why'], defer = false, example?: number) {
+  const next = { code: ed.get(), stdin: stdin.value }, prev = known;
+  known = next;
+  return store.update((s) => {
+    const old = { code: s.code, stdin: s.stdin };
+    if (isWritten(s) && !sameText(old, next) && !isExample(old) && (why || !sameText(old, prev))) s.kept = addVersions(s.kept, [{ ts: s.ts ?? Date.now(), text: old.code, stdin: old.stdin, why: why ?? 'elsewhere' }]);
+    s.code = next.code; s.stdin = next.stdin; s.ts = Date.now(); if (example !== undefined) s.example = example;
+  }, { defer });
+}
+let dismissUndo: () => void = () => {};                        // the Undo message would cover the symbol keys while typing
+const onInput = () => { dismissUndo(); dismissUndo = () => {}; save(undefined, true); };
+const ed = createEditor(root, { symbols: $('.symbols'), onInput, onRun: () => runBtn.click() });
+
 const s0 = store.get();
-ed.set(s0.code); stdin.value = s0.stdin; mark(s0.example);
-stdin.addEventListener('input', () => store.update((s) => { s.stdin = stdin.value; }, { defer: true }));
-const load = (i: number) => { const e = examples[i]; if (!e) return; ed.set(e.code); stdin.value = e.stdin; out.hidden = true; mark(i); store.update((s) => { s.code = e.code; s.stdin = e.stdin; s.example = i; }); };
+const first = isWritten(s0) ? { code: s0.code, stdin: s0.stdin } : { code: examples[0]?.code ?? '', stdin: examples[0]?.stdin ?? '' };
+ed.set(first.code); stdin.value = first.stdin; mark(s0.example);
+known = isWritten(s0) ? { code: s0.code, stdin: s0.stdin } : { code: ed.get(), stdin: stdin.value };
+stdin.addEventListener('input', onInput);
+
+/** Puts other code in the editor. The code it replaces is kept and can be put back. */
+function swap(next: Text, why: Version['why'], message = '', example?: number) {
+  const prev = { code: ed.get(), stdin: stdin.value }, prevExample = store.get().example;
+  if (!sameText(prev, known)) save();
+  ed.set(next.code); stdin.value = next.stdin; out.hidden = true;
+  if (example !== undefined) mark(example);
+  const saved = save(why, false, example);
+  if (!saved) toast('Could not save: storage is full or blocked', undefined, 9000);
+  else if (message && !sameText(prev, { code: ed.get(), stdin: stdin.value })) dismissUndo = toast(message, { label: 'Undo', run: () => { swap(prev, 'restored', '', prevExample); mark(prevExample); } }, 10000);
+}
+const load = (i: number) => { const e = examples[i]; if (e) swap(e, 'loaded', `Loaded "${e.title}"`, i); };
 $$('[data-ex]').forEach((b) => b.addEventListener('click', () => load(Number(b.dataset.ex))));
 $('[data-pg-reset]')!.addEventListener('click', () => load(store.get().example));
+
+const keptBox = $('[data-pg-kept]')!;
+const renderKept = () => renderVersions(keptBox, store.get().kept ?? [], (v) => swap({ code: v.text, stdin: v.stdin ?? '' }, 'restored', 'Restored an earlier version'));
+renderKept(); store.subscribe(renderKept);
 
 let active: { cancel: () => void } | null = null, starting = false;
 runBtn.addEventListener('click', async () => {

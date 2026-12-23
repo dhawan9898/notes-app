@@ -55,12 +55,13 @@ function continueLinks() {
     if (scope === 'all' && !prefixes.length && pl && lessons.some((l) => startsWithAny(l.i, pl.p) && !(l.i in p.done))) { prefixes = pl.p; fromPlan = true; }
     // in prefix order (a path can mix tracks), then lesson order inside each module
     const pool = prefixes.length ? prefixes.flatMap((pre) => lessons.filter((l) => l.i.startsWith(pre))) : lessons.filter((l) => scope === 'all' || l.r === scope);
-    const last = p.last && !(p.last.id in p.done) && pool.some((l) => l.i === p.last!.id) ? p.last : undefined;
-    const next = last ? { i: last.id, t: last.title, u: last.href.replace(base(), '') } : pool.find((l) => !(l.i in p.done));
+    // the link is built from the lesson id: a stored path belongs to the device that wrote it (website or app)
+    const last = p.last && !(p.last.id in p.done) ? pool.find((l) => l.i === p.last!.id) : undefined;
+    const next = last ?? pool.find((l) => !(l.i in p.done));
     const label = $('[data-continue-label]', a), title = $('[data-continue-title]', a);
     a.hidden = false;
     if (next) {
-      a.href = last ? last.href : href(next.u);
+      a.href = href(next.u);
       if (label) label.textContent = last ? 'Continue reading' : Object.keys(p.done).length ? (fromPlan ? 'Next in your plan' : 'Up next') : fromPlan ? 'Your first lesson' : 'Start here';
       if (title) title.textContent = next.t;
       // track page: open the module that holds the next lesson so the reader sees where they are
@@ -69,7 +70,6 @@ function continueLinks() {
     else a.hidden = true;
   });
 }
-const base = () => href('').replace(/\/$/, '');
 
 function stats() {
   const p = progress.get(), validDone = lessons.filter((l) => l.i in p.done);

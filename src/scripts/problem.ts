@@ -1,6 +1,8 @@
 // The problem page: code problems get a function-only editor with Run / Submit; questions get a notes box and self-assessment.
 // Both share the frame: tabs, hints, solution, saved state, and the phone layout.
-import { getDraft, setDraft, addSubmission, submissions, lastSubmission, status, setSolved, practice, type Submission } from './lib/practice';
+import { getDraft, setDraft, addSubmission, submissions, lastSubmission, versions, status, marks, setMarks, setSolved, setReview, practice, type Submission } from './lib/practice';
+import { same, type Version } from './lib/versions';
+import { renderVersions } from './lib/versions-list';
 import { judge, assemble, countLines, codeLines, relocateDiagnostics, highlightC, type Judged, type RunLike } from './lib/judge';
 import { createEditor } from './lib/editor';
 import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
@@ -51,6 +53,9 @@ function init(root: HTMLElement) {
   const flash = (msg: string) => { savedLabel.textContent = msg; savedLabel.classList.add('on'); clearTimeout(flashTimer); flashTimer = setTimeout(() => savedLabel.classList.remove('on'), 2200); };
   const statusEl = $('[data-pp-status]');
 
+  const NOT_SAVED = 'Could not save (storage is full or blocked)';
+  const unsaved = (what: string) => toast(`${what}, but NOT saved: storage is full or blocked`, undefined, 9000);
+
   /* ---------------- hints and solution ---------------- */
   let shown = 0;
   const hintList = $('[data-pp-hints]'), hintBtn = $<HTMLButtonElement>('[data-pp-hint-btn]');
@@ -73,14 +78,28 @@ function init(root: HTMLElement) {
   function initQuestion() {
     const ta = $<HTMLTextAreaElement>('[data-notes]');
     ta.value = getDraft(data.id) ?? '';
-    ta.addEventListener('input', () => { clearTimeout(draftTimer); savedLabel.classList.remove('on'); draftTimer = setTimeout(() => { flash(setDraft(data.id, ta.value) ? 'Saved' : 'Could not save'); draftTimer = undefined; }, 700); });
-    const save = () => { if (draftTimer) { clearTimeout(draftTimer); draftTimer = undefined; setDraft(data.id, ta.value); } };
+    let known = getDraft(data.id);                       // what this page last saw stored
+    const write = (why?: Version['why']) => { const ok = setDraft(data.id, ta.value, { known, why }); known = ta.value; return ok; };
+    const flush = () => { draftTimer = undefined; flash(write() ? 'Saved' : NOT_SAVED); };
+    ta.addEventListener('input', () => { clearTimeout(draftTimer); savedLabel.classList.remove('on'); draftTimer = setTimeout(flush, 700); });
+    const save = () => { if (draftTimer) { clearTimeout(draftTimer); flush(); } };
     addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+    const keptBox = $('[data-q-kept]');
+    const renderKept = () => renderVersions(keptBox, versions(data.id), (v) => { save(); ta.value = v.text; flash(write('restored') ? 'Restored' : NOT_SAVED); });
+    renderKept(); practice.subscribe(renderKept);
     $('[data-q-got]').addEventListener('click', () => {
-      save(); setSolved(data.id, true);
+      save();
+      if (!setSolved(data.id, true)) return unsaved('Marked as solved');
       toast('Marked as solved', data.next ? { label: 'Next problem →', run: () => go(data.next) } : undefined);
     });
-    $('[data-q-review]').addEventListener('click', () => { setSolved(data.id, false); tab('solution'); reveal('desc'); toast('Marked for review'); });
+    $('[data-q-review]').addEventListener('click', () => {
+      save();
+      const before = marks(data.id);
+      const saved = setReview(data.id);
+      tab('solution'); reveal('desc');
+      if (!saved) return unsaved('Marked for review');
+      toast('Marked for review', { label: 'Undo', run: () => setMarks(data.id, before) });
+    });
     statusEl.textContent = '';
   }
 
@@ -88,16 +107,24 @@ function init(root: HTMLElement) {
   function initCode() {
     const prefix = data.prefix!, suffix = data.suffix!, starter = data.starter!;
     const prefixLines = countLines(prefix);
-    const ed = createEditor(root, { symbols: root.querySelector('.symbols'), onInput: () => { clearTimeout(draftTimer); savedLabel.classList.remove('on'); draftTimer = setTimeout(saveDraft, 700); }, onRun: () => runBtn.click(), onSubmit: () => submitBtn.click(), onSave: () => saveDraft() });
+    const ed = createEditor(root, { symbols: root.querySelector('.symbols'), onInput: () => { dismissUndo(); dismissUndo = () => {}; clearTimeout(draftTimer); savedLabel.classList.remove('on'); draftTimer = setTimeout(saveDraft, 700); }, onRun: () => runBtn.click(), onSubmit: () => submitBtn.click(), onSave: () => saveDraft() });
     const code = () => ed.get();
+    let dismissUndo: () => void = () => {};              // the Undo message would cover the symbol keys while typing
     syncEditor = ed.sync;
-    const setCodeText = (text: string, announce = '') => { ed.set(text); if (announce) flash(announce); };
-    const saveDraft = () => { clearTimeout(draftTimer); draftTimer = undefined; flash(setDraft(data.id, code()) ? 'Saved' : 'Could not save (storage is full or blocked)'); };
-    const normal = (s: string) => s.replace(/\n*$/, '\n');
+    let known = getDraft(data.id);                       // what this page last saw stored
+    const write = (why?: Version['why']) => { const ok = setDraft(data.id, code(), { known, why, starter }); known = code(); return ok; };
+    const saveDraft = () => { clearTimeout(draftTimer); draftTimer = undefined; flash(write() ? 'Saved' : NOT_SAVED); };
 
-    const saved = getDraft(data.id);
-    setCodeText(saved ?? starter);
-    if (saved !== undefined && normal(saved) !== normal(starter)) flash('Restored your saved code');
+    ed.set(known ?? starter);
+    if (known !== undefined && !same(known, starter)) flash('Restored your saved code');
+    /** Puts other code in the editor. The draft it replaces is kept (Submissions tab) and can be put back. */
+    function swap(text: string, why: Version['why'], message = '') {
+      const prev = code();
+      if (draftTimer) saveDraft();
+      ed.set(text);
+      if (!write(why)) flash(NOT_SAVED); else if (message) flash(message);
+      if (message && !same(prev, code())) dismissUndo = toast(message, { label: 'Undo', run: () => { swap(prev, 'restored'); flash('Your code is back'); } }, 10000);
+    }
     addEventListener('pagehide', () => { if (draftTimer) saveDraft(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && draftTimer) saveDraft(); });
 
@@ -109,9 +136,9 @@ function init(root: HTMLElement) {
         resetTimer = setTimeout(() => { resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset'; }, 3000); return;
       }
       clearTimeout(resetTimer); resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset';
-      setCodeText(starter); saveDraft(); flash('Reset to the starting code');
+      swap(starter, 'reset', 'Reset to the starting code');
     });
-    lastBtn.addEventListener('click', () => { const s = lastSubmission(data.id); if (s) { setCodeText(s.code, 'Loaded your last submission'); saveDraft(); } });
+    lastBtn.addEventListener('click', () => { const s = lastSubmission(data.id); if (s) swap(s.code, 'loaded', 'Loaded your last submission'); });
 
     /* ---------- run and submit ---------- */
     const runBtn = $<HTMLButtonElement>('[data-pp-run]'), submitBtn = $<HTMLButtonElement>('[data-pp-submit]');
@@ -138,7 +165,7 @@ function init(root: HTMLElement) {
       if (runner.isBusy()) { starting = false; statusEl.textContent = 'Another program is running…'; return; }
       setBusy(true, 'Starting…'); reveal('result'); pending(submit ? 'Submitting…' : 'Running…');
       let result: RunLike | null = null, error = '', ms = 0;
-      const t0 = performance.now();
+      const t0 = performance.now(), since = Date.now();
       try {
         const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => { setBusy(true, m); const p = resBox.querySelector('.pending span'); if (p) p.textContent = m; } });
         active = h; const r = await h.promise; result = r; ms = Math.round(r.timings?.run ?? performance.now() - t0);
@@ -151,11 +178,14 @@ function init(root: HTMLElement) {
       if (!result && !error.startsWith('Stopped:')) { couldNotRun(error, { label: 'Try again', run: () => void execute(submit) }); return; }
       const j = judge(result, error), lines = codeLines(mine);
       if (j.verdict === 'Compile Error') j.message = relocateDiagnostics(j.message, prefixLines, lines);
-      render(j, ms, result?.diagnostics ? relocateDiagnostics(result.diagnostics, prefixLines, lines) : '', submit);
+      let stored: boolean | undefined;
       if (submit) {
-        addSubmission(data.id, { verdict: j.verdict, passed: j.passed, total: j.total, ms, code: mine });
-        flash(j.verdict === 'Accepted' ? 'Accepted: code saved' : 'Submitted: code saved');
+        stored = addSubmission(data.id, { verdict: j.verdict, passed: j.passed, total: j.total, ms, code: mine }, since);
+        if (getDraft(data.id) === mine) known = mine;   // else the draft is newer, or from another tab: not seen by this page
+        const what = j.verdict === 'Accepted' ? 'Accepted' : 'Submitted';
+        if (stored) flash(`${what}: code saved`); else { flash(NOT_SAVED); unsaved(what); }
       }
+      render(j, ms, result?.diagnostics ? relocateDiagnostics(result.diagnostics, prefixLines, lines) : '', stored);
       if (phone.matches && grid.dataset.active !== 'result') $('[data-pp-dot]').hidden = false;
     }
     runBtn.addEventListener('click', () => execute(false));
@@ -163,14 +193,15 @@ function init(root: HTMLElement) {
 
     const pending = (msg: string) => { resEmpty.hidden = true; resBox.hidden = false; resBox.innerHTML = `<div class="pending"><i class="spin"></i><span>${esc(msg)}</span></div>`; };
     const firstBad = (j: Judged) => Math.max(0, j.cases.findIndex((c) => !c.ok));
-    function render(j: Judged, ms: number, warnings: string, submitted: boolean) {
+    /** `stored` is undefined for Run, and false when a submission could not be saved. */
+    function render(j: Judged, ms: number, warnings: string, stored?: boolean) {
       resEmpty.hidden = true; resBox.hidden = false;
       const ok = j.verdict === 'Accepted';
       const sub = j.verdict === 'Compile Error' ? 'The code did not compile.'
         : j.verdict === 'Time Limit Exceeded' ? 'The program ran for more than 20 seconds. An infinite loop?'
         : j.verdict === 'Runtime Error' ? `Stopped early: ${j.passed} of ${j.total || '?'} tests passed before the crash.`
         : `${j.passed} / ${j.total} tests passed`;
-      let html = `<div class="verdict ${ok ? 'ok' : 'bad'}"><div><strong>${j.verdict}</strong><span>${esc(sub)}${ms && j.verdict !== 'Compile Error' ? ` · ${ms} ms` : ''}</span></div>${submitted ? '<em>Saved</em>' : ''}</div>`;
+      let html = `<div class="verdict ${ok ? 'ok' : 'bad'}"><div><strong>${j.verdict}</strong><span>${esc(sub)}${ms && j.verdict !== 'Compile Error' ? ` · ${ms} ms` : ''}</span></div>${stored === undefined ? '' : `<em>${stored ? 'Saved' : 'Not saved'}</em>`}</div>`;
       if (ok) html += `<div class="next-row">${data.next ? `<a class="btn primary" href="${data.next}">Next: ${esc(data.nextTitle)} →</a>` : ''}<a class="btn" href="${data.lesson}">Back to the module</a></div>`;
       if (j.verdict === 'Compile Error') html += `<pre class="out err">${esc(j.message.replace(/\x1b\[[0-9;]*m/g, ''))}</pre>`;
       else {
@@ -201,13 +232,16 @@ function init(root: HTMLElement) {
       $('[data-pp-subs-empty]').hidden = subs.length > 0;
       const count = $('[data-pp-subcount]'); count.hidden = !subs.length; count.textContent = String(subs.length);
       lastBtn.hidden = !subs.length;
-      list.innerHTML = subs.map((s: Submission, i: number) => `<li class="${s.verdict === 'Accepted' ? 'ok' : 'bad'}"><div><strong>${s.verdict}</strong><span>${s.passed}/${s.total} tests · ${s.ms} ms · ${fmtDate(s.ts)}</span></div><button type="button" class="mini" data-load="${i}">Load</button></li>`).join('');
+      list.innerHTML = subs.map((s: Submission, i: number) => `<li class="${s.verdict === 'Accepted' ? 'ok' : 'bad'}"><div><strong>${esc(String(s.verdict))}</strong><span>${Number(s.passed)}/${Number(s.total)} tests · ${Number(s.ms)} ms · ${fmtDate(s.ts)}</span></div><button type="button" class="mini" data-load="${i}">Load</button></li>`).join('');
       list.querySelectorAll<HTMLElement>('[data-load]').forEach((b) => b.addEventListener('click', () => {
         const s = subs[Number(b.dataset.load)]; if (!s) return;
-        setCodeText(s.code, 'Loaded a previous submission'); saveDraft(); reveal('work'); ed.focus();
+        swap(s.code, 'loaded', 'Loaded a previous submission'); reveal('work'); ed.focus();
       }));
+      renderVersions($('[data-pp-kept]'), versions(data.id), (v) => { swap(v.text, 'restored', 'Restored an earlier version'); reveal('work'); ed.focus(); });
     }
     renderSubs(); practice.subscribe(renderSubs);
+    // back from the back/forward cache with nothing typed since: show what is stored now
+    addEventListener('pageshow', (e) => { const now = getDraft(data.id); if (e.persisted && !draftTimer && now !== undefined && now !== known) { known = now; ed.set(now); } });
   }
 
   watchKeyboard(root, phone);

@@ -34,8 +34,18 @@ addEventListener('pointermove', track, { passive: true });
 addEventListener('pointerdown', track, { passive: true });
 addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { litEl?.classList.remove('lit'); litEl = null; } }, { passive: true });
 
-/* ---------- storage warning (private mode, full disk) ---------- */
-window.addEventListener('dn:storage-error', () => toast('Your browser is not letting this site save data. Progress will be lost when you close the page.', undefined, 9000));
+/* ---------- storage warning (private mode, full disk, data from a newer version) ---------- */
+window.addEventListener('dn:storage-error', (e) => toast((e as CustomEvent<{ locked?: string }>).detail?.locked
+  ? 'Saved data from a newer version of DeepNotes is here, so changes are not being saved. Reload the page or update the app.'
+  : 'Your browser is not letting this site save data. Progress will be lost when you close the page.', undefined, 9000));
+
+/* ---------- a safety copy of the reader's data on each day the site is used, once the page is idle ---------- */
+function dailyCopy() {
+  try {
+    if (typeof indexedDB !== 'undefined' && ['dn:progress', 'dn:practice', 'dn:playground'].some((k) => localStorage.getItem(k) !== null)) void import('./lib/safety').then((m) => m.dailyCopy());
+  } catch { /* storage blocked */ }
+}
+if ('requestIdleCallback' in window) requestIdleCallback(dailyCopy, { timeout: 4000 }); else setTimeout(dailyCopy, 1500);
 
 /* ---------- search shortcuts: "/" and Ctrl/Cmd+K ---------- */
 addEventListener('keydown', (e) => {
