@@ -6,7 +6,7 @@ const BASE = new URL(baseMeta?.content || '/', location.href).href;
 const RUNNER = new URL('runner/', BASE).href;
 const RUN_LIMIT_MS = 20000;
 // The worker reports progress while it loads and compiles. Silence this long means it will not finish on its own.
-const START_LIMIT_MS = 30000, STALL_LIMIT_MS = 90000;
+const START_LIMIT_MS = 30000, STALL_LIMIT_MS = 180000;          // generous: a slow phone compiles for a while without a word
 
 export type RunResult = { ok: boolean; phase: string; diagnostics: string; stdout: string; stderr: string; exitCode: number | null; timings: Record<string, number> };
 
@@ -18,7 +18,7 @@ export const flattenIncludes = (code: string) => code.replace(/^(\s*#\s*include\
 
 export async function filesFor(hash?: string): Promise<Record<string, string>> {
   if (!hash) return {};
-  bundles ||= fetch(RUNNER + 'bundles.json')
+  bundles ||= fetch(RUNNER + 'bundles.json', { signal: AbortSignal.timeout?.(20000) })
     .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
     .catch(() => { bundles = null; throw new Error('Could not load the header files this program needs. Check your connection and try again.'); });   // not remembered: the next Run asks again
   return (await bundles)[hash] || {};

@@ -56,6 +56,27 @@ test.describe('compiler', () => {
     await expect(page.locator('[data-pp-res] .verdict')).toContainText('Wrong Answer', SLOW);
   });
 
+  test('the compiler scripts are asked for again after a release, not kept from the first visit', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, serviceWorkers: 'allow' });
+    const page = await context.newPage();
+    await page.goto('./practice/playground/');
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.reload();                                                     // now the service worker is in charge
+    await run(page, HELLO);
+    await expect(page.locator('[data-pg-out]')).toContainText('café → ✓', SLOW);
+    // stand in for an older copy left in the offline cache
+    await page.evaluate(async () => {
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const req of await cache.keys()) if (req.url.endsWith('/runner/worker.js')) await cache.put(req, new Response('throw new Error("old")', { headers: { 'content-type': 'text/javascript' } }));
+      }
+    });
+    await page.reload();
+    await run(page, HELLO);
+    await expect(page.locator('[data-pg-out]')).toContainText('café → ✓', SLOW);
+    await context.close();
+  });
+
   test('a part of the app that is gone offers a reload', async ({ page }) => {
     await page.goto('./practice/playground/');
     await page.route('**/_astro/runner*.js', (r) => r.abort());
@@ -102,7 +123,8 @@ test.describe('terminal', () => {
     await expect(screen(page)).toContainText('hello');
     await expect(screen(page)).not.toContainText('stty');
     await page.waitForTimeout(500);
-    await enter(page, 'stty size > /tmp/a');
+    await enter(page, 'stty size > /tmp/a; echo sav""ed');
+    await expect(screen(page)).toContainText('saved');          // the first size is written down before the window changes again
     await page.setViewportSize(size);
     await page.waitForTimeout(1000);
     await enter(page, 'stty size > /tmp/b; cmp -s /tmp/a /tmp/b || echo the size follow""ed');
@@ -133,6 +155,32 @@ test.describe('terminal', () => {
     await expect(screen(page)).toContainText('The shell was restarted', SLOW);
     await enter(page, 'pwd');
     await expect(screen(page)).toContainText('/labs');
+  });
+
+  test('a background job ending leaves the shell as it was', async ({ page }) => {
+    await page.goto('./practice/terminal/');
+    await page.locator('[data-t-boot]').click();
+    await running(page);
+    await page.locator('.xterm').click();
+    await enter(page, 'cd /tmp; export KEPT=ye""s; sleep 1 &');
+    await page.waitForTimeout(2500);
+    await enter(page, 'echo $KEPT in $PWD');
+    await expect(screen(page)).toContainText('yes in /tmp');
+    await expect(screen(page)).not.toContainText('restarted');
+  });
+
+  test('Restart while Linux is still starting ends with one working machine', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('./practice/terminal/');
+    await page.locator('[data-t-boot]').click();
+    await expect(page.locator('[data-t-status]')).toContainText('Starting Linux', SLOW);
+    await page.locator('[data-t-restart]').click();
+    await running(page);
+    await page.locator('.xterm').click();
+    await enter(page, 'echo al""ive');
+    await expect(screen(page)).toContainText('alive');
+    expect(errors).toEqual([]);
   });
 
   test('Linux starts without animation frames, as in a hidden tab', async ({ page }) => {

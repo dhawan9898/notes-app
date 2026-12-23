@@ -24,9 +24,11 @@ const setStatus = (text: string, state: 'idle' | 'busy' | 'ready' | 'error') => 
 function type(data: string) { shell.input(data); engine?.send(data); renderQueue(); }
 const sendKey = (name: string) => { const v = KEY_CODES[name]; if (v && phase === 'ready') { type(v); term?.focus(); } };
 
+let listed = '';
 function renderQueue() {
   queueBox.hidden = queue.length === 0;
-  queueList.innerHTML = queue.map((c, i) => `<li class="${i === 0 ? 'next' : ''}"><code>${esc(c)}</code></li>`).join('');
+  const items = queue.map((c, i) => `<li class="${i === 0 ? 'next' : ''}"><code>${esc(c)}</code></li>`).join('');
+  if (items !== listed) queueList.innerHTML = listed = items;        // announced to screen readers only when it changes
   const idle = phase === 'ready' && shell.atPrompt;
   runNextBtn.disabled = runAllBtn.disabled = !idle;
   waitBox.hidden = phase !== 'ready' || idle;
@@ -71,6 +73,12 @@ async function boot() {
     });
     const decoder = new TextDecoder();
     let setup: 'waiting' | 'sent' | 'done' = 'waiting';
+    let waited = 0;
+    bootClock = setInterval(() => {
+      if (document.hidden) return;                                   // a hidden tab runs slowly: only time on screen counts
+      if (phase === 'ready') return clearInterval(bootClock);
+      if (++waited >= BOOT_LIMIT_S) fail('Linux did not finish starting within two minutes. The device may be short of memory: close other tabs, then try again.');
+    }, 1000);
     const started = await startEngine(files, (bytes) => {
       if (mine !== session) return;
       const seen = shell.output(decoder.decode(bytes, { stream: true }));
@@ -81,13 +89,11 @@ async function boot() {
     });
     if (mine !== session) return started.stop();
     engine = started;
-    let waited = 0;
-    bootClock = setInterval(() => {
-      if (document.hidden) return;                                   // a hidden tab runs slowly: only time on screen counts
-      if (phase === 'ready') return clearInterval(bootClock);
-      if (++waited >= BOOT_LIMIT_S) fail('Linux did not finish starting within two minutes. The device may be short of memory: close other tabs, then try again.');
-    }, 1000);
-  } catch (e) { if (mine === session) fail((e as Error).message || 'This device or browser may not support it.'); }
+  } catch (e) {
+    if (mine !== session) return;
+    if ((e as Error).name === 'AppPartMissing') fail(APP_PART_MISSING, 'reload');
+    else fail((e as Error).message || 'This device or browser may not support it.');
+  }
 }
 /** The shell is set up: clear the screen, say where the reader is, and ask for a fresh prompt. */
 function greet() {

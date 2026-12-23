@@ -1,5 +1,6 @@
 // The in-browser Linux: a PC emulator (v86, WebAssembly) running a small Linux (kernel + BusyBox) with the lab programs under /labs.
 // Everything stays on the device. Serial console in, serial console out; a second serial port carries the window size.
+import { V86 } from 'v86';
 import wasmUrl from 'v86/build/v86.wasm?url';
 import { download } from './download';
 import { href } from './ui';
@@ -16,12 +17,13 @@ export async function downloadLinux(signal: AbortSignal, onProgress: (bytes: num
   let total = 0;
   // every file needs an extension: the Android app's own server answers a path without one with the home page
   const get = (url: string) => download(url, 'Linux', signal, (n) => { total += n; onProgress(total); });
-  const [wasm, bios, vga, kernel, labs] = await Promise.all([wasmUrl, href('/vm/seabios.bin'), href('/vm/vgabios.bin'), href('/vm/bzImage.bin'), href('/vm/labs.cpio')].map(get));
+  // the emulator's own file has a new name with each release: if it is gone, only a reload finds the new one
+  const core = get(wasmUrl).catch((e: Error) => { if (e.message.includes('HTTP 404')) e.name = 'AppPartMissing'; throw e; });
+  const [wasm, bios, vga, kernel, labs] = await Promise.all([core, ...[href('/vm/seabios.bin'), href('/vm/vgabios.bin'), href('/vm/bzImage.bin'), href('/vm/labs.cpio')].map(get)]);
   return (files = { wasm: await WebAssembly.compile(wasm), bios, vga, kernel, labs });
 }
 
 export async function startEngine(f: Files, onOutput: (bytes: Uint8Array) => void): Promise<Engine> {
-  const { V86 } = await import('v86');
   const emu = new V86({
     wasm_fn: async (imports) => (await WebAssembly.instantiate(f.wasm, imports)).exports,
     memory_size: 128 * 1024 * 1024, vga_memory_size: 2 * 1024 * 1024,
@@ -35,9 +37,11 @@ export async function startEngine(f: Files, onOutput: (bytes: Uint8Array) => voi
     // a timer, not an animation frame: frames stop while the tab is hidden, and the machine would seem stuck
     if (!scheduled) { scheduled = true; setTimeout(() => { scheduled = false; const chunk = Uint8Array.from(pending); pending = []; onOutput(chunk); }, 16); }
   });
+  // until the emulator has initialized, it cannot be stopped: wait for that before handing it out
+  await new Promise<void>((ready) => emu.add_listener('emulator-ready', () => ready()));
   return {
     send: (d) => emu.serial0_send(d),
     resize: (rows, cols) => emu.serial_send_bytes(1, new TextEncoder().encode(`${rows} ${cols}\n`)),
-    stop: () => { try { emu.stop(); emu.destroy(); } catch { /* already stopped */ } },
+    stop: () => { void Promise.resolve().then(() => emu.destroy()).catch(() => { /* already stopped */ }); },
   };
 }

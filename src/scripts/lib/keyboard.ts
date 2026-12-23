@@ -10,7 +10,8 @@ export function watchKeyboard(root: HTMLElement, phone: MediaQueryList) {
   const fit = () => {
     const h = vv?.height ?? innerHeight;
     if (innerWidth !== width) { width = innerWidth; tallest = 0; open = false; }      // rotated: measure again
-    tallest = Math.max(tallest, innerHeight, h);
+    // with nothing being typed into, today's height is the full one (split screen can make it smaller for good)
+    tallest = !open && !typing() ? Math.max(innerHeight, h) : Math.max(tallest, innerHeight, h);
     // it opens only while something is being typed into, and stays until the height comes back (tapping Run must not move the buttons)
     open = phone.matches && tallest - h > KEYBOARD_PX && (open || typing());
     root.classList.toggle('kb-open', open);
