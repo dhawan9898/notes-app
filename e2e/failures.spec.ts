@@ -94,6 +94,13 @@ test.describe('terminal', () => {
     await page.goto('./practice/terminal/');
     await page.locator('[data-t-boot]').click();
     await running(page);
+    const rows = page.locator('.xterm-rows > div');
+    const tall = await rows.count();
+    // Linux applies a new size a moment later, much later on a busy machine: the shell waits for it, not the test for a fixed time
+    const linuxHas = async (n: number) => {
+      await enter(page, `until stty size 2>/dev/null | grep -q "^${n} "; do sleep 1; done; echo ro""ws=${n}`);
+      await expect(screen(page)).toContainText(`rows=${n}`, SLOW);
+    };
     await page.locator('.xterm').click();
     await page.keyboard.type('echo hel');
     const size = page.viewportSize()!;
@@ -101,13 +108,11 @@ test.describe('terminal', () => {
     await enter(page, 'lo');
     await expect(screen(page)).toContainText('hello');
     await expect(screen(page)).not.toContainText('stty');
-    await page.waitForTimeout(500);
-    await enter(page, 'stty size > /tmp/a; echo sav""ed');
-    await expect(screen(page)).toContainText('saved');          // the first size is written down before the window changes again
+    await expect.poll(() => rows.count()).toBeLessThan(tall);
+    await linuxHas(await rows.count());
     await page.setViewportSize(size);
-    await page.waitForTimeout(1000);
-    await enter(page, 'stty size > /tmp/b; cmp -s /tmp/a /tmp/b || echo the size follow""ed');
-    await expect(screen(page)).toContainText('the size followed');
+    await expect(rows).toHaveCount(tall);
+    await linuxHas(tall);
   });
 
   test('queued commands wait for the running program, and Stop keeps them', async ({ page }) => {
