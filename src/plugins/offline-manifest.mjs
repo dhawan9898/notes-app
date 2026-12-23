@@ -11,7 +11,7 @@ const CORE_FILES = ['search-index.json', 'manifest.webmanifest', 'icon.svg'];
 const SKIP = new Set(['sw.js', '404.html', 'runner/NOTICE.md']);
 /** Large, lazily loaded parts of the site. A part is saved as a whole once the reader has used it (its marker is saved). */
 const PARTS = {
-  terminal: { marker: 'vm/bzImage', roots: /^_astro\/(terminal-engine|xterm|addon-fit|libv86|v86)\./, dir: 'vm/' },
+  terminal: { marker: /^vm\/bzImage/, roots: /^_astro\/(terminal-engine|xterm|addon-fit|libv86|v86)\./, dir: 'vm/' },
   diagrams: { marker: /^_astro\/mermaid\.core\./, roots: /^_astro\/mermaid\.core\./ },
   compiler: { marker: 'runner/clang.wasm', dir: 'runner/' },
 };
