@@ -32,6 +32,7 @@
   --f-c: #7ba6f7; --f-dsa: #ff7a3d; --f-linux: #e9bf45; --f-net: #6cc7a4; --on-field: #1d1c1a;
   --bg: #dddbd4; --surface: #edebe6; --surface-2: #cbc8bf; --text: #1d1c1a; --muted: #54504a; --code-bg: #edebe6; --hair: 29 28 26;
   --t-c: #1a479f; --t-dsa: #8a2d06; --t-linux: #5c4300; --t-net: #085443;
+  --ok: #075431; --warn: #6b4000; --bad: #96152d;
 }
 :root[data-look='blackout'] {
   --sans-face: 'Geist'; --mono-face: 'Geist Mono'; --r: 1.5rem; --pill: 999px;

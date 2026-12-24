@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import Icon from './Icon.astro';
 import TopicGlyph from './TopicGlyph.astro';
 import '../styles/reading.css';
-import { TRACKS, url, labHref, lessonHref, problemHref, fmtMinutes, type Problem, type Lesson, type Lab } from '../lib/content';
+import { TRACKS, url, labHref, lessonHref, problemHref, fmtMinutes, inlineHtml, type Problem, type Lesson, type Lab } from '../lib/content';
 
 export interface Props {
   kind: 'lesson' | 'lab';
@@ -26,7 +26,7 @@ const { kind, id, title, summary, level, minutes, track, crumbs, side, sideTitle
 const t = TRACKS[track];
 const shownProblems = practice?.problems.slice(0, 4) ?? [];
 ---
-<Base title={`${title} · ${t.short} · DeepNotes`} description={summary} nav={kind === 'lab' ? 'practice' : 'learn'} band tint={t.tint} back={{ href: kind === 'lab' ? url('/practice/labs/') : sideHref, label: kind === 'lab' ? 'Labs' : sideTitle }} heading={title}>
+<Base title={`${title} · ${t.short} · DeepNotes`} description={summary.replaceAll('`', '')} nav={kind === 'lab' ? 'practice' : 'learn'} band tint={t.tint} back={{ href: kind === 'lab' ? url('/practice/labs/') : sideHref, label: kind === 'lab' ? 'Labs' : sideTitle }} heading={title}>
   <div class="readbar" aria-hidden="true"><i data-readbar></i></div>
   <header class="band reading-band">
     <div class="band-in">
@@ -35,7 +35,7 @@ const shownProblems = practice?.problems.slice(0, 4) ?? [];
       </nav>
       <div>
         <h1>{title}</h1>
-        <p class="lead">{summary}</p>
+        <p class="lead" set:html={inlineHtml(summary)} />
         <div class="meta">
           {kind === 'lab' && <span class="badge kind-lab"><Icon name="flask" size={13} /> Lab</span>}
           <span class={`badge lvl-${level}`}>{level}</span>
@@ -104,7 +104,7 @@ const shownProblems = practice?.problems.slice(0, 4) ?? [];
       {sources.length > 0 && (
         <section class="sources" id="sources" aria-labelledby="h-sources">
           <h2 id="h-sources">Sources</h2>
-          <ul>{sources.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<Icon name="external" size={13} /></a> : <span>{s.label}</span>}</li>)}</ul>
+          <ul>{sources.map((s) => <li>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer"><Fragment set:html={inlineHtml(s.label)} /><Icon name="external" size={13} /></a> : <span set:html={inlineHtml(s.label)} />}</li>)}</ul>
         </section>
       )}
 

@@ -148,6 +148,8 @@ function bindFilters() {
   }));
   const q = $<HTMLInputElement>('[data-filter-q]');
   q?.addEventListener('input', () => { filter.q = q.value.trim().toLowerCase(); applyFilter(); });
+  // a link to an entry that the text filter hides clears the filter
+  addEventListener('hashchange', () => { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (q && t?.hidden) { q.value = filter.q = ''; applyFilter(); t.scrollIntoView(); } });
 }
 
 function planBlocks() {

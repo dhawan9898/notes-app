@@ -58,7 +58,7 @@ You ─ progress · streak · saved work · settings · data export/import
 Reference ─ Glossary · About
 ```
 
-Five primary destinations everywhere: **Home · Learn · Practice · Search · You**. Paths is reached from Home and Learn; Glossary and About from You and the footer.
+Four primary destinations everywhere: **Home · Learn · Practice · You**; search is a button on every page. Paths is reached from Home and Learn; Glossary and About from You and the footer.
 
 ### Paths (new, replaces the interleaved "roadmap")
 
@@ -76,7 +76,7 @@ A path page shows progress (done/total, minutes left), the next lesson, and the 
 
 Layout grid: 4 px spacing scale; content max-width 72ch for reading, 1120 px for lists; 16 px page gutter on phones.
 
-**Shell.** Desktop: top bar (logo, five destinations, search field, theme, progress ring). Phone and app: slim top bar (logo, search, theme) and a bottom tab bar with the five destinations (glass, safe-area aware, current tab filled). Search opens a full-screen sheet on phones. The bar never changes between pages, so the reader never loses orientation.
+**Shell.** Desktop: top bar (name, four destinations, search, theme). Phone and app: a slim top bar that slides away while reading down, and one floating bar at the bottom. It holds the four destinations, or on a lesson or problem that page's own controls (previous, contents with the current section, complete, next; or the page's steps and Run/Submit). Search opens as a sheet from any page.
 
 **Home.** One screen: greeting line, **Continue** card (last lesson with progress, or "Start with Foundations"), four track cards (ring, next lesson), Paths strip, Practice strip (solved count, "Problem of the day" = next unsolved easy). No marketing blocks.
 
@@ -96,15 +96,15 @@ Layout grid: 4 px spacing scale; content max-width 72ch for reading, 1120 px for
 
 **Search.** Field with instant results grouped by kind; recent searches; keyboard `/` or Ctrl+K. Fully client-side over a build-time index (titles, summaries, headings, tags, glossary terms). Works offline in the app.
 
-**Glossary.** Alphabet rail, term cards with the note to read next. **404:** search box and the five destinations.
+**Glossary.** Alphabet rail, a text filter, term cards with the note to read next. **404:** search box and the four destinations.
 
 ## 5. Visual design
 
-- **Look:** calm, light / near-black, one accent (blue). Liquid glass is the material of every surface: floating capsule top bar and tab bar, cards, lists, panels and sheets are translucent with a blurred, saturated backdrop, a rim of light and a light that follows the pointer, over a slowly drifting colour backdrop. A "Solid" setting (and `prefers-reduced-transparency`) swaps in opaque surfaces. Page changes cross-fade with View Transitions; the active tab pill slides between tabs.
-- **Tokens:** colour (surface, surface-2, text, muted, line, accent, ok, warn, bad, plus three track tints), type scale 12/14/16/18/22/28/36, radius 8/12/18/pill, elevation 1–3, motion 120/200/320 ms ease-out. Dark mode follows the system unless the reader chooses.
+- **Look:** three looks, chosen on the You page: **Petrol** (default: deep teal, rounded), **Bench** (warm gray, strong orange, tight corners) and **Blackout** (true black, soft pastels), each light and dark. A topic is one flat color with one line figure, used on the card that leads to a page and on that page's header. Cards are solid; glass is for bars and sheets only, with a "Solid" setting (and `prefers-reduced-transparency`) that removes it.
+- **Tokens:** `src/styles/tokens.css`: the raw palette, typefaces and corner size per look; everything else is derived from them. Dark mode follows the system unless the reader chooses.
 - **Components (one implementation each):** Button (primary, secondary, ghost, danger), Chip, Badge (level, difficulty), Card, Row, Progress (bar, ring), Tabs and Segmented control, Sheet, Toast, Callout, Empty state, Code block, Table, TabBar, TopBar.
-- **Touch:** targets ≥ 44 px, `:active` press feedback, finger-following glint on cards, no hover-only affordances.
-- **Motion:** only transitions of opacity, transform and colour; everything off under `prefers-reduced-motion`.
+- **Touch:** targets ≥ 44 px, `:active` press feedback, sheets that can be dragged down, no hover-only affordances.
+- **Motion:** it shows where things go. Tabs and next/previous slide sideways, opening goes inward, and a tapped card grows into the header of its page; the theme spreads from the button; compiler runs show their stages. Only opacity and transform are animated; everything is off under reduce-motion.
 - **Accessibility:** semantic landmarks, visible focus ring, contrast ≥ 4.5:1 for text, tab/aria roles on tabs, `aria-live` for results and toasts, no information by colour alone.
 
 ## 6. Data and "backend"
@@ -162,3 +162,4 @@ See `docs/release-checklist.md` (device checks the build cannot do).
 - **jsdom UI tests** were added because no browser is available on the authoring machine; they do not replace the release checklist.
 - **Getting started redesign (first real-browser pass).** Screens were rendered in headless Chromium for the first time. Changes: a `/start/` page asks what the reader wants to learn (C, DSA, Linux, networking, not sure) and how much they know (new, some, pro) and shows a plan; it is saved as `settings.goal` (settings store v2) and resolved through `manifest.starts` (build-data: a track plan starts at the stage that fits the level, "not sure" uses a path). Home has two states set before first paint (`html[data-visitor]`, `.for-new` / `.for-back`): a newcomer gets one call to action and "How it works" with no zero stats; a returning reader gets Continue (which follows the plan), the plan line and stats. Track pages fold modules (`<details class="module">`); the module holding the next lesson opens. Practice keeps search, topic and difficulty visible and puts status, kind and module under "More filters". Fixed: lessons were ordered by file name, so `00-essentials` came before `00-getting-started` and "Start here" pointed new readers at an Essentials lesson.
 - **Liquid glass everywhere (refactor 2).** The earlier rule "glass blur only on small fixed chrome" was replaced at the owner's request: one shared material (tokens + one rule in `components.css`) for chrome, cards, lists and panels, with blur limited to surfaces that appear a bounded number of times per page, a Solid fallback (settings store v3) and cross-document View Transitions. Grid and card children may shrink (`min-width: 0`) so long code lines scroll inside their box instead of widening the page (this fixed sideways scrolling on the terminal and playground pages on phones). Content pass 1 is recorded in `docs/content-review.md`.
+- **Looks, one bottom bar and typed page transitions (refactor 3).** Replaces "Liquid glass everywhere": glass on every surface cost contrast and scrolling on phones, so it is now only on bars and sheets, and color carries the topics. Five tabs became four (search is a sheet on every page), and a lesson or problem no longer stacks its own bar on top of the tab bar. The textarea editor was replaced by CodeMirror 6 (undo, selection and on-screen keyboards work as in any editor).

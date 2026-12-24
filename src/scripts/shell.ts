@@ -57,6 +57,9 @@ addEventListener('pageswap', (ev) => {
 });
 addEventListener('pageshow', () => { if (tapped) nameCard(tapped.card, false); tapped = null; });     // restored by Back: the names are free again
 
+/* ---------- a row of sections that does not fit shows the current one ---------- */
+document.querySelectorAll<HTMLElement>('.seg [aria-current]').forEach((a) => { const s = a.parentElement!; if (s.scrollWidth > s.clientWidth) s.scrollLeft = a.offsetLeft - (s.clientWidth - a.offsetWidth) / 2; });
+
 /* ---------- the search sheet, and its shortcuts "/" and Ctrl/Cmd+K. Without the sheet (the search page) the box itself is used ---------- */
 const sheet = document.querySelector<HTMLDialogElement>('[data-search-sheet]');
 let mounted = false;
@@ -73,6 +76,7 @@ document.querySelectorAll('[data-search-open]').forEach((a) => a.addEventListene
   e.preventDefault(); openSearch();
 }));
 addEventListener('keydown', (e) => {
+  if (e.defaultPrevented) return;                                               // a key the code editor used
   const t = e.target as HTMLElement | null;
   const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
   if (((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) { e.preventDefault(); openSearch(); }
@@ -101,7 +105,7 @@ registerWorker();
 if (inApp()) {
   document.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
-    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.hasAttribute('data-search-open')) return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || !u.pathname.endsWith('/')) return;
     if (u.pathname === location.pathname && u.hash) return;

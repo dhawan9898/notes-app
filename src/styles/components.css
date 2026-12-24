@@ -8,7 +8,7 @@
 
 /* ------------------------------------------------------------ field: the flat color of a topic, on the card that leads to a page and on that page's header */
 .hero-card, .band { position: relative; color: var(--on-field); background: var(--field); }
-.band :is(a, .crumbs, .crumbs a) { color: inherit; }
+.band :is(a:not(.continue), .crumbs, .crumbs a) { color: inherit; }
 .hero-card { display: grid; gap: var(--s2); padding: var(--s5); border-radius: var(--r4); overflow: hidden; transition: transform var(--t2) var(--spring); }
 a.hero-card:hover { text-decoration: none; } a.hero-card[href]:active { transform: scale(0.98); } a.hero-card:hover .go-pill .icon { transform: translateX(3px); }
 .hero-sub { font-size: 0.95rem; font-weight: 500; }
@@ -21,7 +21,7 @@ a.hero-card:hover { text-decoration: none; } a.hero-card[href]:active { transfor
 .band-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s3) var(--s6); max-width: var(--w-page); margin: 0 auto; }
 .band .crumbs { grid-column: 1 / -1; margin: 0; } .band .crumbs a:hover { color: inherit; text-decoration: underline; }
 .band .lead { color: inherit; } .band .facts { color: inherit; margin-bottom: 0; }
-.band .glyph { width: 17rem; height: 9.5rem; } .band .badge { background: color-mix(in srgb, var(--on-field) 14%, transparent); color: inherit; } .band .meta-item { color: inherit; }
+.band .glyph { width: 17rem; height: 9.5rem; } .band :is(.badge, .badge.kind-lab, code) { background: color-mix(in srgb, var(--on-field) 14%, transparent); color: inherit; } .band .meta-item { color: inherit; }
 .band .ring-bg { stroke: color-mix(in srgb, var(--on-field) 22%, transparent); } .band .ring-fg { stroke: currentColor; }
 .band :focus-visible, .hero-card:focus-visible { outline-color: var(--on-field); } .hero-card:focus-visible { outline: 2px solid var(--text); }
 /* the tapped card and the header it becomes share these names for the length of one navigation (Base.astro) */
@@ -290,11 +290,11 @@ details.module[open]::details-content, .more-filters[open]::details-content { bl
   .module-meter .bar { display: none; } .row-meta .badge:not(.env-browser):not(.env-machine), .prow .chip-track { display: none; } .row-num { display: none; } .prow .row-num { display: block; min-width: 1.6rem; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview { align-items: flex-start; } .overview .ring { --size: 64px !important; }
   .diffs { margin-left: 0; width: 100%; justify-content: space-between; } .filters { grid-template-columns: minmax(0, 1fr); }
-  .filters .chips, .toolbar .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--s4) * -1); padding: 1px var(--s4); } .toolbar .chips { margin-inline: 0; padding: 0; } .chip { flex: none; } .toolbar { flex-wrap: nowrap; } .toolbar .jump { display: none; } .toolbar-end { flex: 1; flex-wrap: nowrap; justify-content: space-between; min-width: 0; }
+  .filters .chips, .toolbar .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--s4) * -1); padding: 1px var(--s4); } .toolbar .chips { margin-inline: 0; padding: 0; } .chip { flex: none; } .toolbar { flex-wrap: nowrap; } .toolbar .jump { display: none; } .toolbar-end { flex: 1; flex-wrap: wrap; justify-content: space-between; min-width: 0; }
   .toast { bottom: calc(var(--dock-space) + var(--s1)); }
   .how .card { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--s3); } .how .card p { flex-basis: 100%; }
   .start-banner { flex-wrap: wrap; } .start-banner .btn { width: 100%; } .setting .seg { width: 100%; } .setting .seg button { flex: 1; padding-inline: 0.5rem; } .looks { grid-template-columns: minmax(0, 1fr); } .look { grid-template-columns: 6rem minmax(0, 1fr); align-items: center; padding-bottom: var(--s2); }
-  .page > .seg { display: flex; } .page > .seg a { flex: 1 0 auto; padding-inline: 0.7rem; }
+  .page > .seg { display: flex; } .page > .seg a { flex: 1 0 auto; padding-inline: 0.5rem; } .tabs { justify-content: space-between; gap: 0; padding-inline: 0; } .tabs button { padding-inline: 0.5rem; }
   .alpha { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 }
 @media (min-width: 901px) and (max-width: 1100px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

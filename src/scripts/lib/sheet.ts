@@ -25,7 +25,10 @@ export function closeTopSheet(): boolean {
 }
 
 function wire(d: HTMLDialogElement) {
-  d.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t === d || t.closest('[data-close]')) d.close(); });
+  // outside means pressed and released there: selecting text in the sheet can end outside it
+  let pressedOutside = false;
+  d.addEventListener('pointerdown', (e) => { pressedOutside = e.target === d; });
+  d.addEventListener('click', (e) => { const t = e.target as HTMLElement; if ((t === d && pressedOutside) || t.closest('[data-close]')) d.close(); });
   const head = d.querySelector<HTMLElement>('.sheet-head');
   if (!head) return;
   let from: number | null = null, y = 0, last = 0, lastT = 0, speed = 0;

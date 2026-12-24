@@ -34,7 +34,7 @@ export function mountSearch(root: HTMLElement, { inUrl = false } = {}) {
     hint.hidden = res.length > 0; hint.textContent = res.length ? '' : `Nothing found for "${q}". Try fewer or different words.`;
     list.innerHTML = res.map((e) => `<li><a class="result" href="${esc(base() + e.u)}" data-k="${e.k}"><span class="result-kind k-${e.k}">${KIND_LABEL[e.k]}</span><span class="result-text"><strong>${esc(e.t)}</strong><span>${esc([e.r ? TRACK[e.r] : '', e.m, e.d, e.k === 'g' || e.k === 'a' || e.k === 'l' || e.k === 'b' ? (e.s ?? '') : ''].filter(Boolean).join(' · ').slice(0, 140))}</span></span></a></li>`).join('');
   }
-  list.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest('a'); const q = input.value.trim(); if (a && q.length >= 2) recent.update((s) => { s.q = [q, ...s.q.filter((x) => x !== q)].slice(0, 6); }); });
+  list.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest('a'); const q = input.value.trim(); if (a && q.length >= 2) recent.update((s) => { s.q = [q, ...s.q.filter((x) => x !== q)].slice(0, 6); }); if (a) root.closest('dialog')?.close(); });    // a result can be on this very page
   root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-r]'); if (b) { input.value = b.dataset.r!; void run(); input.focus(); } });
   $('[data-clear-recent]').addEventListener('click', () => { recent.reset(); renderRecent(); });
   $('[data-search-retry]').addEventListener('click', () => void run());

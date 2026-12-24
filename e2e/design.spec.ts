@@ -2,6 +2,7 @@
 // and reduced motion.
 import { test, expect, type Page } from '@playwright/test';
 
+const DIAGRAM = './c/toolchain-and-foundations/compilation-pipeline-and-elf/';
 const LESSON = './c/getting-started/c-from-zero/';
 const back = (page: Page) => page.evaluate(() => (window as unknown as { dnBack: () => boolean }).dnBack());
 const settings = (page: Page, s: Record<string, string>) => page.addInitScript((v) => {
@@ -27,7 +28,7 @@ test('text is readable in every look and theme', async ({ page }) => {
     const root = document.documentElement, probe = document.createElement('i'), found: string[] = [];
     document.body.append(probe);
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-    const rgb = (token: string) => { probe.style.color = `var(${token})`; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(probe).color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)); };
+    const rgb = (token: string) => { probe.style.color = token.startsWith('--') ? `var(${token})` : token; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(probe).color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)); };
     const lum = (c: number[]) => { const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const ratio = (a: string, b: string) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
     probe.style.transition = 'none';
@@ -35,6 +36,8 @@ test('text is readable in every look and theme', async ({ page }) => {
       root.dataset.look = look; root.dataset.theme = theme;
       const pairs = ['--text', '--muted', '--ok', '--warn', '--bad', '--t-c', '--t-dsa', '--t-linux', '--t-net'].flatMap((t) => ['--bg', '--surface'].map((b) => [t, b]));
       pairs.push(['--text', '--surface-2'], ['--muted', '--surface-2'], ['--text', '--code-bg'], ['--on-mark', '--ok'], ['--on-mark', '--bad'], ...['c', 'dsa', 'linux', 'net'].map((t) => ['--on-field', `--f-${t}`]));
+      // labels on their own soft tint
+      for (const t of ['--ok', '--warn', '--bad', '--t-c', '--t-dsa', '--t-linux', '--t-net']) for (const b of ['--bg', '--surface']) pairs.push([t, `color-mix(in srgb, var(${t}) 15%, var(${b}))`]);
       for (const [t, b] of pairs) { const r = ratio(t, b); if (r < 4.5) found.push(`${look} ${theme}: ${t} on ${b} is ${r.toFixed(2)}`); }
     }
     return found;
@@ -222,4 +225,73 @@ test('Home shows the week, what to review and where to continue', async ({ page 
   await expect(card).toContainText('50% read');
   await card.click();
   await expect(page).toHaveURL(/c-from-zero/);
+});
+
+test('labels and buttons on a colored header are readable', async ({ page }) => {
+  for (const look of ['petrol', 'bench', 'blackout']) {
+    for (const path of ['./c/', './practice/labs/', DIAGRAM]) {
+      await page.goto(path);
+      if (path.includes('labs')) await page.locator('.row-main').first().click();
+      const same = await page.evaluate((l) => {
+        document.documentElement.dataset.look = l;
+        return Array.from(document.querySelectorAll<HTMLElement>('.band .continue, .band .badge, .band a')).filter((e) => { const c = getComputedStyle(e); return c.color === c.backgroundColor || (c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.color === getComputedStyle(e.closest('.band')!).backgroundColor); }).map((e) => e.className + e.textContent);
+      }, look);
+      expect(same, `${look} ${page.url()}`).toEqual([]);
+      const own = page.locator('.band .badge.kind-lab, .band code').first();      // elements with colors of their own elsewhere
+      if (await own.count()) expect(await own.evaluate((e) => getComputedStyle(e).color === getComputedStyle(e.closest('.band')!).color)).toBe(true);
+    }
+  }
+});
+
+test('in the Android app the search button opens the sheet too', async ({ page }) => {
+  await page.addInitScript(() => { (window as unknown as { Capacitor: object }).Capacitor = { isNativePlatform: () => true }; });
+  await page.goto('./learn/index.html');
+  await page.locator('[data-search-open]').first().click();
+  await expect(page.locator('[data-search-sheet]')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(page.url()).toMatch(/learn\/index\.html$/);
+});
+
+test('a result on the page itself closes the sheet and shows the entry, also when a filter hid it', async ({ page }) => {
+  await page.goto('./glossary/');
+  await page.locator('[data-filter-q]').fill('subnet');
+  await page.locator('[data-search-open]').first().click();
+  const sheet = page.locator('[data-search-sheet]');
+  await sheet.locator('[data-search-input]').fill('avl tree');
+  await sheet.locator('.result[href*="glossary"]').first().click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#avl-tree')).toBeInViewport();
+});
+
+test('selecting text in the search box with the mouse does not close the sheet', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await page.goto('./learn/');
+  await page.keyboard.press('/');
+  const sheet = page.locator('[data-search-sheet]'), input = sheet.locator('[data-search-input]');
+  await input.fill('pointer');
+  const b = (await input.boundingBox())!, d = (await sheet.boundingBox())!;
+  await page.mouse.move(b.x + 60, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(d.x - 40, b.y + b.height / 2, { steps: 4 }); await page.mouse.up();
+  await expect(sheet).toBeVisible();
+  await page.mouse.click(d.x - 40, b.y);
+  await expect(sheet).toBeHidden();
+});
+
+test('a key the code editor uses does not also open search', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a keyboard');
+  await page.goto('./practice/playground/');
+  await page.locator('.cm-content').click();
+  const lines = await page.locator('.cm-line').count();
+  await page.keyboard.press('Control+Shift+K');
+  await expect(page.locator('.cm-line')).toHaveCount(lines - 1);
+  await expect(page.locator('[data-search-sheet]')).toBeHidden();
+});
+
+test('a wide diagram keeps a readable size and scrolls in its box', async ({ page }) => {
+  await page.goto(DIAGRAM);
+  const svg = page.locator('.diagram svg').first();
+  await expect(svg).toBeVisible({ timeout: 15000 });
+  const m = await svg.evaluate((e) => ({ shown: e.getBoundingClientRect().width, natural: (e as SVGSVGElement).viewBox.baseVal.width, box: e.parentElement!.clientWidth, page: document.documentElement.scrollWidth - innerWidth }));
+  expect(m.shown).toBeGreaterThanOrEqual(m.natural * 0.79);
+  expect(m.page).toBeLessThanOrEqual(0);
+  if (m.shown > m.box) await expect(page.locator('.diagram').first()).toHaveAttribute('tabindex', '0');
 });

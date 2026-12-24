@@ -91,7 +91,11 @@ function init(page: HTMLElement) {
   if (diagrams.length) import('mermaid').then(({ default: mermaid }) => {
     mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default' });
     diagrams.forEach(async (d, i) => {
-      try { const { svg } = await mermaid.render(`m${i}`, d.textContent || ''); const w = document.createElement('div'); w.className = 'diagram'; w.innerHTML = svg; d.replaceWith(w); }
+      try { const { svg } = await mermaid.render(`m${i}`, d.textContent || ''); const w = document.createElement('div'); w.className = 'diagram'; w.innerHTML = svg; d.replaceWith(w);
+        // a wide diagram keeps a readable size and scrolls inside its box (reading.css)
+        w.style.setProperty('--natural', `${Math.ceil(w.querySelector('svg')!.viewBox.baseVal.width)}px`);
+        if (w.scrollWidth > w.clientWidth) { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Diagram, scrolls sideways'); }
+      }
       catch (err) { console.error('Diagram error', err); }
     });
   });
