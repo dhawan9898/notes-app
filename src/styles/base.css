@@ -1,7 +1,7 @@
 /* Reset, typography, form controls, code colors and the transitions between pages. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topbar) + 1rem); background: var(--bg); }
-body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; font: 400 1rem/1.55 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; padding-inline: var(--safe-l) var(--safe-r); min-height: 100dvh; display: flex; flex-direction: column; font: 400 1rem/1.55 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
 main { flex: 1; min-width: 0; view-transition-name: page; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; text-wrap: balance; }
 h1 { font-size: clamp(1.95rem, 1.4rem + 2.2vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.08; }

@@ -15,6 +15,7 @@
 
   /* chrome: the top bar (--topbar is the space it takes) and, on phones, one floating bar at the bottom */
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --bar-h: 3.5rem; --topbar: calc(var(--bar-h) + var(--safe-t)); --dock-h: 4.125rem; --dock-gap: 0.625rem;
   --dock-space: calc(var(--dock-h) + var(--dock-gap) * 2 + var(--safe-b));
   --w-read: 44rem; --w-page: 70rem;

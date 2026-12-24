@@ -1,5 +1,5 @@
 /* Lessons and labs: the reading frame and the typography of Markdown content. */
-.readbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 70; pointer-events: none; } .readbar i { display: block; height: 100%; background: var(--tint); transform: scaleX(0); transform-origin: left; }
+.readbar { position: fixed; top: var(--safe-t); left: 0; right: 0; height: 3px; z-index: 70; pointer-events: none; } .readbar i { display: block; height: 100%; background: var(--tint); transform: scaleX(0); transform-origin: left; }
 .reading { max-width: 80rem; margin: 0 auto; padding: var(--s5) var(--s4) var(--s7); display: grid; grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: var(--s6); align-items: start; }
 .side, .toc { position: sticky; top: calc(var(--topbar) + var(--s4)); max-height: calc(100dvh - var(--topbar) - var(--s6)); overflow: auto; scrollbar-width: thin; }
 .side-head { display: flex; align-items: center; min-height: 2.75rem; gap: var(--s1); font-weight: 600; font-size: 0.9rem; color: var(--text); padding: var(--s2) 0 var(--s3); } .side-head:hover { text-decoration: none; color: var(--accent); }

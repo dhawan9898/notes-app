@@ -295,3 +295,48 @@ test('a wide diagram keeps a readable size and scrolls in its box', async ({ pag
   expect(m.page).toBeLessThanOrEqual(0);
   if (m.shown > m.box) await expect(page.locator('.diagram').first()).toHaveAttribute('tabindex', '0');
 });
+
+test.describe('drawn under the system bars, as in the Android app', () => {
+  // the browser has no insets, so the test sets the variables that hold them
+const at = async (page: Page, path: string, insets: Record<'t' | 'r' | 'b' | 'l', number>) => {
+    await page.goto(path);
+    await page.evaluate((x) => { for (const [k, px] of Object.entries(x)) document.documentElement.style.setProperty(`--safe-${k}`, `${px}px`); }, insets);
+  };
+  const box = async (page: Page, s: string) => (await page.locator(s).first().boundingBox())!;
+
+  test('upright: bars and controls keep clear, and text does not run under the clock', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone only');
+    const insets = { t: 40, r: 0, b: 48, l: 0 };
+    const { height } = page.viewportSize()!;
+    for (const path of ['./learn/', LESSON, './practice/c/popcount/']) {
+      await at(page, path, insets);
+      const top = path.includes('popcount') ? '.pp-bar' : '.topbar [data-search-open]';
+      expect((await box(page, top)).y, path).toBeGreaterThanOrEqual(40);
+      if (!path.includes('popcount')) { const d = await box(page, '.dock'); expect(d.y + d.height, path).toBeLessThanOrEqual(height - 48); }
+    }
+    await at(page, LESSON, insets);
+    await page.mouse.wheel(0, 900);
+    await expect(page.locator('html')).toHaveAttribute('data-bar', 'hidden');
+    await expect.poll(async () => { const b = await box(page, '.topbar'); return Math.round(b.y + b.height); }, 'the strip behind the status bar stays').toBe(40);
+  });
+
+  test('on its side: nothing sits under the cutout or the navigation buttons, and nothing scrolls sideways', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone only');
+    await page.setViewportSize({ width: 839, height: 412 });
+    const insets = { t: 24, r: 48, b: 0, l: 40 };
+    for (const path of ['./', './learn/', './c/', LESSON, './practice/', './practice/c/popcount/', './practice/playground/', './you/']) {
+      await at(page, path, insets);
+      const out = await page.evaluate(() => {
+        const bad = Array.from(document.querySelectorAll<HTMLElement>('main a, main button, main h1, main p, main input, .topbar a, .topbar button, .dock a, .dock button')).filter((e) => {
+          const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') return false;
+          for (let p = e.parentElement; p; p = p.parentElement) if (p !== document.body && p !== document.documentElement && /auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) return false;   // a row that scrolls
+          return r.left < 40 || r.right > innerWidth - 48;
+        }).map((e) => `${e.tagName}.${e.className} ${e.textContent!.trim().slice(0, 20)}`);
+        return { bad: bad.slice(0, 5), wide: document.documentElement.scrollWidth - innerWidth };
+      });
+      expect(out, path).toEqual({ bad: [], wide: 0 });
+      const band = page.locator('.band');
+      if (await band.count()) { const b = (await band.boundingBox())!; expect([b.x, b.width]).toEqual([0, 839]); }
+    }
+  });
+});

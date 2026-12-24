@@ -17,7 +17,7 @@ a.hero-card:hover { text-decoration: none; } a.hero-card[href]:active { transfor
 .hero-card .glyph { width: min(100%, 17rem); height: 5.5rem; margin-top: var(--s4); }
 .go-pill { display: inline-flex; align-items: center; gap: var(--s2); flex: none; min-height: 3rem; padding: 0 1.25rem; border-radius: var(--pill); background: var(--on-field); color: var(--field); font-weight: 600; } .go-pill .icon { transition: transform var(--t3) var(--spring); }
 .hero-card.all-done .go-pill { display: none; }
-.band { margin-top: calc(var(--topbar) * -1); padding: calc(var(--topbar) + var(--s4)) var(--s4) var(--s6); border-radius: 0 0 var(--r4) var(--r4); }
+.band { margin-top: calc(var(--topbar) * -1); padding: calc(var(--topbar) + var(--s4)) calc(var(--s4) + var(--safe-r)) var(--s6) calc(var(--s4) + var(--safe-l)); border-radius: 0 0 var(--r4) var(--r4); }
 .band-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s3) var(--s6); max-width: var(--w-page); margin: 0 auto; }
 .band .crumbs { grid-column: 1 / -1; margin: 0; } .band .crumbs a:hover { color: inherit; text-decoration: underline; }
 .band .lead { color: inherit; } .band .facts { color: inherit; margin-bottom: 0; }
@@ -32,8 +32,10 @@ html:active-view-transition-type(morph) .band { view-transition-name: hero; } ht
 [data-tint='c'] .glyph [data-g='c'], [data-tint='dsa'] .glyph [data-g='dsa'], [data-tint='linux'] .glyph [data-g='linux'], [data-tint='net'] .glyph [data-g='net'] { display: inline; }
 
 /* ------------------------------------------------------------ shell: the top bar */
-.topbar { background: var(--glass-bar); position: sticky; top: 0; z-index: 50; padding-top: var(--safe-t); view-transition-name: topbar; transition: transform var(--t3) var(--ease), background var(--t2), color var(--t2); }
-.topbar-in { max-width: calc(var(--w-page) + var(--s4)); margin: 0 auto; height: var(--bar-h); padding: 0 var(--s2) 0 var(--s4); display: flex; align-items: center; gap: var(--s1); }
+/* the bar and the colored header reach the edges of the screen; their content keeps clear of cutouts and system bars */
+.topbar, .band { margin-inline: calc(var(--safe-l) * -1) calc(var(--safe-r) * -1); }
+.topbar { background: var(--glass-bar); position: sticky; top: 0; z-index: 50; padding: var(--safe-t) var(--safe-r) 0 var(--safe-l); view-transition-name: topbar; transition: transform var(--t3) var(--ease), background var(--t2), color var(--t2); }
+.topbar-in { transition: opacity var(--t2); max-width: calc(var(--w-page) + var(--s4)); margin: 0 auto; height: var(--bar-h); padding: 0 var(--s2) 0 var(--s4); display: flex; align-items: center; gap: var(--s1); }
 /* over a header band the bar has the band's color, until the band has scrolled away (shell.ts sets data-past on <html>) */
 .topbar.over { background: var(--field); color: var(--on-field); -webkit-backdrop-filter: none; backdrop-filter: none; } .topbar.over :is(.brand, .brand b, .icon-btn, .topnav a, .topnav a[aria-current]) { color: inherit; } .topbar.over .nav-pill { background: color-mix(in srgb, var(--on-field) 14%, transparent); }
 [data-past] .topbar.over { background: var(--glass-bar); color: var(--text); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); } [data-past] .topbar.over .nav-pill { background: var(--accent-soft); }
@@ -271,10 +273,11 @@ details.module[open]::details-content, .more-filters[open]::details-content { bl
 @media (max-width: 900px) {
   body { padding-bottom: var(--dock-space); } .topnav, .footer { display: none; }
   .brand { margin-right: 0; font-size: 1.2rem; }
-  /* the bar slides away while the reader scrolls down and comes back on the way up (shell.ts sets data-bar on <html>) */
-  [data-bar='hidden'] .topbar { transform: translateY(-105%); } [data-bar='hidden'] :is(.toolbar, .alpha) { transform: translateY(calc(var(--bar-h) * -1)); }
+  /* the bar slides away while the reader scrolls down and comes back on the way up (shell.ts sets data-bar on <html>).
+     Its strip behind the phone's status bar stays, so that text does not run under the clock */
+  [data-bar='hidden'] .topbar { transform: translateY(calc(var(--bar-h) * -1)); } [data-bar='hidden'] .topbar-in { opacity: 0; } [data-bar='hidden'] :is(.toolbar, .alpha) { transform: translateY(calc(var(--bar-h) * -1)); }
   .has-back .brand { display: none; } .has-back .topbar .top-back { display: inline-grid; } .has-back .top-title { display: block; } .has-back .topbar-in { padding-left: var(--s1); } .has-back [data-theme-toggle] { display: none; } .top-title + .topnav + .grow { flex: 1 0 0; } .has-back .top-title { flex: 1 1 auto; } .has-back .grow { flex: 0; }
-  .dock { position: fixed; left: var(--dock-gap); right: var(--dock-gap); bottom: calc(var(--dock-gap) + var(--safe-b)); z-index: 60; display: flex; align-items: center; gap: var(--s1); height: var(--dock-h); max-width: 32rem; margin: 0 auto; padding: 0 var(--s2); border-radius: min(var(--pill), calc(var(--dock-h) / 2)); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-2); view-transition-name: dock; }
+  .dock { position: fixed; left: calc(var(--dock-gap) + var(--safe-l)); right: calc(var(--dock-gap) + var(--safe-r)); bottom: calc(var(--dock-gap) + var(--safe-b)); z-index: 60; display: flex; align-items: center; gap: var(--s1); height: var(--dock-h); max-width: 32rem; margin: 0 auto; padding: 0 var(--s2); border-radius: min(var(--pill), calc(var(--dock-h) / 2)); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-2); view-transition-name: dock; }
   /* text fades out behind the dock instead of running under it */
   body::after { content: ''; position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: calc(var(--dock-space) + 0.5rem); background: linear-gradient(transparent, var(--bg) 82%); pointer-events: none; }
   .tabbar a { position: relative; isolation: isolate; flex: 1; height: 3.375rem; display: grid; place-items: center; align-content: center; gap: 1px; color: var(--muted); font-size: 0.84rem; line-height: 1.1; font-weight: 500; transition: color var(--t2); }
@@ -283,7 +286,7 @@ details.module[open]::details-content, .more-filters[open]::details-content { bl
   .grid-2, .grid-3, .grid-4, .how, .options-areas, .home-top { grid-template-columns: minmax(0, 1fr); } .grid.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
   .tiles .track-card { padding: var(--s3) var(--s3) var(--s4); } .tiles .track-card p, .tiles .go { display: none; }
   [data-visitor='new'] .hero { padding-top: var(--s2); } .hero h1 { max-width: none; } .hero-cta .btn { flex: 1 1 100%; }
-  .band { padding: calc(var(--topbar) + var(--s1)) var(--s4) var(--s5); } .band-in { grid-template-columns: minmax(0, 1fr); } .band .glyph { width: 100%; height: 7rem; margin-top: var(--s2); } .has-back .band .crumbs { display: none; }
+  .band { padding: calc(var(--topbar) + var(--s1)) calc(var(--s4) + var(--safe-r)) var(--s5) calc(var(--s4) + var(--safe-l)); } .band-in { grid-template-columns: minmax(0, 1fr); } .band .glyph { width: 100%; height: 7rem; margin-top: var(--s2); } .has-back .band .crumbs { display: none; }
   .track-head { flex-direction: column-reverse; align-items: flex-start; gap: var(--s3); } .continue { width: 100%; }
   /* a row that says where it runs: the title has the full width, the badge and minutes sit under the summary */
   .row-main:has(.badge:is(.env-browser, .env-machine)) { flex-direction: column; justify-content: center; align-items: stretch; gap: var(--s1); }

@@ -74,7 +74,7 @@ body.pp-page { overflow: hidden; } body.pp-page .footer { display: none; }
   .ed-lang small { display: none; } .ed { font-size: 0.9rem; }
   .symbols { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.35rem var(--s2); border-top: 1px solid var(--line); scrollbar-width: none; flex: none; }
   .symbols button { flex: none; white-space: nowrap; font: 500 1.05rem var(--mono); min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.6rem; border: 0; border-radius: var(--r1); background: var(--surface-2); color: var(--text); touch-action: manipulation; } .symbols button:active { background: var(--accent-soft); }
-  .given { max-height: 30%; } .pp.kb-open .given, .pp.kb-open .pp-bar { display: none; }
+  .given { max-height: 30%; } .pp.kb-open .given, .pp.kb-open .pp-bar { display: none; } .pp.kb-open { padding-bottom: var(--s2); }   /* the keyboard covers the system bar */
   .pg { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
   /* the examples: one row of chips to swipe through, titles only */
   .pg-examples { position: static; max-height: none; overflow: visible; } .pg-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
