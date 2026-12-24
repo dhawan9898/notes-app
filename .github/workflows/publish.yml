@@ -90,8 +90,9 @@ jobs:
           release=true
           if [ "$bump" = none ]; then release=false; fi
           if [ "$bump" = auto ] && [ "$last" != v0.0.0 ]; then
-            # Same rule as before: changes only to Markdown, docs/ or workflow files do not produce a new app release.
-            if ! git diff --name-only "$last" HEAD | grep -qvE '\.md$|^docs/|^\.github/workflows/'; then release=false; fi
+            # Changes only to the top-level Markdown, docs/, .claude/ or workflow files do not produce a new app release.
+            # Lessons, labs and problems are Markdown too (src/content, authoring): they are the app, so they do.
+            if ! git diff --name-only "$last" HEAD | grep -qvE '^[^/]+\.md$|^docs/|^\.github/workflows/|^\.claude/'; then release=false; fi
           fi
           if [ "$bump" = auto ]; then
             if echo "$msgs" | grep -qiE 'BREAKING CHANGE|#major|^[a-z]+(\(.+\))?!:'; then bump=major
@@ -173,7 +174,8 @@ jobs:
 
   release:
     needs: app
-    if: needs.app.outputs.release == 'true'
+    # A manual run from another branch builds the APK as an artifact but never publishes it to users.
+    if: needs.app.outputs.release == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write      # tag and release
