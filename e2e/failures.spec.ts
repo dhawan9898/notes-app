@@ -1,6 +1,7 @@
 // Every way the compiler and the terminal can fail, forced on purpose: each must say what happened and offer another try.
 // These use the real compiler and the real in-browser Linux (npm run fetch-runner, npm run fetch-linux).
 import { test, expect, type Page } from '@playwright/test';
+import { replaceCode } from './editor-helpers';
 
 test.describe.configure({ timeout: 120_000 });
 const SLOW = { timeout: 60_000 };
@@ -8,7 +9,7 @@ const notFound = (page: Page, glob: string) => page.route(glob, (r) => r.fulfill
 
 /** Puts a program in the playground editor and presses Run. */
 async function run(page: Page, code: string) {
-  await page.locator('[data-ed-ta]').fill(code);
+  await replaceCode(page, code);
   await page.locator('[data-pg-run]').click();
 }
 const HELLO = '#include <stdio.h>\nint main(void) { puts("café → ✓"); return 0; }\n';

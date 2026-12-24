@@ -2,7 +2,7 @@
 // Browsers report the keyboard in two ways: only the visual viewport shrinks, or (the Android app) the whole window does.
 // Both are read as height lost against the tallest this screen has been at the same width.
 const KEYBOARD_PX = 140;
-const typing = () => /^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName ?? '');
+const typing = () => !!document.activeElement?.matches('textarea, input, [contenteditable="true"]');   // the last one is the code editor
 
 export function watchKeyboard(root: HTMLElement, phone: MediaQueryList) {
   const vv = window.visualViewport, header = document.querySelector<HTMLElement>('header.topbar');

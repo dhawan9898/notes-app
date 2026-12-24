@@ -170,7 +170,6 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   ok(J.assemble('P\n', 'code\n\n', 'S\n') === 'P\ncode\nS\n' && J.countLines('a\nb\n') === 2, 'assemble and countLines');
   const h = J.highlightC('#include <stdio.h>\nint main(void) { return 0x1F; } // hi\n/* c */ char *s = "a<b";');
   ok(h.includes('<span class="tk-p">#include</span>') && h.includes('<span class="tk-t">int</span>') && h.includes('<span class="tk-k">return</span>') && h.includes('<span class="tk-n">0x1F</span>') && h.includes('&lt;b'), 'highlighter');
-  let i = J.indentAfterEnter('    if (x) {', 12); ok(i.insert === '\n        ' && i.caretBack === 0, 'Enter after { indents'); i = J.indentAfterEnter('  {}', 3); ok(i.insert === '\n      \n  ' && i.caretBack === 3, 'Enter between {} opens a block'); i = J.indentAfterEnter('  x;', 4); ok(i.insert === '\n  ', 'Enter keeps indentation');
 }
 /* ---- search (src/scripts/lib/search.ts) */
 if (mods.includes('search')) {

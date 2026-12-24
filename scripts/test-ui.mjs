@@ -30,10 +30,19 @@ if (!isMainThread) {
     const dom = new JSDOM(page(p), { url, runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window; w.__run = hostRun; w.scrollTo = () => {}; w.matchMedia = (q) => ({ matches: /max-width: 900px/.test(q), addEventListener() {}, removeEventListener() {} });
     w.Element.prototype.scrollIntoView = () => {}; w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.fetch = async () => ({ ok: true, json: async () => JSON.parse(searchIndex) }); w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); }; w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+    // what the code editor (CodeMirror) needs and jsdom does not have: there is no layout, so every box is empty
+    w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+    w.Range.prototype.getClientRects = () => []; w.Range.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 });
     for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
     for (const s of scripts) w.eval(await (s === 'runner!' ? bundle('runner', false) : bundle(s)));
     return w;
   };
+  // reaches the editor on the page from outside its bundle: a second copy of CodeMirror that only looks it up
+  const finder = (await build({ stdin: { contents: "import { EditorView } from '@codemirror/view'; window.__editor = () => EditorView.findFromDOM(document.querySelector('[data-ed]'));", resolveDir: ROOT }, bundle: true, format: 'iife', write: false })).outputFiles[0].text;
+  const editor = (w) => { if (!w.__editor) w.eval(finder); const view = w.__editor(); return {
+    get value() { return view.state.doc.toString(); },
+    /** As if the reader had replaced everything: the page sees an edit. */
+    type: (text) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, userEvent: 'input.type' }) }; };
   const $ = (w, s) => w.document.querySelector(s), $$ = (w, s) => [...w.document.querySelectorAll(s)];
   const until = async (w, f, ms = 60000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = f(); if (v) return v; await sleep(50); } throw new Error('timeout: ' + f); };
   const env = (obj) => JSON.stringify({ v: 1, data: obj });
@@ -103,23 +112,27 @@ if (!isMainThread) {
   /* ---- code problem end to end */
   const P = problems.find((p) => p.id === 'c/swap-ints');
   w = await open('practice/c/swap-ints', ['shell', 'problem']);
-  const ta = $(w, '[data-ed-ta]');
+  const ta = editor(w);
+  ok($(w, '[data-ed-ta]').getAttribute('aria-label') === 'Your code (C)', 'editor is labelled');
   ok(ta.value === P.code.starter.replace(/\n*$/, '\n') && !ta.value.includes('main('), 'editor holds only the function stub');
-  ok($(w, '[data-ed-gutter]').textContent.split('\n').length === ta.value.split('\n').length, 'gutter lines');
-  const type = (text) => { ta.value = text; ta.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  ok($$(w, '.cm-lineNumbers .cm-gutterElement').some((e) => e.textContent === String(ta.value.split('\n').length)), 'line numbers');
+  const type = ta.type;
   $(w, '[data-pp-run]').click(); await until(w, () => $(w, '.verdict'));
   ok(/Wrong Answer/.test($(w, '.verdict').textContent) && w.document.querySelectorAll('.case').length === 4, 'stub: Wrong Answer with 4 case chips');
   ok(!JSON.parse(w.localStorage.getItem('dn:practice') || '{"data":{"p":{}}}').data.p['c/swap-ints']?.subs?.length, 'Run records nothing');
   type('void swap_ints(int *a, int *b) {\n    int t = *a\n    *a = *b; *b = t;\n}\n'); $(w, '[data-pp-run]').click(); await until(w, () => /Compile Error/.test($(w, '.verdict')?.textContent || ''));
   ok(/line 3/.test($(w, '.out.err').textContent), 'compile error mapped to the editor line: ' + $(w, '.out.err').textContent.split('\n')[0]);
+  ok($(w, '[data-pp-goto]') && $(w, '.cm-line.ed-mark-bad')?.textContent === ta.value.split('\n')[Number($(w, '[data-pp-goto]').textContent.match(/\d+/)[0]) - 1], 'the line of the first error is marked and offered as "Go to line N"');
+  type('void swap_ints(int *a, int *b) {\n    *a = *b\n}'); ok(!$(w, '.ed-mark-bad'), 'the mark goes with the next edit');
+  $(w, '[data-pp-run]').click(); await until(w, () => /Go to line 2/.test($(w, '[data-pp-goto]')?.textContent || '')); ok(true, 'an error on a last line without a newline is on that line');
   type(P.code.solution); $(w, '[data-pp-submit]').click(); await until(w, () => $(w, '.verdict.ok'));
   const st = JSON.parse(w.localStorage.getItem('dn:practice')).data.p['c/swap-ints'];
   ok(/Accepted/.test($(w, '.verdict').textContent) && st.solved && st.subs[0].code.includes('*a'), 'solution is Accepted and saved');
   ok(!$(w, '[data-pp-solved]').hidden && $(w, '[data-pp-subcount]').textContent === '1', 'solved badge and submissions count');
   const st2 = w.localStorage.getItem('dn:practice'); type(P.code.solution + '// edited\n'); await sleep(900);
   const w2 = await open('practice/c/swap-ints', ['shell', 'problem'], { 'dn:practice': w.localStorage.getItem('dn:practice') });
-  ok($(w2, '[data-ed-ta]').value.includes('// edited'), 'unsubmitted draft restored on reopen'); void st2;
-  $(w2, '[data-pp-reset]').click(); ok($(w2, '[data-ed-ta]').value.includes('// edited'), 'reset needs a second tap'); $(w2, '[data-pp-reset]').click(); ok($(w2, '[data-ed-ta]').value === P.code.starter.replace(/\n*$/, '\n'), 'reset restores the stub');
+  ok(editor(w2).value.includes('// edited'), 'unsubmitted draft restored on reopen'); void st2;
+  $(w2, '[data-pp-reset]').click(); ok(editor(w2).value.includes('// edited'), 'reset needs a second tap'); $(w2, '[data-pp-reset]').click(); ok(editor(w2).value === P.code.starter.replace(/\n*$/, '\n'), 'reset restores the stub');
   $(w2, '[data-tab="hints"]').click(); $(w2, '[data-pp-hint-btn]').click(); ok($$(w2, '[data-pp-hints] li').length === 1, 'hints one at a time');
   $(w2, '[data-tab="solution"]').click(); ok($(w2, '[data-pp-sol]').hidden, 'solution gated'); $(w2, '[data-pp-sol-btn]').click(); ok(!$(w2, '[data-pp-sol]').hidden && /swap_ints/.test($(w2, '[data-pp-sol-code]').textContent), 'solution revealed with code');
 

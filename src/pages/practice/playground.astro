@@ -17,10 +17,7 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
       </aside>
       <section>
         <div class="card plain pg-editor">
-          <div class="ed" data-ed>
-            <div class="ed-gutter" aria-hidden="true"><pre data-ed-gutter></pre></div>
-            <div class="ed-main"><pre class="ed-hl" aria-hidden="true"><code data-ed-hl></code></pre><textarea class="ed-ta" data-ed-ta spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="C source code"></textarea></div>
-          </div>
+          <div class="ed" data-ed data-ed-label="C source code"></div>
           <div class="symbols" aria-label="Symbols">{symbols.map((s) => <button type="button" data-sym={s}>{s}</button>)}</div>
           <div class="pg-bar">
             <button class="btn primary" type="button" data-pg-run><Icon name="play" size={16} /><span>Run</span></button>
