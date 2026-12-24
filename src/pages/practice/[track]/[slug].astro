@@ -26,10 +26,11 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
   <div class="pp" data-problem data-id={p.id} data-kind={p.kind}>
     <header class="pp-bar">
       <a class="pp-back" href={url('/practice/')} aria-label="All problems"><Icon name="back" size={20} /><span>Problems</span></a>
+      <p class="pp-name">{p.title}</p>
       <div class="seg pp-seg" role="tablist" aria-label="Sections">
-        <button role="tab" class="on" type="button" data-seg="desc" aria-selected="true">Problem</button>
-        <button role="tab" type="button" data-seg="work" aria-selected="false">{isCode ? 'Code' : 'Your notes'}</button>
-        {isCode && <button role="tab" type="button" data-seg="result" aria-selected="false">Result<i class="pp-dot" data-pp-dot hidden></i></button>}
+        <button role="tab" class="on" type="button" data-seg="desc" id="pp-seg-desc" aria-controls="pp-pane-desc" aria-selected="true">Problem</button>
+        <button role="tab" type="button" data-seg="work" id="pp-seg-work" aria-controls="pp-pane-work" aria-selected="false" tabindex="-1">{isCode ? 'Code' : 'Your notes'}</button>
+        {isCode && <button role="tab" type="button" data-seg="result" id="pp-seg-result" aria-controls="pp-pane-result" aria-selected="false" tabindex="-1">Result<i class="pp-dot" data-pp-dot hidden></i></button>}
       </div>
       <span class="grow"></span>
       <span class="pp-count">{n} of {problems.length}</span>
@@ -38,15 +39,15 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
     </header>
 
     <div class="pp-grid" data-active="desc">
-      <section class="pp-pane" data-pane="desc">
+      <section class="pp-pane" data-pane="desc" id="pp-pane-desc">
         <div class="tabs" role="tablist" aria-label="Problem">
-          <button role="tab" class="on" type="button" data-tab="desc" aria-selected="true">Description</button>
-          {p.hints?.length > 0 && <button role="tab" type="button" data-tab="hints" aria-selected="false">Hints</button>}
-          <button role="tab" type="button" data-tab="solution" aria-selected="false">{isCode ? 'Solution' : 'Answer'}</button>
-          {isCode && <button role="tab" type="button" data-tab="subs" aria-selected="false">Submissions<span class="count" data-pp-subcount hidden></span></button>}
+          <button role="tab" class="on" type="button" data-tab="desc" id="pp-tab-desc" aria-controls="pp-tabpane-desc" aria-selected="true">Description</button>
+          {p.hints?.length > 0 && <button role="tab" type="button" data-tab="hints" id="pp-tab-hints" aria-controls="pp-tabpane-hints" aria-selected="false" tabindex="-1">Hints</button>}
+          <button role="tab" type="button" data-tab="solution" id="pp-tab-solution" aria-controls="pp-tabpane-solution" aria-selected="false" tabindex="-1">{isCode ? 'Solution' : 'Answer'}</button>
+          {isCode && <button role="tab" type="button" data-tab="subs" id="pp-tab-subs" aria-controls="pp-tabpane-subs" aria-selected="false" tabindex="-1">Submissions<span class="count" data-pp-subcount hidden></span></button>}
         </div>
         <div class="pp-scroll">
-          <div data-tabpane="desc">
+          <div data-tabpane="desc" id="pp-tabpane-desc" role="tabpanel" aria-labelledby="pp-tab-desc" tabindex="0">
             <h1 class="pp-title">{p.title}</h1>
             <div class="chips-static"><span class={`diff d-${p.difficulty.toLowerCase()}`}>{p.difficulty}</span><span class="pp-solved" data-pp-solved hidden><Icon name="check" size={14} /> Solved</span><span class="tag">{TRACKS[p.track as keyof typeof TRACKS].short}</span><a class="tag" href={url(`/${p.track}/#${mod?.slug ?? ''}`)}>{p.module}</a>{p.tags.map((t: string) => <span class="tag">{t}</span>)}</div>
             <div class="prose problem-prose" set:html={p.statement} />
@@ -67,12 +68,12 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
             <p class="muted small">Part of <a href={url(`/${p.track}/#${mod?.slug ?? ''}`)}>{p.module}</a>{mod?.lessons[0] && <> · <a href={lessonHref(mod.lessons[0])}>first lesson of the module</a></>}.</p>
             <nav class="pp-foot" aria-label="Previous and next problem">{prev ? <a class="pp-near" data-dir="prev" href={problemHref(prev)} aria-label={`Previous: ${prev.title}`}><Icon name="back" size={18} /> Previous</a> : <span></span>}{next && <a class="pp-near" href={problemHref(next)} aria-label={`Next: ${next.title}`}>Next <Icon name="next" size={18} /></a>}</nav>
           </div>
-          {p.hints?.length > 0 && <div data-tabpane="hints" hidden>
+          {p.hints?.length > 0 && <div data-tabpane="hints" id="pp-tabpane-hints" role="tabpanel" aria-labelledby="pp-tab-hints" tabindex="0" hidden>
             <p class="muted small">Try for a while first. Each hint gives away a little more.</p>
             <ol class="hints" data-pp-hints></ol>
             <button class="btn" type="button" data-pp-hint-btn>Show hint 1 of {p.hints.length}</button>
           </div>}
-          <div data-tabpane="solution" hidden>
+          <div data-tabpane="solution" id="pp-tabpane-solution" role="tabpanel" aria-labelledby="pp-tab-solution" tabindex="0" hidden>
             <div data-pp-sol-gate>
               <p class="muted small">{isCode ? 'An explanation and a reference solution.' : 'The answer.'} Looking before you have tried takes away most of the learning.</p>
               <button class="btn" type="button" data-pp-sol-btn>{isCode ? 'Show the solution' : 'Show the answer'}</button>
@@ -82,7 +83,7 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
               {isCode && <><h2 class="pp-h">Reference solution</h2><pre class="codeview"><code data-pp-sol-code></code></pre></>}
             </div>
           </div>
-          {isCode && <div data-tabpane="subs" hidden>
+          {isCode && <div data-tabpane="subs" id="pp-tabpane-subs" role="tabpanel" aria-labelledby="pp-tab-subs" tabindex="0" hidden>
             <p class="empty-inline" data-pp-subs-empty>No submissions yet. Press Submit to save your code and record the result.</p>
             <ol class="subs" data-pp-subs></ol>
             <div data-pp-kept hidden></div>
@@ -92,26 +93,27 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
 
       {isCode ? (
         <section class="pp-right">
-          <div class="pp-pane" data-pane="work">
+          <div class="pp-pane" data-pane="work" id="pp-pane-work">
             <div class="ed-bar">
-              <span class="ed-lang">C <small>clang · WebAssembly</small></span>
+              <span class="ed-lang">C<small>clang · WebAssembly</small></span>
               <span class="saved" data-pp-saved aria-live="polite"></span>
               <span class="grow"></span>
               <button class="mini" type="button" data-pp-last hidden>Last submission</button>
               <button class="mini" type="button" data-pp-reset>Reset</button>
             </div>
             <div class="ed" data-ed data-ed-label="Your code (C)"></div>
+            <p class="ed-hint kbd-hint" id="pp-ed-hint"><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor</p>
             <div class="symbols" aria-label="Symbols">{symbols.map((s) => <button type="button" data-sym={s}>{s}</button>)}</div>
             <details class="given"><summary>Given code and tests (read-only)</summary><pre class="codeview"><code>{given}</code></pre><p class="muted small">The tests are appended after your code.</p></details>
           </div>
-          <div class="pp-pane pp-result" data-pane="result" aria-live="polite">
+          <div class="pp-pane pp-result" data-pane="result" id="pp-pane-result" tabindex="0" aria-live="polite">
             <div class="res-empty" data-pp-res-empty><Icon name="play" size={26} /><p><strong>Run your code</strong> to see the test results here.</p><p class="muted small"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> runs, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> submits.</p></div>
             <div data-pp-res hidden></div>
           </div>
         </section>
       ) : (
         <section class="pp-right">
-          <div class="pp-pane" data-pane="work">
+          <div class="pp-pane" data-pane="work" id="pp-pane-work">
             <div class="ed-bar"><span class="ed-lang">Your notes</span><span class="saved" data-pp-saved aria-live="polite"></span></div>
             <textarea class="notes-ta" data-notes placeholder="Write your reasoning and your answer here. It is saved on this device." aria-label="Your notes"></textarea>
             <div class="given" data-q-kept hidden></div>

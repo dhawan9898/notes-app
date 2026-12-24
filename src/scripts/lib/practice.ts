@@ -11,9 +11,12 @@ export type Practice = { p: Record<string, Rec> };
 export const MAX_SUBMISSIONS = 25;
 void aliases;
 
-const check = (d: unknown): d is Practice => isObj(d) && isObj(d.p) && Object.values(d.p).every((r) => isObj(r) && Array.isArray((r as Rec).subs));
+const isRec = (r: unknown) => isObj(r) && Array.isArray(r.subs);
+const check = (d: unknown): d is Practice => isObj(d) && isObj(d.p) && Object.values(d.p).every(isRec);
+/** One damaged record must not take every other problem's code with it. */
+const repair = (d: unknown): Practice | null => (isObj(d) && isObj(d.p) ? ({ ...d, p: Object.fromEntries(Object.entries(d.p).filter(([, r]) => isRec(r))) } as Practice) : null);
 export const practice = createStore<Practice>({
-  key: 'dn:practice', version: 1, empty: () => ({ p: {} }), check,
+  key: 'dn:practice', version: 1, empty: () => ({ p: {} }), check, repair,
   legacy: { key: 'deepnotes:practice:v1', convert: (raw) => (isObj(raw) && raw.v === 1 && isObj(raw.p) ? { p: raw.p } : null) },
 });
 

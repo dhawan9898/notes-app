@@ -9,6 +9,7 @@ import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
 import { watchKeyboard } from './lib/keyboard';
 import { showRun, runProgress } from './lib/stages';
 import { toast, go } from './lib/ui';
+import { selectTab, arrowKeys } from './lib/tabs';
 
 type Data = { id: string; kind: 'code' | 'question'; title: string; hints: string[]; next: string; nextTitle: string; lesson: string; prefix?: string; starter?: string; suffix?: string; solution?: string };
 const root = document.querySelector<HTMLElement>('[data-problem]');
@@ -26,25 +27,32 @@ function init(root: HTMLElement) {
   const grid = $('.pp-grid'), phone = matchMedia('(max-width: 900px)');
   const showPane = (name: string) => {
     grid.dataset.active = name;
-    $$('[data-seg]').forEach((b) => { const on = b.dataset.seg === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    selectTab($$('[data-seg]'), (b) => b.dataset.seg === name);
     if (name === 'result') $('[data-pp-dot]')?.setAttribute('hidden', '');
     root.dataset.pane = name;
   };
   $$('[data-seg]').forEach((b) => b.addEventListener('click', () => showPane(b.dataset.seg!)));
   const reveal = (name: string) => { if (phone.matches) showPane(name); };
   showPane('desc');
+  // the panes are tab panels only where the tabs are shown; on a wide screen they are all side by side
+  const paneRoles = () => $$('.pp-pane[data-pane]').forEach((p) => {
+    if (phone.matches) { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', `pp-seg-${p.dataset.pane}`); }
+    else { p.removeAttribute('role'); p.removeAttribute('aria-labelledby'); }
+  });
+  paneRoles(); phone.addEventListener('change', paneRoles);
 
   /* ---------------- description tabs ---------------- */
   const answerOpen = () => { root.toggleAttribute('data-answer', !isCode && currentTab === 'solution' && !$('[data-pp-sol]').hidden); };
   let currentTab = '';
   const tab = (name: string) => {
     currentTab = name;
-    $$('[data-tab]').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    selectTab($$('[data-tab]'), (b) => b.dataset.tab === name);
     $$('[data-tabpane]').forEach((p) => (p.hidden = p.dataset.tabpane !== name));
     $('.pp-scroll').scrollTop = 0;
     answerOpen();
   };
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab!)));
+  $$('[role="tablist"]').forEach(arrowKeys);
 
   /* ---------------- saved label ---------------- */
   const savedLabel = $('[data-pp-saved]');
@@ -114,6 +122,7 @@ function init(root: HTMLElement) {
     const saveDraft = () => { clearTimeout(draftTimer); draftTimer = undefined; flash(write() ? 'Saved' : NOT_SAVED); };
 
     ed.set(known ?? starter);
+    root.querySelector('[data-ed-ta]')?.setAttribute('aria-describedby', 'pp-ed-hint');
     if (known !== undefined && !same(known, starter)) flash('Restored your saved code');
     /** Puts other code in the editor. The draft it replaces is kept (Submissions tab) and can be put back. */
     function swap(text: string, why: Version['why'], message = '') {
@@ -156,6 +165,7 @@ function init(root: HTMLElement) {
       const mine = code();
       if (!mine.trim()) { statusEl.textContent = 'The editor is empty'; return; }
       if (draftTimer) saveDraft();
+      const since = Date.now();                        // as of `mine`: what is typed while the compiler loads is newer than it
       ed.markLine(null);
       starting = true;
       let runner: typeof import('./runner');
@@ -164,7 +174,7 @@ function init(root: HTMLElement) {
       if (runner.isBusy()) { starting = false; statusEl.textContent = 'Another program is running…'; return; }
       setBusy(true, 'Starting…'); reveal('result'); resEmpty.hidden = true; resBox.hidden = false; showRun(resBox, ['Compile', 'Link', 'Test'], submit ? 'Submitting…' : 'Running…');
       let result: RunLike | null = null, error = '', ms = 0;
-      const t0 = performance.now(), since = Date.now();
+      const t0 = performance.now();
       try {
         const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => { setBusy(true, m); runProgress(resBox, m); } });
         active = h; const r = await h.promise; result = r; ms = Math.round(r.timings?.run ?? performance.now() - t0);
@@ -207,13 +217,14 @@ function init(root: HTMLElement) {
       if (ok) html += `<div class="next-row">${data.next ? `<a class="btn primary" href="${data.next}">Next: ${esc(data.nextTitle)} →</a>` : ''}<a class="btn" href="${data.lesson}">Back to the module</a></div>`;
       if (j.verdict === 'Compile Error') html += `${bad ? `<div class="next-row"><button type="button" class="btn" data-pp-goto>Go to line ${bad.line}</button></div>` : ''}<pre class="out err">${esc(j.message.replace(/\x1b\[[0-9;]*m/g, ''))}</pre>`;
       else {
-        if (j.cases.length) html += `<div class="cases" role="tablist" aria-label="Test cases">${j.cases.map((c, i) => `<button type="button" role="tab" class="case ${c.ok ? 'ok' : 'bad'}${i === firstBad(j) ? ' on' : ''}" style="--i:${Math.min(i, 12)}" data-case="${i}" aria-selected="${i === firstBad(j)}" aria-label="Case ${i + 1}, ${c.ok ? 'passed' : 'failed'}"><i></i>${i + 1}</button>`).join('')}</div><div class="case-detail" data-pp-case></div>`;
+        if (j.cases.length) html += `<div class="cases" role="tablist" aria-label="Test cases">${j.cases.map((c, i) => `<button type="button" role="tab" class="case ${c.ok ? 'ok' : 'bad'}${i === firstBad(j) ? ' on' : ''}" style="--i:${Math.min(i, 12)}" data-case="${i}" id="pp-case-tab-${i}" aria-controls="pp-case" tabindex="${i === firstBad(j) ? 0 : -1}" aria-selected="${i === firstBad(j)}" aria-label="Case ${i + 1}, ${c.ok ? 'passed' : 'failed'}"><i></i>${i + 1}</button>`).join('')}</div><div class="case-detail" id="pp-case" role="tabpanel" tabindex="0" data-pp-case></div>`;
         if (j.message) html += `<div class="sec"><span class="label">${j.verdict === 'Runtime Error' ? 'Error' : 'Standard error'}</span><pre class="out err">${esc(j.message)}</pre></div>`;
         if (j.stdout) html += `<div class="sec"><div class="sec-head"><span class="label">Your output</span><button type="button" class="mini" data-pp-copy>Copy</button></div><pre class="out">${esc(j.stdout)}</pre></div>`;
         const w = warnings.replace(/\x1b\[[0-9;]*m/g, '').trim();
         if (w) html += `<div class="sec"><span class="label">Compiler warnings</span><pre class="out warn">${esc(w)}</pre></div>`;
       }
       resBox.innerHTML = html;
+      const lamps = resBox.querySelector<HTMLElement>('.cases'); if (lamps) arrowKeys(lamps);
       resBox.querySelector('[data-pp-goto]')?.addEventListener('click', () => {
         reveal('work');
         ed.goTo(bad!.line, bad!.col);
@@ -228,7 +239,8 @@ function init(root: HTMLElement) {
       const detail = resBox.querySelector<HTMLElement>('[data-pp-case]');
       const show = (i: number) => {
         const c = j.cases[i]; if (!c || !detail) return;
-        resBox.querySelectorAll('[data-case]').forEach((b) => { const on = Number((b as HTMLElement).dataset.case) === i; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+        selectTab(Array.from(resBox.querySelectorAll<HTMLElement>('[data-case]')), (b) => Number(b.dataset.case) === i);
+        detail.setAttribute('aria-labelledby', `pp-case-tab-${i}`);
         detail.innerHTML = `<dl><dt>Test</dt><dd><code>${esc(c.label.trim())}</code></dd>` + (c.ok
           ? `<dt>Result</dt><dd>${c.got !== undefined ? `<code>${esc(c.got)}</code> as expected` : 'passed'}</dd>`
           : c.expected !== undefined ? `<dt>Expected</dt><dd><code>${esc(c.expected)}</code></dd><dt>Your result</dt><dd><code class="bad">${esc(c.got ?? '')}</code></dd>` : `<dt>Problem</dt><dd>${esc(c.line.replace(/^FAIL /, ''))}</dd>`) + '</dl>';

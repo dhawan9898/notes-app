@@ -20,7 +20,8 @@ export interface Store<T> {
   /** Empties the store. Returns false and changes nothing if the key is locked or cannot be written. */
   reset(): boolean;
   flush(): boolean;
-  subscribe(fn: () => void): () => void;
+  /** `deferred` marks a change from a batched update (reading position and time), which can come many times a second. */
+  subscribe(fn: (deferred?: boolean) => void): () => void;
   /** 'ok', 'recovered' (unreadable data was set aside), 'memory-only' (the last write failed) or 'locked' (nothing is written). */
   readonly state: StoreState;
 }
@@ -30,6 +31,8 @@ export interface StoreOptions<T> {
   version: number;
   empty: () => T;
   check: (data: unknown) => data is T;
+  /** Data that fails `check` with its bad records left out, or null if nothing can be saved of it. The original is set aside first. */
+  repair?: (data: unknown) => T | null;
   /** migrations[n] converts data written by version n into version n + 1. Adding an optional field needs no new version. */
   migrations?: Record<number, (data: any) => any>;
   /** reads data from an older storage key (any shape) and returns the current-version data, or null */
@@ -54,7 +57,7 @@ export function createStore<T>(o: StoreOptions<T>): Store<T> {
   let cache: T | null = null, lastRaw: string | null = null, state: StoreState = 'ok', timer: ReturnType<typeof setTimeout> | undefined;
   let pending: ((draft: T) => void)[] = [];             // changes not yet written, re-applied if storage changes under us
   let lockedBy: 'newer' | 'unreadable' | null = null;
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(deferred?: boolean) => void>();
 
   function migrate(v: number, data: unknown): unknown {
     let cur = data;
@@ -72,6 +75,17 @@ export function createStore<T>(o: StoreOptions<T>): Store<T> {
     if (lockedBy !== why) { lockedBy = why; setTimeout(() => emit('dn:storage-error', { key: o.key, locked: why }), 0); }
   }
 
+  /** Uses what `repair` could save of invalid data, once the whole of it (`raw`) has been copied aside. Null if there is nothing. */
+  function salvage(data: unknown, raw: string): T | null {
+    const fixed = o.repair?.(data) ?? null;
+    if (fixed === null || !o.check(fixed)) return null;
+    if (!setAside(raw)) { lock('unreadable'); return fixed; }        // shown, but never written over the only copy
+    state = 'ok';
+    if (write(fixed)) state = 'recovered';
+    setTimeout(() => emit('dn:storage-repaired', { key: o.key }), 0);
+    return fixed;
+  }
+
   function read(): T {
     const s = ls();
     lockedBy = state === 'locked' ? lockedBy : null;
@@ -84,10 +98,12 @@ export function createStore<T>(o: StoreOptions<T>): Store<T> {
       try {
         const env = JSON.parse(raw);
         if (env && typeof env === 'object' && Number.isInteger(env.v) && env.v >= 1) {
-          if (env.v > o.version) { newer = o.check(env.data) ? env.data : o.empty(); }
+          if (env.v > o.version) { newer = o.check(env.data) ? env.data : o.repair?.(env.data) ?? o.empty(); }
           else {
             const data = migrate(env.v, env.data);
             if (data !== null && o.check(data)) { if (state === 'locked') state = 'ok'; return data; }
+            const fixed = data === null ? null : salvage(data, raw);
+            if (fixed !== null) return fixed;
           }
         }
       } catch { /* fall through */ }
@@ -102,7 +118,11 @@ export function createStore<T>(o: StoreOptions<T>): Store<T> {
         if (old) {
           let parsed: unknown = old; try { parsed = JSON.parse(old); } catch { /* a bare string such as "dark" */ }
           const data = o.legacy.convert(parsed);
-          if (data !== null && data !== undefined && o.check(data)) { write(data); return data; }
+          if (data !== null && data !== undefined) {
+            if (o.check(data)) { write(data); return data; }
+            const fixed = salvage(data, old);
+            if (fixed !== null) return fixed;
+          }
         }
       } catch { /* ignore a broken legacy value */ }
     }
@@ -138,7 +158,7 @@ export function createStore<T>(o: StoreOptions<T>): Store<T> {
     if (state === 'locked' || !write(data)) return false;
     pending = []; return true;
   }
-  const notify = () => { listeners.forEach((f) => { try { f(); } catch { /* a bad listener must not break the others */ } }); emit('dn:store', { key: o.key }); };
+  const notify = (deferred = false) => { listeners.forEach((f) => { try { f(deferred); } catch { /* a bad listener must not break the others */ } }); emit('dn:store', { key: o.key }); };
   const refresh = () => { if (cache === null) return; const before = cache; current(); if (cache !== before) notify(); };
 
   try {
@@ -155,7 +175,7 @@ export function createStore<T>(o: StoreOptions<T>): Store<T> {
       const d = current(); fn(d); pending.push(fn);
       let saved = state !== 'memory-only' && state !== 'locked';
       if (opts?.defer) { clearTimeout(timer); timer = setTimeout(persist, o.debounceMs ?? 500); } else saved = persist();
-      notify();
+      notify(!!opts?.defer);
       return saved;
     },
     replace(next) {

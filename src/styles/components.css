@@ -225,6 +225,9 @@ a.card:hover { text-decoration: none; background-color: var(--surface-2); } a.ca
 .summary { flex-direction: row; align-items: center; gap: var(--s4) var(--s5); flex-wrap: wrap; } .summary-text b { font: 600 1.4rem var(--mono); letter-spacing: -0.05em; }
 .diffs { display: flex; gap: var(--s5); margin: 0 0 0 auto; } .diffs div { display: grid; } .diffs dt { font-size: 0.9rem; font-weight: 500; } .diffs dd { margin: 0; color: var(--text); font: 500 0.95rem var(--mono); }
 .filters { display: grid; gap: var(--s2) var(--s4); margin: var(--s4) 0; grid-template-columns: auto 1fr; } .filters .input, .filters .more-filters { grid-column: 1 / -1; }
+/* phones fold the chips behind a button; on wide screens the panel takes no box of its own, so the chips lie in the filters grid */
+.filters-toggle { display: none; } .filters-panel { display: contents; }
+.filtered { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s2); margin: var(--s3) 0; font-weight: 500; } .filtered .link { min-height: 2.75rem; min-width: 2.75rem; }
 .more-filters > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--accent); font-weight: 500; }
 .more-filters-in { display: grid; gap: var(--s3); padding: var(--s1) 1px var(--s2); }
 .tip { display: flex; gap: var(--s3); align-items: flex-start; margin: var(--s3) 0 0; padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--accent-soft); color: var(--text); font-size: 0.95rem; } .tip .icon { flex: none; color: var(--accent); margin-top: 3px; }
@@ -244,6 +247,8 @@ a.card:hover { text-decoration: none; background-color: var(--surface-2); } a.ca
 .search-hint { margin: var(--s3) 0 0; } .search-fail { display: grid; justify-items: start; gap: var(--s3); margin: var(--s4) 0; }
 .results { list-style: none; padding: 0; margin: var(--s4) 0; display: grid; gap: var(--s2); }
 .result { display: flex; gap: var(--s3); align-items: flex-start; min-height: 3.5rem; padding: var(--s3) var(--s4); color: var(--text); border-radius: var(--r2); } .result:hover { text-decoration: none; background-color: var(--surface-2); } .search-sheet .result { background-color: var(--inset); } .search-sheet .result:hover { background-color: var(--surface-2); }
+/* the result that Enter opens; the margin keeps it clear of the sticky box and the dock when the arrows scroll to it */
+.result { scroll-margin-block: 4.5rem calc(var(--dock-space) + var(--s2)); } .result[aria-selected='true'], .search-sheet .result[aria-selected='true'] { background-color: var(--surface-2); outline: 2px solid var(--accent); outline-offset: -2px; }
 .result-kind { flex: none; min-width: 4.6rem; margin-top: 2px; font-size: 0.84rem; font-weight: 500; color: var(--muted); } .k-l { color: var(--t-c); } .k-p { color: var(--ok); } .k-b { color: var(--t-linux); } .k-a { color: var(--t-net); }
 .result-text { display: grid; min-width: 0; } .result-text strong { font-weight: 500; line-height: 1.35; } .result-text span { color: var(--muted); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest { display: grid; gap: var(--s2); margin-top: var(--s4); } .suggest .label { margin: var(--s2) 0 0; }
@@ -310,7 +315,10 @@ a.card:hover { text-decoration: none; background-color: var(--surface-2); } a.ca
   .row-main:has(.badge:is(.env-browser, .env-machine)) { flex-direction: column; justify-content: center; align-items: stretch; gap: var(--s1); }
   .module-meter .bar { display: none; } .row-meta .badge:not(.env-browser):not(.env-machine), .prow .chip-track { display: none; } .row-num { display: none; } .prow .row-num { display: block; min-width: 1.6rem; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview { align-items: flex-start; } .overview .ring { --size: 64px !important; }
-  .diffs { margin-left: 0; width: 100%; justify-content: space-between; } .filters { grid-template-columns: minmax(0, 1fr); }
+  /* one line: the ring and the count; the levels are one tap away under Filters */
+  .summary { flex-wrap: nowrap; gap: var(--s3); padding-block: var(--s2); } .summary .ring { --size: 2.75rem !important; } .diffs { display: none; }
+  .filters { grid-template-columns: minmax(0, 1fr); } .filters-toggle { display: inline-flex; justify-self: start; min-height: 2.75rem; } .filters-panel:not(.open) { display: none; } .filters-panel.open { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+
   .filters .chips, .toolbar .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--s4) * -1); padding: 1px var(--s4); } .toolbar .chips { margin-inline: 0; padding: 0; } .chip { flex: none; } .toolbar { flex-wrap: nowrap; } .toolbar .jump { display: none; } .toolbar-end { flex: 1; flex-wrap: wrap; justify-content: space-between; min-width: 0; }
   .toast { bottom: calc(var(--dock-space) + var(--s1)); }
   .how .card { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--s3); } .how .card p { flex-basis: 100%; }

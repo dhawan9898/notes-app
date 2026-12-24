@@ -5,7 +5,7 @@ import { snapshot, readBackup, applyBackup, holdsAnything, counts, describe, FOR
 export type Reason = 'auto' | 'before-import' | 'before-erase' | 'before-restore';
 export type Copy = { id: number; ts: number; reason: Reason; summary: string; data: string };
 export const REASONS: Record<Reason, string> = { auto: 'Daily copy', 'before-import': 'Before an import', 'before-erase': 'Before erasing', 'before-restore': 'Before a restore' };
-const KEEP_DAILY = 7, KEEP_OTHER = 6;
+const KEEP_DAILY = 7, KEEP_OTHER = 6, KEEP_PER_REASON = 2;
 
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 /** A database that never answers must not leave Import or Erase hanging without a word. */
@@ -24,8 +24,20 @@ async function transaction<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore)
 }
 const newestFirst = (a: Copy, b: Copy) => b.ts - a.ts || b.id - a.id;
 
+/** Newest first. Rejects if the copies cannot be read, which must not look like there being none. */
 export async function listCopies(): Promise<Copy[]> {
-  try { return (await store('readonly', (s) => done(s.getAll() as IDBRequest<Copy[]>))).sort(newestFirst); } catch { return []; }
+  return (await store('readonly', (s) => done(s.getAll() as IDBRequest<Copy[]>))).sort(newestFirst);
+}
+/** How much a copy's reason is worth when two copies would hold the same data. */
+const RANK: Record<Reason, number> = { auto: 0, 'before-restore': 1, 'before-import': 2, 'before-erase': 3 };
+/** Which copies (newest first) to delete. The newest few of each reason always stay, so that one kind cannot push out another. */
+function extraCopies(copies: Pick<Copy, 'id' | 'reason'>[]): number[] {
+  const seen: Partial<Record<Reason, number>> = {};
+  const rows = copies.map((c) => { const n = (seen[c.reason] = (seen[c.reason] ?? 0) + 1); return { ...c, sure: n <= KEEP_PER_REASON }; });
+  const daily = rows.filter((c) => c.reason === 'auto').slice(KEEP_DAILY);
+  const other = rows.filter((c) => c.reason !== 'auto');
+  let room = KEEP_OTHER - other.filter((c) => c.sure).length;
+  return [...daily, ...other.filter((c) => !c.sure && room-- <= 0)].map((c) => c.id);
 }
 /** True when the current data is safe: copied, or there is nothing to lose. False if a copy could not be made. */
 export async function saveCopy(reason: Reason): Promise<boolean> {
@@ -36,24 +48,28 @@ export async function saveCopy(reason: Reason): Promise<boolean> {
     if (reason === 'auto' ? !work : !holdsAnything(all)) return true;
     const data = JSON.stringify({ format: FORMAT, v: 1, ...all });
     await store('readwrite', async (s) => {
-      const copies = (await done(s.getAll() as IDBRequest<Copy[]>)).sort(newestFirst);
-      const same = reason === 'auto' && copies[0]?.data === data;
+      const read = async () => (await done(s.getAll() as IDBRequest<Copy[]>)).sort(newestFirst);
+      const newest = (await read())[0];
       const added: Omit<Copy, 'id'> = { ts: Date.now(), reason, summary: describe(n), data };
-      if (!same) await done(s.add(added));
-      const auto = copies.filter((c) => c.reason === 'auto'), other = copies.filter((c) => c.reason !== 'auto');
-      const extra = same ? [] : reason === 'auto' ? auto.slice(KEEP_DAILY - 1) : other.slice(KEEP_OTHER - 1);
-      for (const c of extra) await done(s.delete(c.id));
+      // the same data is not stored twice; the one copy takes the reason that protects it better
+      if (newest?.data !== data) await done(s.add(added));
+      else if (RANK[reason] > RANK[newest.reason]) await done(s.put({ ...added, id: newest.id }));
+      else return;
+      for (const id of extraCopies(await read())) await done(s.delete(id));
     });
     return true;
   } catch { return false; }
 }
 /** Makes today's copy if there is none yet. */
 export async function dailyCopy(): Promise<void> {
-  const last = (await listCopies()).find((c) => c.reason === 'auto');
+  let copies: Copy[];
+  try { copies = await listCopies(); } catch { return; }          // tried again on the next page
+  const last = copies.find((c) => c.reason === 'auto');
   if (!last || new Date(last.ts).toDateString() !== new Date().toDateString()) await saveCopy('auto');
 }
 export async function restoreCopy(id: number): Promise<Result> {
-  const copy = (await listCopies()).find((c) => c.id === id);
+  let copy: Copy | undefined;
+  try { copy = (await listCopies()).find((c) => c.id === id); } catch { return { ok: false, reason: 'Could not read the safety copies, so nothing was changed.' }; }
   if (!copy) return { ok: false, reason: 'That copy is no longer there.' };
   const read = readBackup(copy.data);
   if (!read.ok) return read;
