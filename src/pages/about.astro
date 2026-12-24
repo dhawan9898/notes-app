@@ -4,9 +4,9 @@ import { loadAll, problems, url } from '../lib/content';
 import '../styles/reading.css';
 const { lessons, labs } = await loadAll();
 ---
-<Base title="About · DeepNotes" description="What DeepNotes is, how the content is built and how to use it." nav="">
+<Base title="About · DeepNotes" description="What DeepNotes is, how the content is built and how to use it." nav="" back={{ href: url('/you/'), label: 'You' }} heading="About">
   <div class="page narrow">
-    <header class="page-head"><p class="eyebrow">About</p><h1>How DeepNotes works</h1></header>
+    <header class="page-head"><h1>How DeepNotes works</h1></header>
     <div class="prose">
       <p>DeepNotes is {lessons.length} lessons, {problems.length} practice problems and {labs.length} labs on <strong>C</strong>, <strong>data structures and algorithms</strong>, <strong>Linux</strong> and <strong>networking</strong>. It exists because reaching senior-level depth normally means reading RFCs, IEEE 802 standards, ISO C, POSIX and kernel documentation directly. These notes distil those sources into one consistent, navigable place.</p>
       <h2>Three kinds of content</h2>

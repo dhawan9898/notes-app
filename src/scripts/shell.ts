@@ -1,39 +1,85 @@
-// Loaded on every page: theme and preferences, global shortcuts, storage warnings, the Android link fix, and lazy loading of the
-// progress runtime only on pages that use it.
+// Loaded on every page: theme and preferences, the bars, the search sheet, page transitions, storage warnings, the Android link fix,
+// and lazy loading of the progress runtime only on pages that use it.
 import { settings, apply, setTheme } from './lib/settings';
-import { appUrl, inApp, toast, go, href } from './lib/ui';
+import { appUrl, inApp, toast, go, href, reveal } from './lib/ui';
+import { openSheet, closeTopSheet } from './lib/sheet';
 import { registerWorker } from './lib/sw-client';
 
 /* ---------- preferences (the inline script in <head> has already applied them before first paint) ---------- */
 const dark = matchMedia('(prefers-color-scheme: dark)');
 function paintTheme() {
   apply();
-  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#070a12' : '#f4f6fb');
+  // the browser's own bars take the page's background
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 }
 settings.subscribe(paintTheme);
 dark.addEventListener('change', () => { if (settings.get().theme === 'system') paintTheme(); });
 paintTheme();
-document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => {
-  const now = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  // a cross-fade where the browser supports view transitions (types need Chrome 125+); otherwise switch at once
-  const d = document as Document & { startViewTransition?: (o: unknown) => unknown };
-  const reduce = document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (d.startViewTransition && !reduce) { try { d.startViewTransition({ update: () => setTheme(now), types: ['theme'] }); return; } catch { /* old signature */ } }
-  setTheme(now);
-}));
+document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => reveal(b, () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'))));
 
-/* ---------- liquid glass: a soft light follows the pointer (or finger) across the surface under it ---------- */
-const LIT = '.card, .list, .continue, .option, .pager-card';
-let litEl: HTMLElement | null = null, raf = 0, px = 0, py = 0;
-const paint = () => { raf = 0; if (!litEl) return; const r = litEl.getBoundingClientRect(); litEl.style.setProperty('--mx', `${px - r.left}px`); litEl.style.setProperty('--my', `${py - r.top}px`); };
-const track = (e: PointerEvent) => {
-  const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>(LIT) ?? null;
-  if (el !== litEl) { litEl?.classList.remove('lit'); litEl = el; if (el && e.pointerType !== 'mouse') el.classList.add('lit'); }
-  px = e.clientX; py = e.clientY; if (litEl && !raf) raf = requestAnimationFrame(paint);
+/* ---------- the top bar: takes the page's colors once the header band is past, and on phones slides away while scrolling down ---------- */
+const root = document.documentElement, topbar = document.querySelector<HTMLElement>('.topbar'), band = document.querySelector<HTMLElement>('.band');
+let lastY = scrollY, scrolling = 0;
+function bars() {
+  scrolling = 0;
+  const y = Math.max(0, scrollY), h = topbar?.offsetHeight ?? 0;
+  root.toggleAttribute('data-past', y > (band ? band.offsetTop + band.offsetHeight - h : 48));
+  const atEnd = y + innerHeight > root.scrollHeight - 48;                       // the overscroll bounce must not bring it back
+  if (y < h || (y < lastY - 6 && !atEnd)) root.dataset.bar = 'shown'; else if (y > lastY + 6) root.dataset.bar = 'hidden';
+  if (Math.abs(y - lastY) > 6) lastY = y;
+}
+addEventListener('scroll', () => { scrolling ||= requestAnimationFrame(bars); }, { passive: true });
+topbar?.addEventListener('focusin', () => (root.dataset.bar = 'shown'));       // never keyboard focus on something out of sight
+bars();
+
+/* ---------- page transitions: the tapped card grows into the next page's header; Base.astro's <head> script picks the direction ---------- */
+type Swap = Event & { viewTransition?: { finished: Promise<unknown> } | null; activation?: { entry?: { url?: string | null } } | null };
+let tapped: { card: HTMLElement; to: string } | null = null;
+const route = (u: string) => new URL(u, location.href).pathname.replace(/index\.html$/, '');
+document.addEventListener('click', (e) => {
+  const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+  if (!a || a.origin !== location.origin) return;
+  const card = a.closest<HTMLElement>('[data-morph]'), to = route(a.href);
+  tapped = card ? { card, to } : null;
+  const rel = to.slice(route(href('/')).length).split('/').filter(Boolean).join('/');
+  try { sessionStorage.setItem('dn:nav', JSON.stringify({ to: rel, dir: a.dataset.dir, morph: !!card })); } catch { /* storage blocked */ }
+}, true);
+const nameCard = (card: HTMLElement, on: boolean) => {
+  card.style.viewTransitionName = on ? 'hero' : '';
+  const title = card.querySelector<HTMLElement>('[data-morph-title]'); if (title) title.style.viewTransitionName = on ? 'hero-title' : '';
 };
-addEventListener('pointermove', track, { passive: true });
-addEventListener('pointerdown', track, { passive: true });
-addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { litEl?.classList.remove('lit'); litEl = null; } }, { passive: true });
+addEventListener('pageswap', (ev) => {
+  const e = ev as Swap, url = e.activation?.entry?.url;
+  if (!e.viewTransition || !tapped || !url || route(url) !== tapped.to) return;
+  const { card } = tapped, r = card.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  nameCard(card, true);
+});
+addEventListener('pageshow', () => { if (tapped) nameCard(tapped.card, false); tapped = null; });     // restored by Back: the names are free again
+
+/* ---------- the search sheet, and its shortcuts "/" and Ctrl/Cmd+K. Without the sheet (the search page) the box itself is used ---------- */
+const sheet = document.querySelector<HTMLDialogElement>('[data-search-sheet]');
+let mounted = false;
+function openSearch() {
+  const input = (sheet ?? document).querySelector<HTMLInputElement>('[data-search-input]');
+  if (sheet) {
+    openSheet(sheet);
+    if (!mounted) { mounted = true; import('./lib/search-ui').then((m) => m.mountSearch(sheet), () => go(href('/search/'))); }
+  }
+  input?.focus(); input?.select();                                              // at once, so that the on-screen keyboard opens with it
+}
+document.querySelectorAll('[data-search-open]').forEach((a) => a.addEventListener('click', (e) => {
+  const m = e as MouseEvent; if (m.metaKey || m.ctrlKey || m.shiftKey) return;
+  e.preventDefault(); openSearch();
+}));
+addEventListener('keydown', (e) => {
+  const t = e.target as HTMLElement | null;
+  const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+  if (((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) { e.preventDefault(); openSearch(); }
+});
+
+/* ---------- Android app: Back closes an open sheet first (MainActivity.java asks this before it leaves the page) ---------- */
+(window as unknown as { dnBack: () => boolean }).dnBack = closeTopSheet;
 
 /* ---------- storage warning (private mode, full disk, data from a newer version) ---------- */
 window.addEventListener('dn:storage-error', (e) => toast((e as CustomEvent<{ locked?: string }>).detail?.locked
@@ -50,16 +96,6 @@ if ('requestIdleCallback' in window) requestIdleCallback(dailyCopy, { timeout: 4
 
 /* ---------- offline: the service worker (the Android app ships every file, so it needs none) ---------- */
 registerWorker();
-
-/* ---------- search shortcuts: "/" and Ctrl/Cmd+K ---------- */
-addEventListener('keydown', (e) => {
-  const t = e.target as HTMLElement | null;
-  const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
-  if (((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) {
-    if (location.pathname.replace(/\/index\.html$/, '').endsWith('/search/')) { e.preventDefault(); document.querySelector<HTMLInputElement>('[data-search-input]')?.focus(); return; }
-    e.preventDefault(); go(href('/search/'));
-  }
-});
 
 /* ---------- Android app: the in-app web server answers extension-less folders with the home page, so folder links get "index.html" ---------- */
 if (inApp()) {
@@ -78,4 +114,4 @@ const openTarget = () => { try { const t = location.hash && document.getElementB
 addEventListener('hashchange', openTarget); openTarget();
 
 /* ---------- progress runtime, only where the page asks for it ---------- */
-if (document.querySelector('[data-item],[data-toggle],[data-meter],[data-continue],[data-stat],[data-status],[data-filterable],[data-filter-q],[data-plan-label],[data-expand-all]')) import('./meters');
+if (document.querySelector('[data-item],[data-toggle],[data-meter],[data-continue],[data-stat],[data-status],[data-filterable],[data-filter-q],[data-plan-label],[data-expand-all],[data-week],[data-due]')) import('./meters');

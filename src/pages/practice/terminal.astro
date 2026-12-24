@@ -9,10 +9,10 @@ const label: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Rig
 ---
 <Base title="Linux terminal · Practice · DeepNotes" description="A real Linux terminal that runs in your browser or the app, with no install and nothing to set up." nav="practice">
   <div class="page">
-    <header class="page-head"><p class="eyebrow">Practice</p><h1>Linux terminal</h1><p class="lead">A real Linux, started on demand inside this page: a kernel with BusyBox, the lab programs, and a shell you can type into. It runs on your device (no server, offline in the app) and you are root in a throw-away machine.</p></header>
+    <header class="page-head"><h1>Linux terminal</h1><p class="lead">A real Linux, started on demand inside this page: a kernel with BusyBox, the lab programs, and a shell you can type into. It runs on your device (no server, offline in the app) and you are root in a throw-away machine.</p></header>
     <PracticeNav current="terminal" />
 
-    <section class="card plain term-card" data-t-screen>
+    <section class="card term-card" data-t-screen>
       <div class="term-bar"><span class="term-dot" data-t-dot data-state="idle"></span><span class="term-status" data-t-status>Linux is not started</span><span class="grow"></span><button class="mini" type="button" data-t-restart hidden>Restart</button></div>
       <div class="term-screen">
         <div class="term-start" data-t-start>
@@ -27,7 +27,7 @@ const label: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Rig
       <div class="term-keys" aria-label="Terminal keys">{keys.map((k) => <button type="button" data-key={k}>{label[k] ?? k}</button>)}</div>
     </section>
 
-    <section class="card plain term-queue" data-t-queue hidden aria-live="polite">
+    <section class="card term-queue" data-t-queue hidden aria-live="polite">
       <div class="term-queue-head"><strong>Commands to run</strong><span class="grow"></span><button class="mini" type="button" data-t-clear>Clear</button></div>
       <ol data-t-queue-list></ol>
       <div class="term-wait" data-t-wait hidden><span class="muted small">Waiting for the running command to finish.</span><button class="mini" type="button" data-t-stop>Stop it (Ctrl-C)</button></div>
@@ -39,7 +39,7 @@ const label: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Rig
       <p class="block-sub">Each one types its commands into the terminal for you. Read what they print.</p>
       <div class="grid grid-3">
         {examples.map((e) => (
-          <article class="card plain">
+          <article class="card">
             <h3>{e.title}</h3><p class="muted small">{e.blurb}</p>
             <pre class="example-cmds">{e.commands.map((c) => '$ ' + c).join('\n')}</pre>
             <button class="btn" type="button" data-example={JSON.stringify(e.commands)}><Icon name="play" size={16} /> Run in the terminal</button>
@@ -50,7 +50,7 @@ const label: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Rig
 
     <section class="block" aria-labelledby="h-about">
       <h2 class="block-title" id="h-about">What this is, and what it is not</h2>
-      <div class="card plain prose-lite">
+      <div class="card prose-lite">
         <ul>
           <li><strong>Real Linux:</strong> kernel 5.6 and BusyBox 1.31 on an emulated 32-bit PC (the open-source v86 emulator, running as WebAssembly). Commands behave like their GNU counterparts for everyday use, but options differ in places (BusyBox is deliberately small).</li>
           <li><strong>Good for:</strong> the shell, files and permissions, text tools, processes, <code>/proc</code>, shell scripts, loopback networking, and the C programs of the networking labs (they are installed in <code>/labs</code>).</li>

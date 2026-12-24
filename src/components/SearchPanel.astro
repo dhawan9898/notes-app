@@ -1,0 +1,17 @@
+---
+// The search box and its results: the content of the search sheet on every page, and of the search page. Run by src/scripts/lib/search-ui.ts.
+import Icon from './Icon.astro';
+const SUGGEST = ['pointers', 'malloc', 'undefined behavior', 'binary search', 'hash table', 'recursion', 'permissions', 'processes', 'TCP', 'subnet', 'ARP', 'BGP'];
+---
+<div data-search>
+  <div class="searchbox"><Icon name="search" size={20} /><input class="search-input" data-search-input type="search" placeholder="Lessons, labs, problems, terms" aria-label="Search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" /></div>
+  <div class="recent" data-recent hidden><div class="recent-head"><span class="label">Recent</span><button class="link" type="button" data-clear-recent>Clear</button></div><ul class="chips"></ul></div>
+  <p class="muted search-hint" data-search-hint role="status">Type at least two letters.</p>
+  <section class="suggest" data-suggest aria-label="Suggestions">
+    <span class="label">Try</span>
+    <ul class="chips">{SUGGEST.map((q) => <li><button type="button" class="chip" data-r={q}>{q}</button></li>)}</ul>
+    <slot />
+  </section>
+  <div class="search-fail" data-search-fail hidden><p>The search index did not load, so nothing could be searched. Check your connection, then try again.</p><button class="btn" type="button" data-search-retry>Try again</button></div>
+  <ul class="results" data-results></ul>
+</div>

@@ -2,18 +2,25 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Ring from '../components/Ring.astro';
+import TopicGlyph from '../components/TopicGlyph.astro';
 import { TRACK_IDS, TRACKS, loadAll, problems, url } from '../lib/content';
 const { lessons, labs } = await loadAll();
+// the looks of tokens.css; the .look-* swatches are there too
+const LOOKS = [
+  { id: 'petrol', swatch: 'look-petrol', name: 'Petrol', note: 'Deep teal, round shapes' },
+  { id: 'bench', swatch: 'look-bench', name: 'Bench', note: 'Warm gray, tight corners' },
+  { id: 'blackout', swatch: 'look-blackout', name: 'Blackout', note: 'True black, soft colors' },
+];
 ---
 <Base title="You · DeepNotes" description="Your progress, streak, saved work and settings. Everything stays on this device." nav="you">
   <div class="page narrow">
-    <header class="page-head"><p class="eyebrow">You</p><h1>Your progress</h1><p class="lead">Everything here is stored in this browser (or in the app) and nothing is uploaded.</p></header>
+    <header class="page-head"><h1>Your progress</h1><p class="lead">Everything here is stored in this browser (or in the app) and nothing is uploaded.</p></header>
 
     <a class="continue" data-continue="all" href={url('/learn/')} hidden>
       <span class="continue-text"><span class="continue-label" data-continue-label>Start learning</span><strong class="continue-title" data-continue-title></strong></span><Icon name="arrow" size={20} />
     </a>
 
-    <section class="block plan-card card plain" aria-labelledby="h-plan">
+    <section class="block plan-card card" aria-labelledby="h-plan">
       <h2 class="block-title" id="h-plan">Your plan</h2>
       <p data-plan-some hidden><Icon name="target" size={16} /> <b data-plan-label></b></p>
       <p class="muted" data-plan-none>You have no plan yet. Two questions give you a starting point that fits what you know.</p>
@@ -23,7 +30,7 @@ const { lessons, labs } = await loadAll();
       </div>
     </section>
 
-    <section class="card plain overview" data-overall data-meter="lessons">
+    <section class="card overview" data-overall data-meter="lessons">
       <Ring size={96} />
       <dl class="stats">
         <div><dt>Lessons</dt><dd><b data-stat="done">0</b><small> / {lessons.length}</small></dd></div>
@@ -40,7 +47,7 @@ const { lessons, labs } = await loadAll();
       <div class="list">
         {TRACK_IDS.map((t) => (
           <a class="row link-row" data-tint={TRACKS[t].tint} href={url(`/${t}/`)} data-meter="lessons" data-prefix={`${t}/`}>
-            <span class="track-ic" aria-hidden="true">{TRACKS[t].icon}</span>
+            <span class="track-ic" aria-hidden="true"><TopicGlyph tint={TRACKS[t].tint} /></span>
             <span class="row-text"><strong class="row-title">{TRACKS[t].name}</strong><span class="bar"><i data-fill></i></span></span>
             <span class="row-meta"><span class="meter-text" data-text>0/0</span></span>
           </a>
@@ -50,17 +57,20 @@ const { lessons, labs } = await loadAll();
 
     <section class="block" aria-labelledby="h-settings">
       <h2 class="block-title" id="h-settings">Settings</h2>
-      <div class="card plain settings">
+      <div class="card settings">
+        <div role="group" aria-labelledby="h-look"><span class="label" id="h-look">Look</span><div class="looks">
+          {LOOKS.map((l) => <button class="look" type="button" data-set="look" data-value={l.id}><span class:list={['swatch', l.swatch]} aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><strong>{l.name}</strong><small>{l.note}</small></span></button>)}
+        </div></div>
         <div class="setting"><span class="label">Theme</span><div class="seg" role="group" aria-label="Theme"><button type="button" data-set="theme" data-value="system">System</button><button type="button" data-set="theme" data-value="light">Light</button><button type="button" data-set="theme" data-value="dark">Dark</button></div></div>
         <div class="setting"><span class="label">Text size</span><div class="seg" role="group" aria-label="Text size"><button type="button" data-set="text" data-value="s">Small</button><button type="button" data-set="text" data-value="m">Medium</button><button type="button" data-set="text" data-value="l">Large</button></div></div>
-        <div class="setting"><span class="label">Look</span><div class="seg" role="group" aria-label="Look"><button type="button" data-set="glass" data-value="glass">Liquid glass</button><button type="button" data-set="glass" data-value="solid">Solid</button></div></div>
+        <div class="setting"><span class="label">Bars and sheets</span><div class="seg" role="group" aria-label="Bars and sheets"><button type="button" data-set="glass" data-value="glass">Glass</button><button type="button" data-set="glass" data-value="solid">Solid</button></div></div>
         <div class="setting"><span class="label">Motion</span><div class="seg" role="group" aria-label="Motion"><button type="button" data-set="motion" data-value="system">System</button><button type="button" data-set="motion" data-value="reduce">Reduce</button></div></div>
       </div>
     </section>
 
     <section class="block" aria-labelledby="h-offline" data-offline hidden>
       <h2 class="block-title" id="h-offline">Offline</h2>
-      <div class="card plain data-card">
+      <div class="card">
         <p class="muted">Pages you have opened work without a connection. Download everything to also keep every lesson, the C compiler and the Linux terminal. After a new release, the changes are downloaded by themselves.</p>
         <p data-offline-state role="status">Checking what is saved…</p>
         <span class="bar" data-offline-bar role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" hidden><i></i></span>
@@ -73,7 +83,7 @@ const { lessons, labs } = await loadAll();
 
     <section class="block" aria-labelledby="h-data">
       <h2 class="block-title" id="h-data">Your data</h2>
-      <div class="card plain data-card">
+      <div class="card">
         <p class="muted">Progress, saved code and settings live only on this device. Export a backup to keep it safe or to move it between the app and the website, then import it there.</p>
         <div class="btn-row">
           <button class="btn" type="button" data-export>Export backup</button>
@@ -91,7 +101,7 @@ const { lessons, labs } = await loadAll();
 
     <section class="block" aria-labelledby="h-copies">
       <h2 class="block-title" id="h-copies">Safety copies</h2>
-      <div class="card plain data-card">
+      <div class="card">
         <p class="muted">A copy is made on each day you use DeepNotes, and before an import, an erase or a restore. The copies stay on this device, so they do not replace a backup.</p>
         <p class="empty-inline" data-copies-empty>No copies yet.</p>
         <ol class="copies" data-copies></ol>

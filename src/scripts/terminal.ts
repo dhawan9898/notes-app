@@ -4,7 +4,7 @@ import '@xterm/xterm/css/xterm.css';
 import { commandsFromQuery, queueQuery, KEY_CODES, ctrlOf, shellState, SETUP_COMMAND } from './lib/terminal-queue';
 import type { Engine } from './lib/terminal-engine';
 import { reload, APP_PART_MISSING } from './lib/failure';
-import { $, $$, esc } from './lib/ui';
+import { $, $$, esc, scrollBehavior } from './lib/ui';
 
 const BOOT_LIMIT_S = 120;
 const startBox = $('[data-t-start]')!, termBox = $('[data-t-term]')!, statusEl = $('[data-t-status]')!, dot = $('[data-t-dot]')!;
@@ -64,7 +64,7 @@ async function boot() {
     const files = await downloadLinux(abort.signal, (bytes) => { if (mine === session) setStatus(`Downloading Linux (${(bytes / 1048576).toFixed(1)} MB)…`, 'busy'); });
     if (mine !== session) return;
     setStatus('Starting Linux (about 10 seconds)…', 'busy');
-    term = new Terminal({ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 14, cursorBlink: true, scrollback: 2000, theme: terminalTheme(), allowProposedApi: false });
+    term = new Terminal({ fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--mono-face') + ', ui-monospace, Menlo, Consolas, monospace', fontSize: 14, cursorBlink: true, scrollback: 2000, theme: terminalTheme(), allowProposedApi: false });
     fit = new FitAddon(); term.loadAddon(fit); termBox.innerHTML = ''; term.open(termBox); fit.fit();
     term.onData((d) => {
       if (phase !== 'ready') return;
@@ -118,8 +118,8 @@ function refit() {
   } catch { /* not visible yet */ }
 }
 function terminalTheme() {
-  const dark = document.documentElement.dataset.theme === 'dark';
-  return dark ? { background: '#0e1424', foreground: '#eef1f8', cursor: '#5aa2ff', selectionBackground: '#2b3a5f' } : { background: '#f7f9fd', foreground: '#131822', cursor: '#0a62e6', selectionBackground: '#cfe0ff' };
+  const css = getComputedStyle(document.documentElement), v = (name: string) => css.getPropertyValue(name).trim();
+  return { background: v('--code-bg'), foreground: v('--text'), cursor: v('--text'), cursorAccent: v('--code-bg'), selectionBackground: v('--surface-2') };
 }
 function shutdown() {
   session++; phase = 'off'; mode = queue.length ? mode : 'off';
@@ -146,7 +146,7 @@ $('[data-t-clear]')?.addEventListener('click', () => { queue = []; mode = 'off';
 $$('[data-example]').forEach((b) => b.addEventListener('click', () => {
   enqueue(JSON.parse(b.dataset.example!) as string[]);
   void boot();
-  $('[data-t-screen]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('[data-t-screen]')?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
 }));
 
 // commands from a lesson or lab link: queue them and start Linux

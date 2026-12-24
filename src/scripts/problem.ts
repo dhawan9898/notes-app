@@ -165,7 +165,7 @@ function init(root: HTMLElement) {
       let result: RunLike | null = null, error = '', ms = 0;
       const t0 = performance.now(), since = Date.now();
       try {
-        const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => { setBusy(true, m); const p = resBox.querySelector('.pending span'); if (p) p.textContent = m; } });
+        const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => { setBusy(true, m); stage(m); } });
         active = h; const r = await h.promise; result = r; ms = Math.round(r.timings?.run ?? performance.now() - t0);
       } catch (e) {
         error = (e as Error).message;
@@ -193,7 +193,15 @@ function init(root: HTMLElement) {
     runBtn.addEventListener('click', () => execute(false));
     submitBtn.addEventListener('click', () => execute(true));
 
-    const pending = (msg: string) => { resEmpty.hidden = true; resBox.hidden = false; resBox.innerHTML = `<div class="pending"><i class="spin"></i><span>${esc(msg)}</span></div>`; };
+    // live progress: the stage in hand is lit, with what the compiler reports under it
+    const STAGES = ['Compile', 'Link', 'Test'];
+    const pending = (msg: string) => { resEmpty.hidden = true; resBox.hidden = false; resBox.innerHTML = `<div class="pending"><ol class="stages">${STAGES.map((s) => `<li>${s}</li>`).join('')}</ol><p data-pp-stage>${esc(msg)}</p></div>`; };
+    function stage(msg: string) {
+      const note = resBox.querySelector('[data-pp-stage]'); if (!note) return;
+      note.textContent = msg;
+      const at = /^Running/.test(msg) ? 2 : /^Linking/.test(msg) ? 1 : /^Compiling/.test(msg) ? 0 : -1;
+      if (at >= 0) resBox.querySelectorAll<HTMLElement>('.stages li').forEach((li, i) => (li.dataset.at = i < at ? 'done' : i === at ? 'now' : ''));
+    }
     const firstBad = (j: Judged) => Math.max(0, j.cases.findIndex((c) => !c.ok));
     /** `stored` is undefined for Run, and false when a submission could not be saved. */
     function render(j: Judged, ms: number, warnings: string, stored?: boolean, bad?: { line: number; col: number; code: string } | null) {
@@ -207,7 +215,7 @@ function init(root: HTMLElement) {
       if (ok) html += `<div class="next-row">${data.next ? `<a class="btn primary" href="${data.next}">Next: ${esc(data.nextTitle)} →</a>` : ''}<a class="btn" href="${data.lesson}">Back to the module</a></div>`;
       if (j.verdict === 'Compile Error') html += `${bad ? `<div class="next-row"><button type="button" class="btn" data-pp-goto>Go to line ${bad.line}</button></div>` : ''}<pre class="out err">${esc(j.message.replace(/\x1b\[[0-9;]*m/g, ''))}</pre>`;
       else {
-        if (j.cases.length) html += `<div class="cases" role="tablist" aria-label="Test cases">${j.cases.map((c, i) => `<button type="button" role="tab" class="case ${c.ok ? 'ok' : 'bad'}${i === firstBad(j) ? ' on' : ''}" data-case="${i}"><i></i>Case ${i + 1}</button>`).join('')}</div><div class="case-detail" data-pp-case></div>`;
+        if (j.cases.length) html += `<div class="cases" role="tablist" aria-label="Test cases">${j.cases.map((c, i) => `<button type="button" role="tab" class="case ${c.ok ? 'ok' : 'bad'}${i === firstBad(j) ? ' on' : ''}" style="--i:${Math.min(i, 12)}" data-case="${i}" aria-selected="${i === firstBad(j)}" aria-label="Case ${i + 1}, ${c.ok ? 'passed' : 'failed'}"><i></i>${i + 1}</button>`).join('')}</div><div class="case-detail" data-pp-case></div>`;
         if (j.message) html += `<div class="sec"><span class="label">${j.verdict === 'Runtime Error' ? 'Error' : 'Standard error'}</span><pre class="out err">${esc(j.message)}</pre></div>`;
         if (j.stdout) html += `<div class="sec"><div class="sec-head"><span class="label">Your output</span><button type="button" class="mini" data-pp-copy>Copy</button></div><pre class="out">${esc(j.stdout)}</pre></div>`;
         const w = warnings.replace(/\x1b\[[0-9;]*m/g, '').trim();
@@ -228,7 +236,7 @@ function init(root: HTMLElement) {
       const detail = resBox.querySelector<HTMLElement>('[data-pp-case]');
       const show = (i: number) => {
         const c = j.cases[i]; if (!c || !detail) return;
-        resBox.querySelectorAll('[data-case]').forEach((b) => b.classList.toggle('on', Number((b as HTMLElement).dataset.case) === i));
+        resBox.querySelectorAll('[data-case]').forEach((b) => { const on = Number((b as HTMLElement).dataset.case) === i; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
         detail.innerHTML = `<dl><dt>Test</dt><dd><code>${esc(c.label.trim())}</code></dd>` + (c.ok
           ? `<dt>Result</dt><dd>${c.got !== undefined ? `<code>${esc(c.got)}</code> as expected` : 'passed'}</dd>`
           : c.expected !== undefined ? `<dt>Expected</dt><dd><code>${esc(c.expected)}</code></dd><dt>Your result</dt><dd><code class="bad">${esc(c.got ?? '')}</code></dd>` : `<dt>Problem</dt><dd>${esc(c.line.replace(/^FAIL /, ''))}</dd>`) + '</dl>';

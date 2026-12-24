@@ -3,7 +3,7 @@
 import { progress, alias, type Progress, type Last } from './progress';
 import { practice, MAX_SUBMISSIONS, type Practice, type Rec, type Submission, type Verdict } from './practice';
 import { playground, isWritten, type Playground } from './playground';
-import { settings, isSettings, emptySettings, type Settings } from './settings';
+import { settings, isSettings, emptySettings, LOOKS, type Settings } from './settings';
 import { isObj, type Store } from './store';
 import { addVersions, isVersion, same, MAX_MERGED } from './versions';
 
@@ -74,7 +74,7 @@ function readPlayground(v: unknown): Playground | null {
 function readSettings(v: unknown): Settings | null {
   if (!isSettings(v)) return null;
   const goal = v.goal ? { area: v.goal.area, level: v.goal.level } : null;
-  return { theme: v.theme, text: v.text, motion: v.motion, glass: v.glass ?? 'glass', goal };
+  return { theme: v.theme, text: v.text, motion: v.motion, glass: v.glass ?? 'glass', ...((LOOKS as readonly string[]).includes(v.look ?? '') ? { look: v.look } : {}), goal };
 }
 
 /** Checks a backup file without changing anything. `skipped` counts damaged entries that will not be imported. */

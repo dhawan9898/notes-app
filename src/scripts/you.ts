@@ -1,5 +1,5 @@
 // The You page: settings, backup export/import, safety copies, erase.
-import { settings, apply, setGoal } from './lib/settings';
+import { settings, apply, setGoal, look } from './lib/settings';
 import { progress } from './lib/progress';
 import { practice } from './lib/practice';
 import { playground } from './lib/playground';
@@ -7,14 +7,18 @@ import { exportAll, readBackup, applyBackup, resetAll, snapshot, preview, counts
 import { listCopies, saveCopy, restoreCopy, deleteCopies, REASONS } from './lib/safety';
 import { rescued, rescueKeys } from './lib/store';
 import { saveFile } from './lib/save-file';
-import { $, $$, toast, esc } from './lib/ui';
+import { openSheet } from './lib/sheet';
+import { $, $$, toast, esc, reveal } from './lib/ui';
 
 const stores = [progress, practice, playground, settings];
 const today = () => new Date().toISOString().slice(0, 10);
 const day = (ts: number | string) => new Date(ts).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-const mark = () => { const s = settings.get() as unknown as Record<string, string>; $$('[data-set]').forEach((b) => b.classList.toggle('on', s[b.dataset.set!] === b.dataset.value)); };
-$$('[data-set]').forEach((b) => b.addEventListener('click', () => { settings.update((s) => { (s as unknown as Record<string, string>)[b.dataset.set!] = b.dataset.value!; }); apply(); mark(); }));
+const mark = () => { const s = { ...settings.get(), look: look() } as unknown as Record<string, string>; $$('[data-set]').forEach((b) => { const on = s[b.dataset.set!] === b.dataset.value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); };
+$$('[data-set]').forEach((b) => b.addEventListener('click', () => {
+  const set = () => { settings.update((s) => { (s as unknown as Record<string, string>)[b.dataset.set!] = b.dataset.value!; }); apply(); mark(); };
+  if (b.dataset.set === 'theme' || b.dataset.set === 'look') reveal(b, set); else set();
+}));
 mark();
 $('[data-plan-clear]')?.addEventListener('click', () => { setGoal(null); toast('Plan cleared'); });
 const changed = () => { apply(); mark(); void copies(); };
@@ -46,7 +50,7 @@ file?.addEventListener('change', async () => {
     + line(`New to this device: ${describe(p.adds)}.`)
     + line(`Only on this device, and removed by "Replace": ${describe(p.onlyHere)}.`)
     + (r.skipped ? line(`${r.skipped} damaged ${r.skipped === 1 ? 'entry' : 'entries'} in the file will be left out.`) : '');
-  if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+  openSheet(dialog);
 });
 $$('[data-import-cancel]').forEach((b) => b.addEventListener('click', () => { incoming = null; dialog.close(); }));
 $$('[data-import-mode]').forEach((b) => b.addEventListener('click', async () => {

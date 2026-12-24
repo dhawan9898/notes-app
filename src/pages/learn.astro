@@ -1,29 +1,29 @@
 ---
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
 import TrackCard from '../components/TrackCard.astro';
 import PathCard from '../components/PathCard.astro';
-import { TRACK_IDS, TRACKS, STAGES, loadAll, loadPaths, fmtMinutes, url } from '../lib/content';
+import { TRACK_IDS, STAGES, loadAll, loadPaths, fmtMinutes, url } from '../lib/content';
 const { modules, lessons } = await loadAll();
 const paths = await loadPaths();
 ---
 <Base title="Learn · DeepNotes" description="Four tracks of structured lessons, and learning paths for common goals." nav="learn">
   <div class="page">
     <header class="page-head">
-      <p class="eyebrow">Learn</p>
-      <h1>Pick a topic or follow a path</h1>
-      <p class="lead">There are four topics. Each one starts with <b>Getting started</b> (no background needed), moves on to <b>Essentials</b>, then goes deep in the <b>Core modules</b>. Paths mix modules from several topics around one goal.</p>
+      <h1>Learn</h1>
+      <p class="lead">Take a topic from its first lesson, or follow a path that mixes modules from several topics around one goal.</p>
     </header>
 
-    <a class="start-banner card" href={url('/start/')}>
-      <span class="track-ic" aria-hidden="true">🧭</span>
+    <section aria-labelledby="h-tracks">
+      <h2 id="h-tracks" class="sr-only">Topics</h2>
+      <div class="grid grid-4 tiles">{TRACK_IDS.map((t) => <TrackCard track={t} />)}</div>
+    </section>
+
+    <a class="start-banner block card" href={url('/start/')}>
+      <span class="track-ic"><Icon name="target" /></span>
       <span class="start-banner-text"><strong>Not sure where to begin?</strong><span class="muted">Answer two questions and get your first lesson and a plan.</span></span>
       <span class="btn primary">Get started</span>
     </a>
-
-    <section class="block" aria-labelledby="h-tracks">
-      <h2 id="h-tracks" class="block-title">Topics</h2>
-      <div class="grid grid-2">{TRACK_IDS.map((t) => <TrackCard track={t} />)}</div>
-    </section>
 
     <section class="block" aria-labelledby="h-stages">
       <h2 id="h-stages" class="block-title">How a topic is organized</h2>
@@ -31,7 +31,7 @@ const paths = await loadPaths();
         {STAGES.map((s) => {
           const mods = modules.filter((m) => m.stage === s.id);
           const n = lessons.filter((l) => mods.some((m) => m.title === l.data.module && m.track === l.data.track)).length;
-          return <div class="card plain"><h3>{s.name}</h3><p class="muted">{s.blurb}</p><span class="card-foot"><span>{mods.length} modules · {n} lessons</span><span>{fmtMinutes(mods.reduce((a, m) => a + m.minutes, 0))}</span></span></div>;
+          return <div class="card"><h3>{s.name}</h3><p class="muted">{s.blurb}</p><span class="card-foot"><span>{mods.length} modules · {n} lessons</span><span>{fmtMinutes(mods.reduce((a, m) => a + m.minutes, 0))}</span></span></div>;
         })}
       </div>
     </section>

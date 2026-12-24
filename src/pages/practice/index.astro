@@ -13,13 +13,12 @@ const n = (d: string) => problems.filter((p) => p.difficulty === d).length;
 <Base title="Practice problems · DeepNotes" description="Coding problems in C and questions with examples, hints, tests and saved submissions." nav="practice">
   <div class="page" data-pl>
     <header class="page-head">
-      <p class="eyebrow">Practice</p>
       <h1>Problems</h1>
       <p class="lead">{problems.length} problems that go with the lessons. Write your answer, press Run, and the tests are checked right here. Your code is saved.</p>
     </header>
     <PracticeNav current="problems" />
 
-    <section class="summary card plain" data-meter="problems">
+    <section class="summary card" data-meter="problems">
       <Ring size={72} />
       <div class="summary-text"><b><span data-n-done>0</span> / {problems.length}</b> solved</div>
       <dl class="diffs">

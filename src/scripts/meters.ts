@@ -4,18 +4,22 @@
 //   [data-meter="lessons|labs|problems"] [data-prefix="a,b"]   progress of everything whose id starts with a prefix
 //        children: [data-fill] (bar, scaleX), [data-ring-fg] (svg circle), [data-text] ("3/12" or "25%" with data-format="pct"), [data-n-done], [data-n-total]
 //   [data-continue="all|TRACK|path"] [data-prefix]   link to the lesson to read next (within a track, or within the prefixes) ([data-continue-label], [data-continue-title]);
+//        also filled when present: [data-continue-note] (minutes and how far the reader got), [data-continue-verb]; the link's data-tint becomes the topic's
 //                                  "all" follows the reader's plan (settings.goal) while it has unread lessons; on a track page the module holding the next lesson opens
 //   [data-plan-label] [data-plan-none] [data-plan-some]   the reader's plan name, and blocks shown when there is no plan / a plan
 //   [data-expand-all]              button that opens or closes every <details class="module"> on the page
-//   [data-stat="done|total|percent|streak|hours|solved|solved-total|labs-done"]   numbers
+//   [data-week]                    the last seven days as bars of minutes read; [data-due] [data-due-list] [data-due-all]   problems marked for review
+//   [data-stat="today-min|done|total|percent|streak|hours|solved|solved-total|labs-done"]   numbers
 //   [data-status="PROBLEM-ID"]     gets data-state = solved | attempted | todo
 //   [data-filter-status] / [data-filter-q] / [data-filterable] [data-search]   status and text filters on lists
 //   [data-facet=NAME][data-value=V] chips filter [data-filterable] rows by their data-facet-NAME (labs: data-facet-env, data-facet-track)
-import { progress, setDone, isDone, streak, totalMinutes } from './lib/progress';
+import { progress, setDone, isDone, streak, totalMinutes, lastDays } from './lib/progress';
 import { practice, status as problemStatus } from './lib/practice';
 import { lessons, labs, problems, starts } from './lib/manifest';
 import { goal, settings } from './lib/settings';
-import { $, $$, href } from './lib/ui';
+import { $, $$, esc, href } from './lib/ui';
+
+const TINT: Record<string, string> = { c: 'c', dsa: 'dsa', linux: 'linux', networking: 'net' };
 
 const startsWithAny = (id: string, prefixes: string[]) => prefixes.some((p) => id.startsWith(p));
 
@@ -64,9 +68,13 @@ function continueLinks() {
       a.href = href(next.u);
       if (label) label.textContent = last ? 'Continue reading' : Object.keys(p.done).length ? (fromPlan ? 'Next in your plan' : 'Up next') : fromPlan ? 'Your first lesson' : 'Start here';
       if (title) title.textContent = next.t;
+      a.classList.remove('all-done');
+      const note = $('[data-continue-note]', a), verb = $('[data-continue-verb]', a), read = p.scroll[next.i] ?? 0;
+      if (note) { a.dataset.tint = TINT[next.r]; note.textContent = last && read > 0.02 ? `${Math.round(read * 100)}% read, about ${Math.max(1, Math.round(next.m * (1 - read)))} min left` : `${next.m} min`; }
+      if (verb) verb.textContent = last ? 'Resume' : 'Start';
       // track page: open the module that holds the next lesson so the reader sees where they are
       if (scope !== 'all' && scope !== 'path') $$('[data-item]').find((e) => e.dataset.item === next.i)?.closest('details')?.setAttribute('open', '');
-    } else if (pool.length) { a.removeAttribute('href'); if (label) label.textContent = 'All done'; if (title) title.textContent = 'Revisit any lesson from the list'; }
+    } else if (pool.length) { a.removeAttribute('href'); a.classList.add('all-done'); if (label) label.textContent = 'All done'; if (title) title.textContent = 'Revisit any lesson from the list'; }
     else a.hidden = true;
   });
 }
@@ -78,6 +86,7 @@ function stats() {
   const set = (k: string, v: string) => $$(`[data-stat="${k}"]`).forEach((e) => (e.textContent = v));
   set('done', String(validDone.length)); set('total', String(lessons.length)); set('percent', String(lessons.length ? Math.round((validDone.length / lessons.length) * 100) : 0));
   set('streak', String(streak(Object.values(practice.get().p).flatMap((r) => (r.solved ? [r.solved] : [])))));
+  set('today-min', String(Math.round((lastDays(1)[0]?.seconds ?? 0) / 60)));
   set('hours', (totalMinutes() / 60).toFixed(1)); set('left', left >= 90 ? `${Math.round(left / 60)} h` : `${left} min`); set('read-min', String(doneMin));
   set('solved', String(solved)); set('solved-total', String(problems.length));
   set('labs-done', String(labs.filter((l) => l.i in p.done).length)); set('labs-total', String(labs.length));
@@ -89,6 +98,28 @@ function stats() {
 }
 
 function statuses() { $$('[data-status]').forEach((el) => (el.dataset.state = problemStatus(el.dataset.status!))); }
+
+/** The last seven days, as bars relative to the longest of them (at least a quarter of an hour, so that one minute is not a full bar). */
+function week() {
+  const days = lastDays(7), top = Math.max(15 * 60, ...days.map((d) => d.seconds));
+  $$('[data-week]').forEach((el) => {
+    if (!el.children.length) el.innerHTML = days.map(() => '<li><span aria-hidden="true"><i></i></span><b></b></li>').join('');
+    days.forEach((d, i) => {
+      const li = el.children[i] as HTMLElement, min = Math.round(d.seconds / 60);
+      li.querySelector('b')!.textContent = d.date.toLocaleDateString('en-US', { weekday: 'narrow' });
+      li.setAttribute('aria-label', `${d.date.toLocaleDateString('en-US', { weekday: 'long' })}: ${min} min`); li.title = `${min} min`;
+      li.querySelector('i')!.style.transform = `scaleY(${d.seconds / top})`;
+    });
+  });
+}
+/** Problems the reader marked "Review again", longest ago first. */
+function due() {
+  const box = $('[data-due]'); if (!box) return;
+  const all = problems.filter((x) => problemStatus(x.i) === 'review').sort((a, b) => (practice.get().p[a.i].review ?? 0) - (practice.get().p[b.i].review ?? 0));
+  box.hidden = !all.length;
+  $('[data-due-all]', box)!.hidden = all.length <= 3;
+  $('[data-due-list]', box)!.innerHTML = all.slice(0, 3).map((x) => `<a class="row prow" data-state="review" data-tint="${TINT[x.r]}" href="${esc(href(x.u))}"><span class="state" aria-hidden="true"></span><span class="row-main"><span class="row-text"><strong class="row-title">${esc(x.t)}</strong></span><span class="diff d-${x.df.toLowerCase()}">${x.df}</span></span></a>`).join('');
+}
 
 /* ---------- list filters ---------- */
 const filter = { status: 'all', q: '' };
@@ -126,7 +157,7 @@ function planBlocks() {
   $$('[data-plan-some]').forEach((e) => (e.hidden = !pl));
 }
 
-function render() { items(); $$('[data-meter]').forEach(meter); continueLinks(); planBlocks(); stats(); statuses(); applyFilter(); }
+function render() { items(); $$('[data-meter]').forEach(meter); continueLinks(); planBlocks(); stats(); week(); due(); statuses(); applyFilter(); }
 
 /* ---------- expand / collapse every module on a track page ---------- */
 $$('[data-expand-all]').forEach((b) => b.addEventListener('click', () => {

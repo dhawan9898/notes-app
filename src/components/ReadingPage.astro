@@ -2,6 +2,7 @@
 // The page frame shared by lessons and labs, so they look and behave identically.
 import Base from '../layouts/Base.astro';
 import Icon from './Icon.astro';
+import TopicGlyph from './TopicGlyph.astro';
 import '../styles/reading.css';
 import { TRACKS, url, labHref, lessonHref, problemHref, fmtMinutes, type Problem, type Lesson, type Lab } from '../lib/content';
 
@@ -25,9 +26,27 @@ const { kind, id, title, summary, level, minutes, track, crumbs, side, sideTitle
 const t = TRACKS[track];
 const shownProblems = practice?.problems.slice(0, 4) ?? [];
 ---
-<Base title={`${title} · ${t.short} · DeepNotes`} description={summary} nav={kind === 'lab' ? 'practice' : 'learn'}>
+<Base title={`${title} · ${t.short} · DeepNotes`} description={summary} nav={kind === 'lab' ? 'practice' : 'learn'} band tint={t.tint} back={{ href: kind === 'lab' ? url('/practice/labs/') : sideHref, label: kind === 'lab' ? 'Labs' : sideTitle }} heading={title}>
   <div class="readbar" aria-hidden="true"><i data-readbar></i></div>
-  <div class="reading" data-tint={t.tint}>
+  <header class="band reading-band">
+    <div class="band-in">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        {crumbs.map((c, i) => <>{i > 0 && <Icon name="next" size={14} />}{c.href ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}</>)}
+      </nav>
+      <div>
+        <h1>{title}</h1>
+        <p class="lead">{summary}</p>
+        <div class="meta">
+          {kind === 'lab' && <span class="badge kind-lab"><Icon name="flask" size={13} /> Lab</span>}
+          <span class={`badge lvl-${level}`}>{level}</span>
+          <span class="meta-item"><Icon name="clock" size={14} /> {fmtMinutes(minutes)}</span>
+          {position && <span class="meta-item">{position}</span>}
+        </div>
+      </div>
+      <TopicGlyph tint={t.tint} />
+    </div>
+  </header>
+  <div class="reading">
     <aside class="side" aria-label={sideTitle}>
       <a class="side-head" href={sideHref}><Icon name="back" size={16} /><span>{sideTitle}</span></a>
       <div class="side-list">
@@ -36,20 +55,6 @@ const shownProblems = practice?.problems.slice(0, 4) ?? [];
     </aside>
 
     <article class="article" data-lesson data-id={id} data-title={title} data-track={track} data-next={next?.href ?? ''}>
-      <nav class="crumbs" aria-label="Breadcrumb">
-        {crumbs.map((c, i) => <>{i > 0 && <Icon name="next" size={14} />}{c.href ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}</>)}
-      </nav>
-      <header class="article-head">
-        <h1>{title}</h1>
-        <div class="meta">
-          {kind === 'lab' && <span class="badge kind-lab"><Icon name="flask" size={13} /> Lab</span>}
-          <span class={`badge lvl-${level}`}>{level}</span>
-          <span class="meta-item"><Icon name="clock" size={14} /> {fmtMinutes(minutes)}</span>
-          {position && <span class="meta-item">{position}</span>}
-        </div>
-        <p class="lead">{summary}</p>
-      </header>
-
       {lab && (lab.env === 'browser' ? (
         <aside class="lab-env env-browser" aria-label="Where this lab runs">
           <div><strong>Runs in the Linux terminal</strong><p>Everything this lab needs is installed in the Linux that runs inside this app. Open the terminal with the lab's commands ready to run.</p></div>
@@ -104,7 +109,7 @@ const shownProblems = practice?.problems.slice(0, 4) ?? [];
       )}
 
       <nav class="pager" aria-label="Previous and next">
-        {prev ? <a class="pager-card" href={prev.href}><small>Previous{prev.hint ? ` · ${prev.hint}` : ''}</small><strong>{prev.title}</strong></a> : <span></span>}
+        {prev ? <a class="pager-card" data-dir="prev" href={prev.href}><small>Previous{prev.hint ? ` · ${prev.hint}` : ''}</small><strong>{prev.title}</strong></a> : <span></span>}
         {next ? <a class="pager-card next" href={next.href}><small>Next{next.hint ? ` · ${next.hint}` : ''}</small><strong>{next.title}</strong></a> : <span></span>}
       </nav>
     </article>
@@ -118,14 +123,22 @@ const shownProblems = practice?.problems.slice(0, 4) ?? [];
     </aside>
   </div>
 
-  <button class="fab" type="button" data-open-contents aria-haspopup="dialog"><Icon name="list" size={18} /> Contents</button>
+  <div class="dock readdock" slot="dock" role="group" aria-label="Reading">
+    {prev ? <a class="icon-btn" data-dir="prev" href={prev.href} aria-label={`Previous: ${prev.title}`}><Icon name="back" /></a> : <span class="icon-btn off"><Icon name="back" /></span>}
+    <button class="read-where" type="button" data-open-contents aria-haspopup="dialog" aria-label="Contents">
+      <span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15" /><circle class="ring-fg" data-read-ring cx="18" cy="18" r="15" transform="rotate(-90 18 18)" /></svg><Icon name="list" size={16} /></span>
+      <span class="read-now" data-read-now>Contents</span>
+    </button>
+    <button class="icon-btn read-done" type="button" data-toggle={id} aria-pressed="false" aria-label="Mark as complete"><Icon name="check" /></button>
+    {next ? <a class="icon-btn" href={next.href} aria-label={`Next: ${next.title}`}><Icon name="next" /></a> : <span class="icon-btn off"><Icon name="next" /></span>}
+  </div>
   <dialog class="sheet" data-contents aria-label="Contents">
-    <header class="sheet-head"><strong>Contents</strong><button class="icon-btn" type="button" data-close aria-label="Close"><Icon name="back" size={18} /></button></header>
+    <header class="sheet-head"><strong>Contents</strong><button class="icon-btn" type="button" data-close aria-label="Close"><Icon name="close" /></button></header>
     <div class="sheet-body">
       <p class="toc-title">On this page</p>
-      <nav class="sheet-toc">{toc.map((h) => <a href={`#${h.slug}`} class:list={[{ sub: h.depth === 3 }]}>{h.text}</a>)}{sources.length > 0 && <a href="#sources">Sources</a>}</nav>
+      <nav class="sheet-toc" aria-label="On this page">{toc.map((h) => <a href={`#${h.slug}`} class:list={[{ sub: h.depth === 3 }]}>{h.text}</a>)}{sources.length > 0 && <a href="#sources">Sources</a>}</nav>
       <p class="toc-title">{sideTitle}</p>
-      <nav class="sheet-list">{side.map((s) => <a href={s.href} aria-current={s.current ? 'page' : undefined} data-item={s.key}><span class="side-check" aria-hidden="true"><Icon name="check" size={12} /></span><span>{s.title}</span></a>)}</nav>
+      <nav class="sheet-list" aria-label={sideTitle}>{side.map((s) => <a href={s.href} aria-current={s.current ? 'page' : undefined} data-item={s.key}><span class="side-check" aria-hidden="true"><Icon name="check" size={12} /></span><span>{s.title}</span></a>)}</nav>
     </div>
   </dialog>
 </Base>

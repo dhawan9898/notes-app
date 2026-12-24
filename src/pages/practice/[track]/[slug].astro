@@ -22,23 +22,20 @@ const given = isCode ? p.code.prefix.replace(/^\/\/ .*\n/gm, '').replace(/\/\* =
 const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', '<', '>', '"', '%', '!', '|'];
 const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
 ---
-<Base title={`${p.title} · Practice · DeepNotes`} description={`${p.title}: a ${p.difficulty.toLowerCase()} ${isCode ? 'C coding problem' : 'question'} in ${p.module}.`} nav="practice">
-  <div class="pp" data-problem data-id={p.id} data-kind={p.kind} data-tint={tint}>
+<Base title={`${p.title} · Practice · DeepNotes`} description={`${p.title}: a ${p.difficulty.toLowerCase()} ${isCode ? 'C coding problem' : 'question'} in ${p.module}.`} nav="practice" tint={tint}>
+  <div class="pp" data-problem data-id={p.id} data-kind={p.kind}>
     <header class="pp-bar">
-      <a class="pp-back" href={url('/practice/')} aria-label="All problems"><Icon name="back" size={18} /><span>Problems</span></a>
-      <h1 class="pp-title"><span class="pp-n">{n}.</span> {p.title}</h1>
-      <span class={`diff d-${p.difficulty.toLowerCase()}`}>{p.difficulty}</span>
-      <span class="pp-solved" data-pp-solved hidden><Icon name="check" size={14} /> Solved</span>
+      <a class="pp-back" href={url('/practice/')} aria-label="All problems"><Icon name="back" size={20} /><span>Problems</span></a>
+      <div class="seg pp-seg" role="tablist" aria-label="Sections">
+        <button role="tab" class="on" type="button" data-seg="desc" aria-selected="true">Problem</button>
+        <button role="tab" type="button" data-seg="work" aria-selected="false">{isCode ? 'Code' : 'Your notes'}</button>
+        {isCode && <button role="tab" type="button" data-seg="result" aria-selected="false">Result<i class="pp-dot" data-pp-dot hidden></i></button>}
+      </div>
       <span class="grow"></span>
-      {prev ? <a class="icon-btn" href={problemHref(prev)} title={prev.title} aria-label="Previous problem"><Icon name="back" /></a> : <span class="icon-btn off"><Icon name="back" /></span>}
-      {next ? <a class="icon-btn" href={problemHref(next)} title={next.title} aria-label="Next problem"><Icon name="next" /></a> : <span class="icon-btn off"><Icon name="next" /></span>}
+      <span class="pp-count">{n} of {problems.length}</span>
+      {prev && <a class="pp-near" data-dir="prev" href={problemHref(prev)} title={prev.title}>Previous</a>}
+      {next && <a class="pp-near" href={problemHref(next)} title={next.title}>Next</a>}
     </header>
-
-    <div class="seg pp-seg" role="tablist" aria-label="Sections">
-      <button role="tab" class="on" type="button" data-seg="desc" aria-selected="true">Description</button>
-      <button role="tab" type="button" data-seg="work" aria-selected="false">{isCode ? 'Code' : 'Your notes'}</button>
-      {isCode && <button role="tab" type="button" data-seg="result" aria-selected="false">Result<i class="pp-dot" data-pp-dot hidden></i></button>}
-    </div>
 
     <div class="pp-grid" data-active="desc">
       <section class="pp-pane" data-pane="desc">
@@ -50,7 +47,8 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
         </div>
         <div class="pp-scroll">
           <div data-tabpane="desc">
-            <div class="chips-static"><span class="tag">{TRACKS[p.track as keyof typeof TRACKS].short}</span><a class="tag" href={url(`/${p.track}/#${mod?.slug ?? ''}`)}>{p.module}</a>{p.tags.map((t: string) => <span class="tag">{t}</span>)}</div>
+            <h1 class="pp-title">{p.title}</h1>
+            <div class="chips-static"><span class={`diff d-${p.difficulty.toLowerCase()}`}>{p.difficulty}</span><span class="pp-solved" data-pp-solved hidden><Icon name="check" size={14} /> Solved</span><span class="tag">{TRACKS[p.track as keyof typeof TRACKS].short}</span><a class="tag" href={url(`/${p.track}/#${mod?.slug ?? ''}`)}>{p.module}</a>{p.tags.map((t: string) => <span class="tag">{t}</span>)}</div>
             <div class="prose problem-prose" set:html={p.statement} />
             {isCode && <>
               <h2 class="pp-h">Examples</h2>
@@ -67,6 +65,7 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
             </>}
             {!isCode && <p class="muted small">Think it through first, write down your reasoning, then open the answer and compare.</p>}
             <p class="muted small">Part of <a href={url(`/${p.track}/#${mod?.slug ?? ''}`)}>{p.module}</a>{mod?.lessons[0] && <> · <a href={lessonHref(mod.lessons[0])}>first lesson of the module</a></>}.</p>
+            <nav class="pp-foot" aria-label="Previous and next problem">{prev ? <a class="pp-near" data-dir="prev" href={problemHref(prev)} aria-label={`Previous: ${prev.title}`}><Icon name="back" size={18} /> Previous</a> : <span></span>}{next && <a class="pp-near" href={problemHref(next)} aria-label={`Next: ${next.title}`}>Next <Icon name="next" size={18} /></a>}</nav>
           </div>
           {p.hints?.length > 0 && <div data-tabpane="hints" hidden>
             <p class="muted small">Try for a while first. Each hint gives away a little more.</p>

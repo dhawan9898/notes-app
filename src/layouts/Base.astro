@@ -1,24 +1,51 @@
 ---
+import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/components.css';
 import Icon from '../components/Icon.astro';
+import SearchPanel from '../components/SearchPanel.astro';
 import { url } from '../lib/content';
 
-export interface Props { title: string; description?: string; nav?: 'home' | 'learn' | 'practice' | 'you' | 'search' | 'start' | ''; }
-const { title, description = 'Source-backed notes, practice and labs for C, data structures and algorithms, Linux and networking.', nav = '' } = Astro.props;
+/** `back`: where the phone's top bar goes back to (it then shows `heading` instead of the brand). `band`: the page starts with a colored
+ *  header band under the bar, in the color of `tint`. A page can replace the four tabs with its own bar in the "dock" slot. */
+export interface Props { title: string; description?: string; nav?: 'home' | 'learn' | 'practice' | 'you' | 'search' | 'start' | ''; back?: { href: string; label: string }; heading?: string; band?: boolean; tint?: string }
+const { title, description = 'Source-backed notes, practice and labs for C, data structures and algorithms, Linux and networking.', nav = '', back, heading, band = false, tint } = Astro.props;
 const site = Astro.site ? Astro.site.toString() : 'https://dhawan9898.github.io/notes-app/';
 const canonical = new URL(Astro.url.pathname, site).toString();
 const TABS = [
   { id: 'home', label: 'Home', href: '/', icon: 'home' },
   { id: 'learn', label: 'Learn', href: '/learn/', icon: 'learn' },
   { id: 'practice', label: 'Practice', href: '/practice/', icon: 'practice' },
-  { id: 'search', label: 'Search', href: '/search/', icon: 'search' },
   { id: 'you', label: 'You', href: '/you/', icon: 'you' },
 ] as const;
+// Gives every page-to-page view transition its types (base.css animates by type). It must run in <head>: `pagereveal` fires before the first paint.
+// sideways: next / prev; deeper or back up: in / out; morph: the tapped card (marked by shell.ts) grows into this page's header band.
+const navTypes = `(function () {
+  if (!('onpagereveal' in window)) return;
+  var base = document.querySelector('meta[name="dn-base"]').content, tabs = ['', 'learn', 'practice', 'you'];
+  var parts = function (u) { var p = new URL(u, location.href).pathname.replace(/index\\.html$/, ''); return p.slice(p.indexOf(base) === 0 ? base.length : 1).split('/').filter(Boolean); };
+  addEventListener('pagereveal', function (e) {
+    var vt = e.viewTransition, a = window.navigation && navigation.activation;
+    if (!vt) return;
+    if (document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return vt.skipTransition();
+    if (!a || !a.from || !a.from.url || !vt.types) return;
+    var f = parts(a.from.url), t = parts(a.entry.url), hint = {};
+    try { hint = JSON.parse(sessionStorage.getItem('dn:nav') || '{}'); sessionStorage.removeItem('dn:nav'); } catch (x) {}
+    if (f.join('/') === t.join('/')) return;
+    var tab = function (p) { return p.length > 1 ? -1 : tabs.indexOf(p[0] || ''); }, ft = tab(f), tt = tab(t);
+    var back = a.navigationType === 'traverse' && a.entry.index < a.from.index, type;
+    if (ft >= 0 && tt >= 0) type = tt > ft ? 'next' : 'prev';
+    else if (tt >= 0 || (ft < 0 && t.length < f.length)) type = 'out';
+    else if (ft >= 0 || t.length > f.length) type = 'in';
+    else type = back || hint.dir === 'prev' ? 'prev' : 'next';
+    vt.types.add(type);
+    if (hint.morph && hint.to === t.join('/')) vt.types.add('morph');
+  });
+})();`;
 ---
 <!doctype html>
-<html lang="en" data-theme="light" data-text="m" data-motion="system" data-glass="glass" data-visitor="new">
+<html lang="en" data-theme="light" data-look="petrol" data-text="m" data-motion="system" data-glass="glass" data-visitor="new">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -28,7 +55,7 @@ const TABS = [
     <link rel="manifest" href={url('/manifest.webmanifest')} />
     <link rel="icon" href={url('/icon.svg')} type="image/svg+xml" />
     <meta name="dn-base" content={url('/')} />
-    <meta name="theme-color" content="#f4f6fb" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:site_name" content="DeepNotes" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -41,25 +68,28 @@ const TABS = [
         try { var s = JSON.parse(localStorage.getItem('dn:settings') || 'null'); d = (s && s.data) || {}; if (!d.theme) { var o = localStorage.getItem('theme'); if (o === 'dark' || o === 'light') d.theme = o; } } catch (x) {}
         var dark = d.theme === 'dark' || (d.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         e.dataset.theme = dark ? 'dark' : 'light'; e.dataset.text = d.text || 'm'; e.dataset.motion = d.motion || 'system'; e.dataset.glass = d.glass || 'glass';
+        e.dataset.look = /^(petrol|bench|blackout)$/.test(d.look) ? d.look : 'petrol';
         // "new" until the reader has a plan, has opened a lesson or has finished something: pages show .for-new or .for-back blocks
         var back = !!d.goal;
         try { var p = JSON.parse(localStorage.getItem('dn:progress') || 'null'); p = (p && p.data) || {}; back = back || !!p.last || Object.keys(p.done || {}).length > 0; } catch (x) {}
         e.dataset.visitor = back ? 'back' : 'new';
       })();
     </script>
+    <script is:inline set:html={navTypes} />
   </head>
-  <body>
-    <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <body class:list={[{ 'has-back': !!back }]} data-tint={tint}>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="topbar">
+    <header class:list={['topbar', { over: band }]}>
       <div class="topbar-in">
-        <a class="brand" href={url('/')} aria-label="DeepNotes home"><span class="brand-mark"><Icon name="book" size={18} /></span><span>Deep<b>Notes</b></span></a>
+        {back && <a class="icon-btn top-back" href={back.href} aria-label={`Back to ${back.label}`}><Icon name="back" /></a>}
+        <a class="brand" href={url('/')} aria-label="DeepNotes home">Deep<b>Notes</b></a>
+        {back && <span class="top-title" aria-hidden="true">{heading}</span>}
         <nav class="topnav" aria-label="Primary">
-          {TABS.filter((t) => t.id !== 'search').map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="nav-pill" aria-hidden="true"></span>}{t.label}</a>)}
+          {TABS.map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="nav-pill" aria-hidden="true"></span>}{t.label}</a>)}
         </nav>
         <span class="grow"></span>
-        {nav !== 'start' && <a class="top-cta for-new" href={url('/start/')}>Get started</a>}
-        <a class="icon-btn" href={url('/search/')} aria-label="Search (press /)" title="Search  ( / )"><Icon name="search" /></a>
+        {nav !== 'start' && !back && <a class="top-cta for-new" href={url('/start/')}>Get started</a>}
+        <a class="icon-btn" href={url('/search/')} data-search-open aria-label="Search" title="Search  ( / )"><Icon name="search" /></a>
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark theme" title="Theme"><Icon name="sun" class="i-sun" /><Icon name="moon" class="i-moon" /></button>
       </div>
     </header>
@@ -73,9 +103,18 @@ const TABS = [
       </div>
     </footer>
 
-    <nav class="tabbar" aria-label="Primary">
-      {TABS.map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="tab-pill" aria-hidden="true"></span>}<Icon name={t.icon} size={22} /><span>{t.label}</span></a>)}
-    </nav>
+    <slot name="dock">
+      <nav class="dock tabbar" aria-label="Primary">
+        {TABS.map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="tab-pill" aria-hidden="true"></span>}<Icon name={t.icon} size={23} /><span>{t.label}</span></a>)}
+      </nav>
+    </slot>
+
+    {nav !== 'search' && (
+      <dialog class="sheet search-sheet" data-search-sheet aria-labelledby="h-search-sheet">
+        <div class="sheet-head"><h2 id="h-search-sheet">Search</h2><button class="icon-btn" type="button" data-close aria-label="Close"><Icon name="close" /></button></div>
+        <div class="sheet-body"><SearchPanel /></div>
+      </dialog>
+    )}
 
     <script>import '../scripts/shell';</script>
   </body>

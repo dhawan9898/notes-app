@@ -1,6 +1,7 @@
 // Lesson and lab pages: reading position and progress bar, resume, active time, completion, outline, code-block helpers, diagrams.
 import { progress, setLast, setScroll, setDone, isDone, addActive } from './lib/progress';
-import { $, $$, toast, go, reduceMotion, href } from './lib/ui';
+import { $, $$, toast, go, scrollBehavior, href } from './lib/ui';
+import { openSheet } from './lib/sheet';
 import { commandsFromBlock, queueQuery } from './lib/terminal-queue';
 
 const page = document.querySelector<HTMLElement>('[data-lesson]');
@@ -10,7 +11,7 @@ function init(page: HTMLElement) {
   const id = page.dataset.id!, nextHref = page.dataset.next || '';
   const saved = progress.get().scroll[id];              // read before anything on this visit can overwrite it
   setLast({ id, title: page.dataset.title!, href: location.pathname, track: page.dataset.track! });
-  const bar = $('[data-readbar]');
+  const bar = $('[data-readbar]'), ring = $('[data-read-ring]');
   let ticking = false, lastInput = Date.now();
 
   /** Draws the reading bar; the position is saved only once the reader has scrolled, so a visit alone does not reset it. */
@@ -19,6 +20,7 @@ function init(page: HTMLElement) {
     const r = page.getBoundingClientRect(), span = r.height - innerHeight * 0.6;
     const ratio = Math.min(1, Math.max(0, span > 0 ? -r.top / span : 1));
     if (bar) bar.style.transform = `scaleX(${ratio})`;
+    if (ring) ring.style.strokeDashoffset = String(2 * Math.PI * 15 * (1 - ratio));
     if (save) setScroll(id, ratio);
   };
   addEventListener('scroll', () => { lastInput = Date.now(); if (!ticking) { ticking = true; requestAnimationFrame(() => update(true)); } }, { passive: true });
@@ -40,7 +42,7 @@ function init(page: HTMLElement) {
   // offer to resume where the reader stopped
   if (saved && saved > 0.04 && saved < 0.96 && !location.hash) {
     const target = () => { const r = page.getBoundingClientRect(); return scrollY + r.top + (r.height - innerHeight * 0.6) * saved - 90; };
-    toast(`Resume at ${Math.round(saved * 100)}%?`, { label: 'Resume', run: () => scrollTo({ top: target(), behavior: reduceMotion() ? 'auto' : 'smooth' }) });
+    toast(`Resume at ${Math.round(saved * 100)}%?`, { label: 'Resume', run: () => scrollTo({ top: target(), behavior: scrollBehavior() }) });
   }
   // active reading time: counts only while the tab is visible and the reader did something in the last minute
   const t = setInterval(() => { if (!document.hidden && Date.now() - lastInput < 60000) addActive(5); }, 5000);
@@ -48,17 +50,23 @@ function init(page: HTMLElement) {
 
   /* ---------- outline: highlight the section being read ---------- */
   const links = $$<HTMLAnchorElement>('.toc a[data-spy]');
+  const now = $('[data-read-now]');
   if (links.length && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.dataset.spy === e.target.id)); }), { rootMargin: '-72px 0px -70% 0px' });
-    $$('.prose h2[id], .prose h3[id]').forEach((h) => io.observe(h));
+    const heads = $$('.prose h2[id], .prose h3[id]');
+    // whenever a heading crosses the reading line, the section being read is the last one above it
+    const io = new IntersectionObserver(() => {
+      const id = heads.filter((h) => h.getBoundingClientRect().top < innerHeight * 0.31).pop()?.id;
+      links.forEach((l) => l.classList.toggle('on', l.dataset.spy === id));
+      if (now) now.textContent = links.find((l) => l.dataset.spy === id)?.textContent ?? 'Contents';      // the reading bar names it
+    }, { rootMargin: '99999px 0px -70% 0px' });
+    heads.forEach((h) => io.observe(h));
   }
 
-  /* ---------- contents sheet (phones) ---------- */
+  /* ---------- contents sheet, from the reading bar ---------- */
   const dlg = $<HTMLDialogElement>('[data-contents]');
   if (dlg) {
-    $('[data-open-contents]')?.addEventListener('click', () => { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); });
-    $('[data-close]', dlg)?.addEventListener('click', () => dlg.close());
-    dlg.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t === dlg || t.closest('a')) dlg.close(); });
+    $('[data-open-contents]')?.addEventListener('click', () => openSheet(dlg));
+    dlg.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) dlg.close(); });
   }
 
   /* ---------- code blocks: copy button; headings: permalink ---------- */
