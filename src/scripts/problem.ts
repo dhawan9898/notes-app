@@ -20,7 +20,6 @@ function init(root: HTMLElement) {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const isCode = data.kind === 'code';
   document.body.classList.add('pp-page');
-  let syncEditor: () => void = () => {};                 // replaced once the editor exists
 
   /* ---------------- phone layout: one pane at a time ---------------- */
   const grid = $('.pp-grid'), phone = matchMedia('(max-width: 900px)');
@@ -29,7 +28,6 @@ function init(root: HTMLElement) {
     $$('[data-seg]').forEach((b) => { const on = b.dataset.seg === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     if (name === 'result') $('[data-pp-dot]')?.setAttribute('hidden', '');
     root.dataset.pane = name;
-    if (name === 'work') requestAnimationFrame(syncEditor);
   };
   $$('[data-seg]').forEach((b) => b.addEventListener('click', () => showPane(b.dataset.seg!)));
   const reveal = (name: string) => { if (phone.matches) showPane(name); };
@@ -110,7 +108,6 @@ function init(root: HTMLElement) {
     const ed = createEditor(root, { symbols: root.querySelector('.symbols'), onInput: () => { dismissUndo(); dismissUndo = () => {}; clearTimeout(draftTimer); savedLabel.classList.remove('on'); draftTimer = setTimeout(saveDraft, 700); }, onRun: () => runBtn.click(), onSubmit: () => submitBtn.click(), onSave: () => saveDraft() });
     const code = () => ed.get();
     let dismissUndo: () => void = () => {};              // the Undo message would cover the symbol keys while typing
-    syncEditor = ed.sync;
     let known = getDraft(data.id);                       // what this page last saw stored
     const write = (why?: Version['why']) => { const ok = setDraft(data.id, code(), { known, why, starter }); known = code(); return ok; };
     const saveDraft = () => { clearTimeout(draftTimer); draftTimer = undefined; flash(write() ? 'Saved' : NOT_SAVED); };
@@ -158,6 +155,7 @@ function init(root: HTMLElement) {
       const mine = code();
       if (!mine.trim()) { statusEl.textContent = 'The editor is empty'; return; }
       if (draftTimer) saveDraft();
+      ed.markLine(null);
       starting = true;
       let runner: typeof import('./runner');
       try { runner = await import('./runner'); }
@@ -185,7 +183,11 @@ function init(root: HTMLElement) {
         const what = j.verdict === 'Accepted' ? 'Accepted' : 'Submitted';
         if (stored) flash(`${what}: code saved`); else { flash(NOT_SAVED); unsaved(what); }
       }
-      render(j, ms, result?.diagnostics ? relocateDiagnostics(result.diagnostics, prefixLines, lines) : '', stored);
+      // the first error that points into the reader's code, else the first place that does
+      const at = j.verdict === 'Compile Error' ? j.message.replace(/\x1b\[[0-9;]*m/g, '').match(/^line (\d+), col (\d+): (?:fatal )?error/m) ?? j.message.match(/\bline (\d+), col (\d+)/) : null;
+      const bad = at ? { line: Number(at[1]), col: Number(at[2]), code: mine } : null;
+      render(j, ms, result?.diagnostics ? relocateDiagnostics(result.diagnostics, prefixLines, lines) : '', stored, bad);
+      if (bad && code() === mine) ed.markLine(bad.line);
       if (phone.matches && grid.dataset.active !== 'result') $('[data-pp-dot]').hidden = false;
     }
     runBtn.addEventListener('click', () => execute(false));
@@ -194,7 +196,7 @@ function init(root: HTMLElement) {
     const pending = (msg: string) => { resEmpty.hidden = true; resBox.hidden = false; resBox.innerHTML = `<div class="pending"><i class="spin"></i><span>${esc(msg)}</span></div>`; };
     const firstBad = (j: Judged) => Math.max(0, j.cases.findIndex((c) => !c.ok));
     /** `stored` is undefined for Run, and false when a submission could not be saved. */
-    function render(j: Judged, ms: number, warnings: string, stored?: boolean) {
+    function render(j: Judged, ms: number, warnings: string, stored?: boolean, bad?: { line: number; col: number; code: string } | null) {
       resEmpty.hidden = true; resBox.hidden = false;
       const ok = j.verdict === 'Accepted';
       const sub = j.verdict === 'Compile Error' ? 'The code did not compile.'
@@ -203,15 +205,26 @@ function init(root: HTMLElement) {
         : `${j.passed} / ${j.total} tests passed`;
       let html = `<div class="verdict ${ok ? 'ok' : 'bad'}"><div><strong>${j.verdict}</strong><span>${esc(sub)}${ms && j.verdict !== 'Compile Error' ? ` · ${ms} ms` : ''}</span></div>${stored === undefined ? '' : `<em>${stored ? 'Saved' : 'Not saved'}</em>`}</div>`;
       if (ok) html += `<div class="next-row">${data.next ? `<a class="btn primary" href="${data.next}">Next: ${esc(data.nextTitle)} →</a>` : ''}<a class="btn" href="${data.lesson}">Back to the module</a></div>`;
-      if (j.verdict === 'Compile Error') html += `<pre class="out err">${esc(j.message.replace(/\x1b\[[0-9;]*m/g, ''))}</pre>`;
+      if (j.verdict === 'Compile Error') html += `${bad ? `<div class="next-row"><button type="button" class="btn" data-pp-goto>Go to line ${bad.line}</button></div>` : ''}<pre class="out err">${esc(j.message.replace(/\x1b\[[0-9;]*m/g, ''))}</pre>`;
       else {
         if (j.cases.length) html += `<div class="cases" role="tablist" aria-label="Test cases">${j.cases.map((c, i) => `<button type="button" role="tab" class="case ${c.ok ? 'ok' : 'bad'}${i === firstBad(j) ? ' on' : ''}" data-case="${i}"><i></i>Case ${i + 1}</button>`).join('')}</div><div class="case-detail" data-pp-case></div>`;
         if (j.message) html += `<div class="sec"><span class="label">${j.verdict === 'Runtime Error' ? 'Error' : 'Standard error'}</span><pre class="out err">${esc(j.message)}</pre></div>`;
-        if (j.stdout) html += `<div class="sec"><span class="label">Your output</span><pre class="out">${esc(j.stdout)}</pre></div>`;
+        if (j.stdout) html += `<div class="sec"><div class="sec-head"><span class="label">Your output</span><button type="button" class="mini" data-pp-copy>Copy</button></div><pre class="out">${esc(j.stdout)}</pre></div>`;
         const w = warnings.replace(/\x1b\[[0-9;]*m/g, '').trim();
         if (w) html += `<div class="sec"><span class="label">Compiler warnings</span><pre class="out warn">${esc(w)}</pre></div>`;
       }
       resBox.innerHTML = html;
+      resBox.querySelector('[data-pp-goto]')?.addEventListener('click', () => {
+        reveal('work');
+        ed.goTo(bad!.line, bad!.col);
+        if (code() === bad!.code) ed.markLine(bad!.line);                    // after an edit the line may be another one
+      });
+      const copyBtn = resBox.querySelector<HTMLButtonElement>('[data-pp-copy]');
+      copyBtn?.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(j.stdout); copyBtn.textContent = 'Copied'; }
+        catch { copyBtn.textContent = 'Could not copy'; }
+        setTimeout(() => (copyBtn.textContent = 'Copy'), 1800);
+      });
       const detail = resBox.querySelector<HTMLElement>('[data-pp-case]');
       const show = (i: number) => {
         const c = j.cases[i]; if (!c || !detail) return;

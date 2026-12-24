@@ -101,13 +101,7 @@ const tint = TRACKS[p.track as keyof typeof TRACKS].tint;
               <button class="mini" type="button" data-pp-last hidden>Last submission</button>
               <button class="mini" type="button" data-pp-reset>Reset</button>
             </div>
-            <div class="ed" data-ed>
-              <div class="ed-gutter" aria-hidden="true"><pre data-ed-gutter></pre></div>
-              <div class="ed-main">
-                <pre class="ed-hl" aria-hidden="true"><code data-ed-hl></code></pre>
-                <textarea class="ed-ta" data-ed-ta spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="Your code (C)"></textarea>
-              </div>
-            </div>
+            <div class="ed" data-ed data-ed-label="Your code (C)"></div>
             <div class="symbols" aria-label="Symbols">{symbols.map((s) => <button type="button" data-sym={s}>{s}</button>)}</div>
             <details class="given"><summary>Given code and tests (read-only)</summary><pre class="codeview"><code>{given}</code></pre><p class="muted small">The tests are appended after your code.</p></details>
           </div>

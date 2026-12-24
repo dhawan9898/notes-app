@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectCode, editorText, replaceCode } from './editor-helpers';
 
 // Saved work must never be lost without a way back: overwrites, backups, safety copies and unreadable data.
 const env = (data: unknown, v = 1) => JSON.stringify({ v, data });
@@ -20,12 +21,11 @@ test('loading the last submission can be undone', async ({ page }) => {
   await seed(page, { 'dn:practice': env({ p: { [ID]: { draft: MINE, draftTs: 2_000_000, subs: [sub(OLD)] } } }) });
   await page.goto(`./${PROBLEM}`);
   await openWork(page);
-  const editor = page.locator('[data-ed-ta]');
-  await expect(editor).toHaveValue(MINE);
+  await expectCode(page, MINE);
   await page.locator('[data-pp-last]').click();
-  await expect(editor).toHaveValue(OLD);
+  await expectCode(page, OLD);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(editor).toHaveValue(MINE);
+  await expectCode(page, MINE);
   expect((await stored(page, 'dn:practice')).p[ID].draft).toBe(MINE);
 });
 
@@ -40,23 +40,22 @@ test('a replaced draft can be restored after a reload', async ({ page }) => {
   await page.locator('[data-tab="subs"]').click();
   await page.locator('[data-pp-kept] summary').click();
   await page.locator('[data-pp-kept] button').first().click();
-  await expect(page.locator('[data-ed-ta]')).toHaveValue(MINE);
+  await expectCode(page, MINE);
 });
 
 test('a playground example can be undone', async ({ page }) => {
   await seed(page, { 'dn:playground': env({ code: MINE, stdin: 'in', example: 0 }) });
   await page.goto('./practice/playground/');
-  const editor = page.locator('[data-ed-ta]');
-  await expect(editor).toHaveValue(MINE);
+  await expectCode(page, MINE);
   await page.locator('[data-ex="1"]').click();
-  await expect(editor).not.toHaveValue(MINE);
+  await expect.poll(() => editorText(page)).not.toBe(MINE);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(editor).toHaveValue(MINE);
+  await expectCode(page, MINE);
   await page.locator('[data-ex="1"]').click();
   await page.reload();
   await page.locator('[data-pg-kept] summary').click();
   await page.locator('[data-pg-kept] button').first().click();
-  await expect(editor).toHaveValue(MINE);
+  await expectCode(page, MINE);
   await expect(page.locator('[data-pg-stdin]')).toHaveValue('in');
 });
 
@@ -160,7 +159,7 @@ test('unreadable data is kept whole and can be downloaded', async ({ page }) => 
   await seed(page, { 'dn:practice': broken });
   await page.goto(`./${PROBLEM}`);
   await openWork(page);
-  await page.locator('[data-ed-ta]').fill('int a;\n');
+  await replaceCode(page, 'int a;\n');
   await page.goto('./you/');
   expect(await page.evaluate(() => localStorage.getItem('dn:practice:corrupt')?.length)).toBe(broken.length);
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-rescue-download]').click()]);
@@ -195,9 +194,9 @@ test('a draft saved in another tab is kept, not written over', async ({ page }) 
   const other = await page.context().newPage();
   await other.goto(`./${PROBLEM}`);
   await openWork(page); await openWork(other);
-  await other.locator('[data-ed-ta]').fill(OLD);
+  await replaceCode(other, OLD);
   await expect.poll(async () => (await stored(other, 'dn:practice'))?.p[ID].draft).toBe(OLD);
-  await page.locator('[data-ed-ta]').fill(MINE);
+  await replaceCode(page, MINE);
   await expect.poll(async () => (await stored(page, 'dn:practice')).p[ID].draft).toBe(MINE);
   expect((await stored(page, 'dn:practice')).p[ID].kept[0].text).toBe(OLD);
 });
