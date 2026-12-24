@@ -10,6 +10,7 @@
     "build": "node scripts/validate.mjs --fix && node scripts/build-data.mjs && astro build",
     "preview": "astro preview",
     "test": "node scripts/test-lib.mjs",
+    "test:runner": "node scripts/test-runner.mjs",
     "lint:ui": "node scripts/lint-ui.mjs",
     "check": "node scripts/validate.mjs && node scripts/build-data.mjs && npm run typecheck && node scripts/test-lib.mjs && node scripts/lint-ui.mjs",
     "fetch-runner": "node scripts/fetch-runner.mjs",

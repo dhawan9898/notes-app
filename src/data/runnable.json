@@ -94,9 +94,8 @@
   "note": "main.c:4:13: error: WebAssembly hasn't implemented __builtin_return_address"
  },
  "617fa293d7803fc7": {
-  "ok": false,
-  "where": "c/02-memory-and-pointers/02-stack-frames-and-calling-convention.md",
-  "note": "wasm-ld: error: unknown file type: main.o"
+  "ok": true,
+  "where": "c/02-memory-and-pointers/02-stack-frames-and-calling-convention.md"
  },
  "521b38f69591d62b": {
   "ok": true,
@@ -258,8 +257,9 @@
   "where": "c/07-systems-level-c/01-bit-manipulation.md"
  },
  "e7aeb938c635826c": {
-  "ok": true,
-  "where": "c/07-systems-level-c/02-file-io-stdio-vs-posix.md"
+  "ok": false,
+  "where": "c/07-systems-level-c/02-file-io-stdio-vs-posix.md",
+  "note": "exit 1 with no output"
  },
  "220c33c98a75dad1": {
   "ok": false,

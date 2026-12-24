@@ -136,13 +136,15 @@ function hydrateBlock(pre: HTMLElement, fragment = false) {
     if (isBusy()) { status.textContent = 'Another program is running…'; return; }
     starting = true;
     const src = editor ? editor.value : original;
+    let left = '';                               // what the status line keeps saying afterwards
     runBtn.classList.add('running'); runBtn.querySelector('span')!.textContent = 'Stop'; status.textContent = 'Starting…'; out.hidden = true;
     try {
       const files = await filesFor(hash);
+      if (isBusy()) { left = 'Another program is running…'; return; }          // one started while the headers loaded
       active = run(src, { stdin: stdin.value, files, onStatus: (m) => (status.textContent = m) });
       renderResult(out, await active.promise);
     } catch (e) { if ((e as Error).message !== 'Cancelled') renderError(out, (e as Error).message, () => runBtn.click()); }
-    finally { starting = false; active = null; runBtn.classList.remove('running'); runBtn.querySelector('span')!.textContent = 'Run'; status.textContent = ''; }
+    finally { starting = false; active = null; runBtn.classList.remove('running'); runBtn.querySelector('span')!.textContent = 'Run'; status.textContent = left; }
   });
 }
 

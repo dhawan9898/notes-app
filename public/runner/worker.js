@@ -41,7 +41,8 @@ async function forget() {
   if (!self.caches) return;
   for (const key of await caches.keys()) {
     const cache = await caches.open(key);
-    for (const name of Object.keys(PARTS)) await cache.delete(base + name);
+    // the offline worker saves each file as name?h=hash
+    for (const name of Object.keys(PARTS)) await cache.delete(base + name, { ignoreSearch: true });
   }
 }
 
