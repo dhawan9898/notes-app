@@ -32,6 +32,22 @@ addEventListener('scroll', () => { scrolling ||= requestAnimationFrame(bars); },
 topbar?.addEventListener('focusin', () => (root.dataset.bar = 'shown'));       // never keyboard focus on something out of sight
 bars();
 
+/* ---------- Android app: the system bars are transparent, so their icons must contrast with what the app draws behind them ---------- */
+if (inApp()) void import('@capacitor/core').then(({ SystemBars, SystemBarsStyle, SystemBarType }) => {
+  // Below WebView 140 Capacitor pads the page instead, and the strips behind the bars follow the phone's theme: so must the icons.
+  const underBars = Number(/Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0) >= 140;
+  const set = (bar: import('@capacitor/core').SystemBarType, style: import('@capacitor/core').SystemBarsStyle) => void SystemBars.setStyle({ bar, style }).catch(() => {});
+  let last = '';
+  const style = () => {
+    const theme = !underBars ? SystemBarsStyle.Default : root.dataset.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+    const top = underBars && band && !root.hasAttribute('data-past') ? SystemBarsStyle.Light : theme;      // a topic's color needs dark icons in both themes
+    if (last === top + theme) return;
+    last = top + theme; set(SystemBarType.StatusBar, top); set(SystemBarType.NavigationBar, theme);
+  };
+  new MutationObserver(style).observe(root, { attributeFilter: ['data-theme', 'data-past'] });
+  style();
+});
+
 /* ---------- page transitions: the tapped card grows into the next page's header; Base.astro's <head> script picks the direction ---------- */
 type Swap = Event & { viewTransition?: { finished: Promise<unknown> } | null; activation?: { entry?: { url?: string | null } } | null };
 let tapped: { card: HTMLElement; to: string } | null = null;
