@@ -99,6 +99,9 @@ jobs:
             *)     patch=$((patch+1));;
           esac
           [ "$last" = v0.0.0 ] && [ "$bump" = patch ] && { major=1; minor=0; patch=0; }   # first release is 1.0.0
+          # A line "Release-As: 2.0.0" in a commit since the last release sets the version by hand (a bump chosen by hand wins).
+          as=$(echo "$msgs" | tr -d '\r' | sed -nE 's/^Release-As: *v?([0-9]+\.[0-9]+\.[0-9]+) *$/\1/p' | head -n1)
+          if [ "${BUMP_INPUT:-auto}" = auto ] && [ -n "$as" ]; then IFS=. read -r major minor patch <<< "$as"; bump=chosen; fi
           echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
           echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
