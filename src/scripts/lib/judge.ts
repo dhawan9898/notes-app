@@ -55,7 +55,7 @@ export const countLines = (s: string) => (s.match(/\n/g) || []).length;
 /** Lines the reader's code takes in the assembled program, with or without a final newline. */
 export const codeLines = (code: string) => countLines(assemble('', code, ''));
 
-/* ---------- syntax highlighting (overlay behind the textarea) ---------- */
+/* ---------- syntax highlighting (reference solutions) ---------- */
 const KEYWORDS = new Set('if else for while do switch case default break continue return goto sizeof typedef struct union enum static extern const volatile register inline restrict'.split(' '));
 const TYPES = new Set('void char short int long float double signed unsigned bool size_t ssize_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t uintptr_t intptr_t ptrdiff_t FILE NULL true false'.split(' '));
 const TOKEN = /(\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(^[ \t]*#[ \t]*\w+)|(\b0[xX][0-9a-fA-F]+[uUlL]*\b|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[uUlLfF]*\b)|(\b[A-Za-z_]\w*\b)/gm;
@@ -70,16 +70,4 @@ export function highlightC(code: string): string {
     out += cls ? `<span class="tk-${cls}">${esc(t)}</span>` : esc(t);
   }
   return out + esc(code.slice(last));
-}
-
-/** Auto-indent: a new line keeps the indentation of the current one, plus one level after an opening brace. */
-export function indentAfterEnter(value: string, pos: number): { insert: string; caretBack: number } {
-  const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
-  const indent = (value.slice(lineStart, pos).match(/^[ \t]*/) || [''])[0];
-  const before = value.slice(lineStart, pos).trimEnd(), after = value.slice(pos);
-  if (before.endsWith('{')) {
-    const closes = /^[ \t]*\}/.test(after.split('\n')[0]);
-    return closes ? { insert: `\n${indent}    \n${indent}`, caretBack: indent.length + 1 } : { insert: `\n${indent}    `, caretBack: 0 };
-  }
-  return { insert: '\n' + indent, caretBack: 0 };
 }

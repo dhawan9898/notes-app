@@ -4,13 +4,22 @@ import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
 import { playground as store, isWritten } from './lib/playground';
 import { addVersions, same, type Version } from './lib/versions';
 import { renderVersions } from './lib/versions-list';
-import { $, $$, toast } from './lib/ui';
+import { showRun, runProgress, RUN_STAGES } from './lib/stages';
+import { $, $$, toast, scrollBehavior } from './lib/ui';
 
 type Example = { title: string; blurb: string; code: string; stdin: string };
 const examples: Example[] = JSON.parse(document.getElementById('pg-data')!.textContent || '[]');
 const root = $('[data-playground]')!;
 const stdin = $<HTMLTextAreaElement>('[data-pg-stdin]')!, out = $('[data-pg-out]')!, status = $('[data-pg-status]')!, runBtn = $<HTMLButtonElement>('[data-pg-run]')!;
-const mark = (i: number) => $$('[data-ex]').forEach((b) => b.classList.toggle('on', Number(b.dataset.ex) === i));
+/** Marks the example in use. On a phone the examples are one scrolling row, so it is brought into view there. */
+function mark(i: number) {
+  $$('[data-ex]').forEach((b) => {
+    const on = Number(b.dataset.ex) === i;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    const row = b.closest('ul');
+    if (on && row) row.scrollLeft += b.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - b.clientWidth) / 2;
+  });
+}
 
 type Text = { code: string; stdin: string };
 let known: Text;                                              // what this page last saw stored
@@ -64,8 +73,9 @@ runBtn.addEventListener('click', async () => {
   try { r = await import('./runner'); }
   catch { starting = false; store.flush(); showFailure(out, 'Could not run', APP_PART_MISSING, reload); return; }
   if (r.isBusy()) { starting = false; return; }
-  runBtn.classList.add('running'); runBtn.querySelector('span')!.textContent = 'Stop'; status.textContent = 'Starting…'; out.hidden = true;
-  try { const h = r.run(ed.get(), { stdin: stdin.value, onStatus: (m) => (status.textContent = m) }); active = h; r.renderResult(out, await h.promise); }
-  catch (e) { if ((e as Error).message !== 'Cancelled') r.renderError(out, (e as Error).message, () => runBtn.click()); }
+  runBtn.classList.add('running'); runBtn.querySelector('span')!.textContent = 'Stop'; status.textContent = 'Starting…';
+  showRun(out, RUN_STAGES, 'Starting…'); out.hidden = false; out.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+  try { const h = r.run(ed.get(), { stdin: stdin.value, onStatus: (m) => { status.textContent = m; runProgress(out, m); } }); active = h; r.renderResult(out, await h.promise); }
+  catch (e) { if ((e as Error).message === 'Cancelled') out.hidden = true; else r.renderError(out, (e as Error).message, () => runBtn.click()); }
   finally { starting = false; active = null; runBtn.classList.remove('running'); runBtn.querySelector('span')!.textContent = 'Run'; status.textContent = ''; }
 });

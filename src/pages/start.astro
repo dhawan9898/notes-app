@@ -3,6 +3,7 @@
 // manifest.starts (scripts/build-data.mjs); src/scripts/start.ts shows the matching one and saves the choice as the reader's plan.
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
+import TopicGlyph from '../components/TopicGlyph.astro';
 import manifest from '../data/generated/manifest.json';
 import { TRACKS, loadAll, loadPaths, lessonHref, labHref, problemHref, minutesOf, fmtMinutes, url, pathHref, type TrackId } from '../lib/content';
 
@@ -11,11 +12,11 @@ const paths = await loadPaths();
 const starts = (manifest as unknown as { starts: Record<string, { label: string; path?: string; p: string[] }> }).starts;
 
 const AREAS = [
-  { id: 'c', icon: '⚙️', tint: 'c', title: 'C programming', note: 'Programs, memory and pointers' },
-  { id: 'dsa', icon: '⚡', tint: 'dsa', title: 'Data structures & algorithms', note: 'The core of coding interviews' },
-  { id: 'linux', icon: '🐧', tint: 'linux', title: 'Linux', note: 'Command line, processes, the kernel' },
-  { id: 'networking', icon: '🌐', tint: 'net', title: 'Networking', note: 'Ethernet, IP, TCP, routing' },
-  { id: 'all', icon: '🧭', tint: '', title: 'Not sure yet', note: 'Give me a guided mix' },
+  { id: 'c', tint: 'c', title: 'C programming', note: 'Programs, memory and pointers' },
+  { id: 'dsa', tint: 'dsa', title: 'Data structures & algorithms', note: 'The core of coding interviews' },
+  { id: 'linux', tint: 'linux', title: 'Linux', note: 'Command line, processes, the kernel' },
+  { id: 'networking', tint: 'net', title: 'Networking', note: 'Ethernet, IP, TCP, routing' },
+  { id: 'all', tint: '', title: 'Not sure yet', note: 'Give me a guided mix' },
 ] as const;
 const LEVELS = [
   { id: 'new', title: 'I’m new to this', note: 'No background needed. Start from the very first idea.' },
@@ -39,10 +40,9 @@ const plans = Object.entries(starts).map(([key, st]) => {
   };
 });
 ---
-<Base title="Get started · DeepNotes" description="Answer two questions and get a starting point that fits what you want to learn and what you already know." nav="start">
+<Base title="Get started · DeepNotes" description="Answer two questions and get a starting point that fits what you want to learn and what you already know." nav="start" back={{ href: url('/'), label: 'Home' }} heading="Get started">
   <div class="page narrow">
     <header class="page-head">
-      <p class="eyebrow">Get started</p>
       <h1>Find your starting point</h1>
       <p class="lead">Two quick questions, then you get the first lesson to read and a plan to follow. You can change it at any time.</p>
     </header>
@@ -53,7 +53,7 @@ const plans = Object.entries(starts).map(([key, st]) => {
         {AREAS.map((a) => (
           <label class="option" data-tint={a.tint || undefined}>
             <input type="radio" name="area" value={a.id} data-start-area />
-            <span class="option-ic" aria-hidden="true">{a.icon}</span>
+            <span class="track-ic">{a.tint ? <TopicGlyph tint={a.tint} /> : <Icon name="target" />}</span>
             <span class="option-text"><strong>{a.title}</strong><span>{a.note}</span></span>
           </label>
         ))}
@@ -74,7 +74,7 @@ const plans = Object.entries(starts).map(([key, st]) => {
 
     <div aria-live="polite">
       {plans.map((p) => (
-        <section class="plan card plain" data-start-result={p.key} data-tint={p.tint || undefined} hidden aria-labelledby={`plan-${p.key.replace(':', '-')}`}>
+        <section class="plan card" data-start-result={p.key} data-tint={p.tint || undefined} hidden aria-labelledby={`plan-${p.key.replace(':', '-')}`}>
           <p class="eyebrow">Your plan</p>
           <h2 id={`plan-${p.key.replace(':', '-')}`}>{p.label}</h2>
           <p class="muted">{p.mods.length} {p.mods.length === 1 ? 'module' : 'modules'} · {p.lessons} lessons · about {fmtMinutes(p.minutes)} of reading, in short lessons you can finish in one sitting.</p>

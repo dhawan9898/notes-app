@@ -14,7 +14,7 @@ The automated gates (`npm run check`, build, `check:dist`, `test:ui`, `starters`
 ## Phone and app (Android)
 - [ ] Tab bar, safe areas (notch, gesture bar), back gesture returns to the previous page; home closes the app.
 - [ ] Problem page: soft keyboard never covers the editor or the Run/Submit bar; the symbol row works; Description/Code/Result switching.
-- [ ] Glass look on the top bar, tab bar, cards; scrolling stays smooth on a mid-range device.
+- [ ] Bars, sheets and page transitions: scrolling stays smooth on a mid-range device.
 - [ ] Backup export and import (file picker) work in the WebView.
 - [ ] First Run of the compiler works offline; install over an older APK keeps progress.
 
@@ -23,6 +23,7 @@ The automated gates (`npm run check`, build, `check:dist`, `test:ui`, `starters`
 - [ ] Source links alive (`python3 scripts/check-links.py`).
 
 ## Look, motion and onboarding
-- [ ] Liquid glass on a mid-range Android phone: scrolling a long track page and the glossary stays smooth; text on glass is readable in light and dark over every part of the backdrop; You → Look → Solid removes all translucency.
-- [ ] Page transitions (View Transitions) cross-fade and the tab pill slides between tabs in Chrome and the Android WebView; with reduce-motion on, pages switch instantly.
+- [ ] On a mid-range Android phone, with the glass on: a long topic page and the glossary scroll smoothly; the three looks are readable in light and dark; You → Material → Solid removes all translucency.
+- [ ] Android Back closes the search sheet, Contents and the full-screen terminal before it leaves the page; dragging a sheet down closes it.
+- [ ] Page transitions (View Transitions) slide between tabs, a tapped lesson grows into its header, and the tab pill slides between tabs in Chrome and the Android WebView; with reduce-motion on, pages switch instantly.
 - [ ] Get started (`/start/`): answering both questions shows a plan; following it makes Home show "Your first lesson" and the plan line.

@@ -2,13 +2,13 @@
 import Base from '../../../layouts/Base.astro';
 import Icon from '../../../components/Icon.astro';
 import PracticeNav from '../../../components/PracticeNav.astro';
-import { TRACK_IDS, TRACKS, loadAll, labHref, labKey, fmtMinutes, url } from '../../../lib/content';
+import { TRACK_IDS, TRACKS, loadAll, labHref, labKey, fmtMinutes, inlineHtml, url } from '../../../lib/content';
 const { labs, modules } = await loadAll();
 const groups = TRACK_IDS.map((t) => ({ t, mods: modules.filter((m) => m.track === t && m.labs.length) })).filter((g) => g.mods.length);
 ---
 <Base title="Labs · Practice · DeepNotes" description="Guided hands-on sessions with real commands and captured output." nav="practice">
   <div class="page">
-    <header class="page-head"><p class="eyebrow">Practice</p><h1>Labs</h1><p class="lead">{labs.length} guided sessions. Each one runs real commands, shows the output and ends with questions. Labs marked <b>Runs in the app</b> use the <a href={url('/practice/terminal/')}>Linux terminal</a>; the others need your own Linux machine, ideally a virtual machine you can safely break.</p></header>
+    <header class="page-head"><h1>Labs</h1><p class="lead">{labs.length} guided sessions. Some run in the <a href={url('/practice/terminal/')}>Linux terminal</a>, the others on your own Linux machine.</p></header>
     <PracticeNav current="labs" />
     <div class="filters labs-filters">
       <div class="chips" role="group" aria-label="Where it runs"><button class="chip on" type="button" data-facet="env" data-value="">Anywhere</button><button class="chip" type="button" data-facet="env" data-value="browser">Runs in the app</button><button class="chip" type="button" data-facet="env" data-value="machine">Own machine</button></div>
@@ -22,7 +22,7 @@ const groups = TRACK_IDS.map((t) => ({ t, mods: modules.filter((m) => m.track ==
             <div class="row" data-item={labKey(lab)} data-filterable data-facet-env={lab.data.env} data-facet-track={g.t}>
               <span class="check static" aria-hidden="true"><Icon name="check" size={14} /></span>
               <a class="row-main" href={labHref(lab)}>
-                <span class="row-text"><strong class="row-title">{lab.data.title}</strong><span class="row-sub">{m.title} · {lab.data.summary}</span></span>
+                <span class="row-text"><strong class="row-title">{lab.data.title}</strong><span class="row-sub" set:html={inlineHtml(`${m.title} · ${lab.data.summary}`)} /></span>
                 <span class="row-meta"><span class={`badge env-${lab.data.env}`}>{lab.data.env === 'browser' ? 'Runs in the app' : 'Own machine'}</span><span class={`badge lvl-${lab.data.level}`}>{lab.data.level}</span><span class="mins">{fmtMinutes(lab.data.minutes)}</span></span>
               </a>
             </div>
@@ -31,5 +31,6 @@ const groups = TRACK_IDS.map((t) => ({ t, mods: modules.filter((m) => m.track ==
       </section>
     ))}
     <p class="empty" data-filter-empty hidden>No lab matches these filters.</p>
+    <p class="foot-note">Each lab runs real commands, shows the output and ends with questions. For labs marked <b>Own machine</b>, a virtual machine you can safely break is best.</p>
   </div>
 </Base>

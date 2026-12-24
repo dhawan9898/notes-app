@@ -38,5 +38,10 @@ export function streak(extraDays: number[] = []): number {
   while (active.has(fmt(cur))) { n++; cur.setDate(cur.getDate() - 1); }
   return n;
 }
+/** The last `n` days up to today, oldest first, with the seconds read on each. */
+export function lastDays(n: number): { date: Date; seconds: number }[] {
+  const days = progress.get().days;
+  return Array.from({ length: n }, (_, i) => { const date = new Date(); date.setDate(date.getDate() - (n - 1 - i)); return { date, seconds: days[fmt(date)] ?? 0 }; });
+}
 export const totalMinutes = () => Math.round(Object.values(progress.get().days).reduce((a, b) => a + b, 0) / 60);
 export const countDone = (ids: readonly string[]) => { const d = progress.get().done; let n = 0; for (const id of ids) if (id in d) n++; return n; };

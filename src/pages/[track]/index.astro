@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import Ring from '../../components/Ring.astro';
+import TopicGlyph from '../../components/TopicGlyph.astro';
 import LessonRow from '../../components/LessonRow.astro';
 import { TRACK_IDS, TRACKS, STAGES, modulesOf, fmtMinutes, levelRange, labHref, url, type TrackId } from '../../lib/content';
 
@@ -12,24 +12,24 @@ const modules = await modulesOf(track);
 const lessonCount = modules.reduce((a, m) => a + m.lessons.length, 0), minutes = modules.reduce((a, m) => a + m.minutes, 0);
 const stages = STAGES.map((s) => ({ ...s, modules: modules.filter((m) => m.stage === s.id) })).filter((s) => s.modules.length);
 ---
-<Base title={`${t.name} · DeepNotes`} description={t.blurb} nav="learn">
-  <div class="page" data-tint={t.tint}>
-    <nav class="crumbs" aria-label="Breadcrumb"><a href={url('/learn/')}>Learn</a><Icon name="next" size={14} /><span>{t.short}</span></nav>
-    <header class="track-head" data-meter="lessons" data-prefix={`${track}/`}>
+<Base title={`${t.name} · DeepNotes`} description={t.blurb} nav="learn" band tint={t.tint} back={{ href: url('/learn/'), label: 'Learn' }} heading={t.name}>
+  <header class="band">
+    <div class="band-in">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href={url('/learn/')}>Learn</a><Icon name="next" size={14} /><span>{t.short}</span></nav>
       <div>
-        <p class="eyebrow">Topic</p>
         <h1>{t.name}</h1>
         <p class="lead">{t.intro}</p>
-        <p class="facts">{lessonCount} lessons in {modules.length} modules · {fmtMinutes(minutes)} of reading · starts at beginner level</p>
+        <p class="facts">{lessonCount} lessons in {modules.length} modules, {fmtMinutes(minutes)} of reading. Starts at beginner level.</p>
         <p class="facts based">{t.standards}</p>
         <a class="continue" data-continue={track} href={url(`/${track}/`)} hidden>
           <span class="continue-text"><span class="continue-label" data-continue-label>Start learning</span><strong class="continue-title" data-continue-title></strong></span>
           <Icon name="arrow" size={20} />
         </a>
       </div>
-      <span class="for-back"><Ring size={84} /></span>
-    </header>
-
+      <TopicGlyph tint={t.tint} />
+    </div>
+  </header>
+  <div class="page">
     <div class="toolbar">
       <nav class="jump" aria-label="Stages">{stages.map((s) => <a href={`#stage-${s.id}`}>{s.name}</a>)}</nav>
       <div class="toolbar-end">

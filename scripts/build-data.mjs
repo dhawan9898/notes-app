@@ -68,7 +68,7 @@ for (const [li, level] of ['new', 'some', 'pro'].entries()) {
 const manifest = {
   lessons: lessons.map((l) => ({ i: l.id, t: l.data.title, u: `/${l.track}/${l.moduleSlug}/${l.slug}/`, m: readingMinutes(l.body), r: l.track, d: l.moduleDir })),
   labs: labs.map((l) => ({ i: `lab:${l.id}`, t: l.data.title, u: `/practice/labs/${l.track}/${l.slug}/`, m: l.data.minutes, r: l.track })),
-  problems: problems.map((p) => ({ i: p.id, r: p.track, df: p.difficulty, k: p.kind })),
+  problems: problems.map((p) => ({ i: p.id, t: p.title, u: `/practice/${p.track}/${p.slug}/`, r: p.track, df: p.difficulty, k: p.kind })),
   starts,
 };
 fs.mkdirSync(P.generated, { recursive: true });

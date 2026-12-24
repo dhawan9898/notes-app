@@ -8,7 +8,7 @@ import { loadPaths, fmtMinutes, TRACKS, url } from '../../lib/content';
 export async function getStaticPaths() { return (await loadPaths()).map((p) => ({ params: { id: p.id }, props: { path: p } })); }
 const { path } = Astro.props;
 ---
-<Base title={`${path.title} · Paths · DeepNotes`} description={path.summary} nav="learn">
+<Base title={`${path.title} · Paths · DeepNotes`} description={path.summary} nav="learn" back={{ href: url('/paths/'), label: 'Paths' }} heading={path.title}>
   <div class="page">
     <nav class="crumbs" aria-label="Breadcrumb"><a href={url('/paths/')}>Paths</a><Icon name="next" size={14} /><span>{path.title}</span></nav>
     <header class="track-head" data-meter="lessons" data-prefix={path.modules.map((m) => m.prefix).join(',')}>

@@ -4,6 +4,18 @@ export const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: Paren
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 export const reduceMotion = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+export const scrollBehavior = (): ScrollBehavior => (reduceMotion() ? 'auto' : 'smooth');
+
+/** Applies a change of theme or look; where the browser can, the new colors open in a circle from the control that was tapped. */
+export function reveal(from: HTMLElement, change: () => void) {
+  // transition types need Chrome 125+; older browsers and reduced motion switch at once
+  const d = document as Document & { startViewTransition?: (o: unknown) => unknown };
+  if (!d.startViewTransition || reduceMotion()) return change();
+  const r = from.getBoundingClientRect(), root = document.documentElement;
+  root.style.setProperty('--rx', `${r.left + r.width / 2}px`); root.style.setProperty('--ry', `${r.top + r.height / 2}px`);
+  try { d.startViewTransition({ update: change, types: ['reveal'] }); } catch { change(); }
+}
+
 /** Site base path (the GitHub Pages sub-path, or "/" in the app), always without a trailing slash. */
 export const base = () => (document.querySelector<HTMLMetaElement>('meta[name="dn-base"]')?.content || '/').replace(/\/$/, '');
 export const href = (path: string) => base() + path;

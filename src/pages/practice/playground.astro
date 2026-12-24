@@ -8,7 +8,7 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
 ---
 <Base title="C playground · DeepNotes" description="Write and run C programs on your device with a real clang compiler running in WebAssembly." nav="practice">
   <div class="page" data-playground>
-    <header class="page-head"><p class="eyebrow">Practice</p><h1>C playground</h1><p class="lead">Programs are compiled by clang (a WebAssembly build) on your device: no server, and it works offline in the app. Standard C library only: no threads, sockets or system calls.</p></header>
+    <header class="page-head"><h1>C playground</h1><p class="lead">Write C and run it on your device. Standard library only: no threads or sockets.</p></header>
     <PracticeNav current="playground" />
     <div class="pg">
       <aside class="pg-examples" aria-label="Examples">
@@ -16,15 +16,12 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
         <ul>{examples.map((e, i) => <li><button class="pg-ex" type="button" data-ex={i}><strong>{e.title}</strong><span>{e.blurb}</span></button></li>)}</ul>
       </aside>
       <section>
-        <div class="card plain pg-editor">
-          <div class="ed" data-ed>
-            <div class="ed-gutter" aria-hidden="true"><pre data-ed-gutter></pre></div>
-            <div class="ed-main"><pre class="ed-hl" aria-hidden="true"><code data-ed-hl></code></pre><textarea class="ed-ta" data-ed-ta spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="C source code"></textarea></div>
-          </div>
+        <div class="card pg-editor">
+          <div class="ed" data-ed data-ed-label="C source code"></div>
           <div class="symbols" aria-label="Symbols">{symbols.map((s) => <button type="button" data-sym={s}>{s}</button>)}</div>
           <div class="pg-bar">
             <button class="btn primary" type="button" data-pg-run><Icon name="play" size={16} /><span>Run</span></button>
-            <span class="pp-status" data-pg-status aria-live="polite"></span>
+            <span class="sr-only" data-pg-status></span>
             <span class="grow"></span>
             <button class="mini" type="button" data-pg-reset>Reset example</button>
           </div>
@@ -34,6 +31,7 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
         <div class="run-out" data-pg-out hidden aria-live="polite"></div>
       </section>
     </div>
+    <p class="foot-note">Programs are compiled by clang, built for WebAssembly, on your device: no server, and it works offline in the app. Only the standard C library is there: no threads, sockets or system calls.</p>
     <script is:inline type="application/json" id="pg-data" set:html={JSON.stringify(examples).replace(/</g, '\\u003c')} />
   </div>
 </Base>
