@@ -1,5 +1,6 @@
 name: Publish
-# One workflow for every push to main. Job `site` fetches the compiler and the in-browser Linux once and builds the site;
+# One workflow for every push to main. Job `checks` runs everything in checks.yml first; nothing is built for release,
+# deployed or tagged unless it passes. Job `site` fetches the compiler and the in-browser Linux once and builds the site;
 # `deploy` publishes it to GitHub Pages; `app` (skipped when only docs changed) reuses the fetched files, bumps the version,
 # builds a signed APK, tags the commit and publishes a GitHub Release. A failing app build does not block the Pages deploy.
 on:
@@ -20,7 +21,14 @@ concurrency:
   group: publish
   cancel-in-progress: false
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+    with: { gate: true }
+    permissions:
+      contents: read
+
   site:
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -91,6 +99,9 @@ jobs:
             *)     patch=$((patch+1));;
           esac
           [ "$last" = v0.0.0 ] && [ "$bump" = patch ] && { major=1; minor=0; patch=0; }   # first release is 1.0.0
+          # A line "Release-As: 2.0.0" in a commit since the last release sets the version by hand (a bump chosen by hand wins).
+          as=$(echo "$msgs" | tr -d '\r' | sed -nE 's/^Release-As: *v?([0-9]+\.[0-9]+\.[0-9]+) *$/\1/p' | head -n1)
+          if [ "${BUMP_INPUT:-auto}" = auto ] && [ -n "$as" ]; then IFS=. read -r major minor patch <<< "$as"; bump=chosen; fi
           echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
           echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
@@ -115,7 +126,7 @@ jobs:
 
       - name: Build the site with base path / and copy it into the Android project
         if: steps.ver.outputs.release == 'true'
-        run: npm run build && npx cap sync android
+        run: npm run build && npm run check:dist && npx cap sync android
 
       - name: Restore private signing key (optional)
         if: steps.ver.outputs.release == 'true'

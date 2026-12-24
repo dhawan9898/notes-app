@@ -1,5 +1,5 @@
 // Everything the in-browser Linux needs, built or downloaded into public/vm/ (git-ignored):
-//   bzImage, seabios.bin, vgabios.bin   downloaded, verified by SHA-256
+//   bzImage.bin, seabios.bin, vgabios.bin  downloaded, verified by SHA-256
 //   labs.cpio                           the lab programs and data files (authoring/examples/vm: *.c compiled, *.sh copied executable,
 //                                       *.log *.txt *.csv *.conf copied as data) as an initramfs archive unpacked under /labs
 // The programs are compiled here as static 32-bit Linux executables (the VM is an i686 PC) with clang, lld and a musl libc that is
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 export const ROOT = path.resolve(new URL('../..', import.meta.url).pathname);
 export const OUT = path.join(ROOT, 'public/vm'), CACHE = path.join(ROOT, '.cache/vm'), SRC = path.join(ROOT, 'authoring/examples/vm');
 const DOWNLOADS = {
-  kernel: { url: 'https://i.copy.sh/buildroot-bzimage.bin', file: path.join(OUT, 'bzImage'), sha: '7befbaea31e249d9a518c4b95fa42b2a193d0e3de46250d617cbdeb866ee28b0' },   // Linux 5.6.15 + BusyBox 1.31, built with Buildroot by the v86 project
+  kernel: { url: 'https://i.copy.sh/buildroot-bzimage.bin', file: path.join(OUT, 'bzImage.bin'), sha: '7befbaea31e249d9a518c4b95fa42b2a193d0e3de46250d617cbdeb866ee28b0' },   // Linux 5.6.15 + BusyBox 1.31, built with Buildroot by the v86 project
   seabios: { url: 'https://raw.githubusercontent.com/copy/v86/master/bios/seabios.bin', file: path.join(OUT, 'seabios.bin'), sha: '73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98' },
   vgabios: { url: 'https://raw.githubusercontent.com/copy/v86/master/bios/vgabios.bin', file: path.join(OUT, 'vgabios.bin'), sha: 'a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880' },
   musl: { url: 'https://musl.libc.org/releases/musl-1.2.5.tar.gz', file: path.join(CACHE, 'musl-1.2.5.tar.gz'), sha: 'a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4',

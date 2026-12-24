@@ -2,6 +2,21 @@
 
 Hand-off document for any Claude Code session in this repository. Read it before changing anything. The product and platform design is in `docs/design.md`; this file is the working manual.
 
+## 0. Working here with few tokens
+
+Do not explore broadly: sections 2 to 4 say where everything is. Never open `node_modules/`, `dist/`, `public/vm/`, `public/runner/`, `src/data/generated/` or `package-lock.json`. Re-run only the checks that failed.
+
+Role agents are in `.claude/agents/`. Use one when the job is big enough to repay a cold start; do small edits directly.
+
+| Agent | Model, effort | For |
+|---|---|---|
+| `scout` | Haiku | finding code and content |
+| `developer` | Sonnet, medium | a decided change with tests |
+| `debugger` | Sonnet, high | root cause of a failure |
+| `qa` | Sonnet, medium | real-browser testing |
+| `ux-reviewer` | Sonnet, high | usability, accessibility, motion |
+| `reviewer` | Opus, medium | the final review of a diff |
+
 ## 1. What this is
 
 **DeepNotes** is a static learning platform for one author today, built to be released to anyone from students to veterans: source-backed lessons, practice problems and labs on **C, data structures and algorithms (in C), Linux and networking (L2/L3)**. Static site on GitHub Pages (`dhawan9898/notes-app`, base path `/notes-app`), wrapped for Android with Capacitor. No server, no accounts: progress and saved code live in the browser's `localStorage` (and the app's WebView).
@@ -28,7 +43,7 @@ src/layouts/Base.astro        shell: top bar (desktop), tab bar (phone/app), the
 src/components/               Icon, Ring, TrackCard, PathCard, LessonRow, ProblemRow, PracticeNav, ReadingPage (lessons and labs)
 src/pages/                    index (first-visit and returning states), start (Get started: two questions → a plan), learn, [track], [track]/[...slug] (lesson), paths, practice (hub, problems, labs, playground), you, search, glossary, about, 404
 src/scripts/                  shell.ts (every page), meters.ts (declarative progress), start.ts, lesson.ts, problem.ts, practice-list.ts, playground.ts, terminal.ts, search.ts, you.ts, runner.ts (C compiler worker client)
-src/scripts/lib/              store.ts (versioned storage), progress.ts, practice.ts, settings.ts, backup.ts, judge.ts, editor.ts, search.ts, terminal-queue.ts, terminal-engine.ts (v86), ui.ts, manifest.ts
+src/scripts/lib/              store.ts (versioned storage), progress.ts, practice.ts, playground.ts, settings.ts, backup.ts, safety.ts, versions.ts, versions-list.ts, save-file.ts, judge.ts, editor.ts, search.ts, terminal-queue.ts, terminal-engine.ts (v86), ui.ts, manifest.ts
 src/styles/                   tokens.css, base.css, components.css (shared + list pages), reading.css, problem.css
 src/plugins/                  rehype-glossary, rehype-runnable, shiki-compact
 src/data/                     paths.json, glossary.json, playground.json, id-aliases.json, runnable.json (validated snippets), generated/ (git-ignored)
@@ -37,6 +52,8 @@ scripts/                      validate, build-data, check-dist, lint-ui, test-li
 android/                      Capacitor 6 project
 docs/                         design.md, release-checklist.md, backlog.md, fact-check-log.md, content-review.md
 ```
+
+**Offline:** `public/sw.js` is a template. At the end of `astro build`, `src/plugins/offline-manifest.mjs` writes every file's hash into `dist/sw.js`; each release downloads only what changed before it takes over. A new large lazy part (like Mermaid) belongs in that plugin's `PARTS`. The You page's "Download everything" is `src/scripts/offline.ts`. `e2e/offline.spec.ts` covers it, with the network off.
 
 URL scheme: lessons `/{track}/{module}/{lesson}/` (numeric prefixes stripped), tracks `/{track}/`, labs `/practice/labs/{track}/{lab}/`, problems `/practice/{track}/{slug}/`, paths `/paths/{id}/`, plus `/start/ /learn/ /practice/ /practice/labs/ /practice/terminal/ /practice/playground/ /you/ /search/ /glossary/ /about/`.
 
@@ -56,25 +73,30 @@ npm run fetch-linux     # downloads the Linux kernel image and BIOS (SHA-256 pin
 npm run terminal:verify # the terminal page examples and the in-app labs' commands run in the real VM; add --blocks (npm run terminal:blocks) to rescan lesson command blocks into src/data/terminal-blocks.json
 node scripts/vm-run.mjs "cmd" …  # run commands in the in-browser Linux headlessly and print a transcript
 npm run snippets        # which C blocks in lessons can run in the app (src/data/runnable.json); re-run after editing C blocks
-npm run check           # validate + data + test + lint:ui
+npm run typecheck       # tsc over src/scripts
+npm run test:e2e        # Playwright in Chromium, desktop and phone, over the built site (needs a build; set BASE as the build did)
+npm run check           # validate + data + typecheck + test + lint:ui
 npm run audit           # editorial report (long lessons, takeaway counts, spelling, thin explanations, tables, Mermaid traps); never fails
 node scripts/check-quoted-numbers.mjs [path]  # measurements quoted in prose that are missing from the lesson's output blocks (heuristic; run after regenerating a lesson)
 ```
 
+**Claude cloud sessions:** Node's `fetch` needs `NODE_USE_ENV_PROXY=1` for `fetch-runner` and `fetch-linux`, and the hosts `binji.github.io` and `i.copy.sh` must be allowed. The musl sites are blocked; put the same tarball in place first (the pinned SHA-256 still checks it): `curl -fo .cache/vm/musl-1.2.5.tar.gz http://archive.ubuntu.com/ubuntu/pool/universe/m/musl/musl_1.2.5.orig.tar.gz`.
+
 ## 4a. The in-browser Linux (terminal and labs)
 
-- **What it is:** the v86 PC emulator (WebAssembly, `npm` package `v86`) running a Buildroot Linux 5.6 with BusyBox (i686) and 128 MiB of RAM; serial console in xterm.js on `/practice/terminal/`. Assets in `public/vm/`: `bzImage`, `seabios.bin`, `vgabios.bin` (downloaded, SHA-256 pinned in `scripts/lib/vm-assets.mjs`) and `labs.cpio` (built: an initramfs unpacked under `/labs`). Booting is on demand (about 5 to 20 seconds); nothing persists.
+- **What it is:** the v86 PC emulator (WebAssembly, `npm` package `v86`) running a Buildroot Linux 5.6 with BusyBox (i686) and 128 MiB of RAM; serial console in xterm.js on `/practice/terminal/`. Assets in `public/vm/`: `bzImage.bin` (the Android app serves a path without an extension as the home page), `seabios.bin`, `vgabios.bin` (downloaded, SHA-256 pinned in `scripts/lib/vm-assets.mjs`) and `labs.cpio` (built: an initramfs unpacked under `/labs`). Booting is on demand (about 5 to 20 seconds); nothing persists.
 - **Lab programs:** every file in `authoring/examples/vm/` is installed in `/labs`: `*.c` is compiled to a static 32-bit executable (clang, lld, a musl libc built once into `.cache/vm` with the compiler-rt integer helpers; musl has no `linux/*.h` headers, so use `<netinet/if_ether.h>`, `<netpacket/packet.h>`), `*.sh` and `*.log/.txt/.csv/.conf` are copied. Pure-computation programs stay portable C so lessons can also give them a Run button.
 - **Capabilities:** root, loopback networking, raw packet sockets, `/proc`, BusyBox applets. **Missing:** bridges, veth, network namespaces, `unshare`, `tc`, nftables, `/proc/net/igmp`, `stat`, GNU option sets, a compiler, bash, enforcement of `RLIMIT_AS`, more than 128 MiB (the initrd sits at 64 MiB; the capture tool can boot with more). Labs needing these are `env: machine`.
 - **Honest outputs:** `{{vm :: …}}` captures real output from this VM, so lab text must not claim host-specific values. The QoS lab (`env: machine`) keeps transcripts captured earlier on a real machine and says so.
-- **Hand-over:** `terminal-queue.ts` turns commands into `?c=` links; the terminal page queues them and types them one by one, waiting for the prompt. Lesson command blocks that pass `terminal:blocks` get a "Run in terminal" button (`rehype-terminal.mjs`).
+- **Hand-over:** `terminal-queue.ts` turns commands into `?c=` links; the terminal page queues them and types each one only when the shell shows its marked prompt (`terminal-queue.ts`). The window size goes over a second serial port to a helper in the guest, never into the shell. Lesson command blocks that pass `terminal:blocks` get a "Run in terminal" button (`rehype-terminal.mjs`).
 
 ## 5. Rules for changes
 
 - **UI**: tokens only (no raw colours outside `tokens.css`/syntax palettes); one implementation per component; no per-page override layers. Touch targets ≥ 44 px.
 - **Material and motion**: "liquid glass" is defined once: tokens in `tokens.css` (`--glass*`, `--glass-blur*`) and one shared rule at the top of `components.css` (translucent fill, backdrop blur, masked rim light `::before`, pointer light `::after` driven by `--mx/--my` from `shell.ts`). Add a new surface to that selector list instead of writing glass styles per component. Blur only surfaces that appear a bounded number of times per page (repeated items such as rows, search results and glossary entries stay translucent without their own blur). `html[data-glass='solid']` (You page, settings `glass`) and `prefers-reduced-transparency` turn it into opaque surfaces. Page changes use cross-document View Transitions (`base.css`); the chrome, backdrop and active-tab pills have their own `view-transition-name`. All motion is off under reduce-motion. Pages run no JS beyond `shell.ts` unless they import a page script; the C compiler (≈ 58 MB) is fetched only when a reader presses Run.
 - **Data hooks**: pages declare behaviour with `data-*` (documented at the top of `meters.ts`); `lint-ui` fails on mismatches.
-- **Storage**: only through `src/scripts/lib/store.ts` stores (`dn:progress`, `dn:practice`, `dn:settings`, `dn:playground`, `dn:recent-searches`); change a shape → bump `version` and add a migration plus a test.
+- **Storage**: only through `src/scripts/lib/store.ts` stores (`dn:progress`, `dn:practice`, `dn:settings`, `dn:playground`, `dn:recent-searches`); change a shape → bump `version` and add a migration plus a test. A new *optional* field needs no new version, and should not get one: stores keep fields they do not know, while a new version locks the data for every copy of the app that is still older.
+- **Saved work is never lost silently**: whatever replaces or erases what a reader wrote keeps the old copy (`versions.ts` for drafts, `safety.ts` for whole snapshots in IndexedDB) and offers Undo; a failed write is shown, never reported as saved (`update`/`replace` return false). Unreadable data is copied to `<key>:corrupt` before anything is written; newer data is never written over. New stored data goes into `backup.ts` (read, merge, preview) and `resetAll`.
 - **Spelling**: US English in lessons, labs, problems, glossary and UI ("behavior", "neighbor", "optimize"). `npm run audit` flags British forms.
 - **Lessons**: concepts first, from the standard/mechanism; tables for layouts and rules; real commands with captured output; Pitfalls only for real failure modes; 3–6 Key takeaways; sources. Don't embed machine-specific values (hostnames, UIDs, home paths, keys). Every lesson above beginner level needs a prerequisite that is the exact title of another lesson.
 - **Problems**: tests must catch the classic wrong answer, not only the empty stub; check expected values with the solution; the explanation must stand alone (no "the program above").
@@ -87,6 +109,7 @@ node scripts/check-quoted-numbers.mjs [path]  # measurements quoted in prose tha
 - Notes write `<details>` as raw HTML; at rehype time it is a run of sibling `raw` nodes. After changing a rehype plugin delete `.astro` and `node_modules/.astro` (rendered Markdown is cached).
 - `build.py` captures stdout and stderr in one pipe, but pipe buffering can still reorder them; when the order matters (an error message before an exit status), capture in a terminal with `script -q -c '…' /dev/null`.
 - C demos: compute values into variables before `printf`; print to stderr or flush when a crash is part of the demo; `-O1+` hides branch effects; gcov needs separate object compilation.
+- The headless runner's quiet shell (`stty -echo`, `TERM=dumb`) has no line editing: a background job ending while it waits makes it exit and restart. The app's shell is not affected (`e2e/failures.spec.ts`).
 - `pkill -f <pattern>` in a tool command kills the tool's own shell; use `pgrep -x` + `kill`.
 - The in-app compiler is LLVM 8 for wasm32: pointers and `long` are 4 bytes, no threads/sockets/signals/`mmap`/`<stdatomic.h>`; it crashes on common symbols, so `cc.js` passes `-fno-common`.
 
@@ -96,7 +119,7 @@ Authoring happens on a Debian VM or in Termux on Android. In Termux: `find`/`gre
 
 ## 8. Android app and releases
 
-Capacitor 6 wraps `dist/` (`npm run app:sync`, then `cd android && ./gradlew assembleDebug`). The app uses `adjustResize`; the service worker is not registered inside it; folder links are rewritten to `…/index.html` by `shell.ts` because the in-app server answers extension-less paths with the home page. One workflow, `.github/workflows/publish.yml`, runs on every push to `main`: job `site` fetches the compiler and the in-browser Linux once (the built musl toolchain is cached as `vm-toolchain-v1`) and builds the Pages site, `deploy` publishes it, and `app` (skipped when only Markdown, `docs/` or workflow files changed) reuses the fetched files, computes a version from commit messages (`BREAKING CHANGE`/`#major` → major, `feat:`/`#minor` → minor, else patch), builds a signed APK, tags and publishes a release (keystore `android/app/deepnotes.keystore`, or the `ANDROID_*` secrets). A failing app build does not block the Pages deploy. Downloads in `scripts/lib/vm-assets.mjs` are SHA-256 pinned and may list `mirrors`; musl.libc.org is often unreachable from CI runners.
+Capacitor 6 wraps `dist/` (`npm run app:sync`, then `cd android && ./gradlew assembleDebug`). The app uses `adjustResize`; the service worker is not registered inside it; folder links are rewritten to `…/index.html` by `shell.ts` because the in-app server answers extension-less paths with the home page. One workflow, `.github/workflows/publish.yml`, runs on every push to `main`: job `checks` runs the whole of `checks.yml` and everything else waits for it (the release gate), then job `site` fetches the compiler and the in-browser Linux once (the built musl toolchain is cached as `vm-toolchain-v1`) and builds the Pages site, `deploy` publishes it, and `app` (skipped when only Markdown, `docs/` or workflow files changed) reuses the fetched files, computes a version from commit messages (`BREAKING CHANGE`/`#major` → major, `feat:`/`#minor` → minor, else patch; a `Release-As: X.Y.Z` line in a commit message sets it instead), builds a signed APK, tags and publishes a release (keystore `android/app/deepnotes.keystore`, or the `ANDROID_*` secrets). A failing app build does not block the Pages deploy. Downloads in `scripts/lib/vm-assets.mjs` are SHA-256 pinned and may list `mirrors`; musl.libc.org is often unreachable from CI runners.
 
 ## 9. Git and publishing
 
@@ -104,4 +127,4 @@ Commit or push only when asked; never force-push. Commits made in these sessions
 
 ## 10. Verification status (read before trusting)
 
-Run and passing on the authoring machine: validator, unit tests, UI lint, dist check, jsdom UI tests (including the real compiler and a fake xterm/engine for the terminal page), starters and practice verification, terminal verification in the real VM, full static build. Every page type has been rendered and screenshotted in headless Chromium at desktop and phone width, light and dark (layout, glass look, horizontal overflow). **Never done:** a real device (touch feel, soft-keyboard behaviour, glass performance on a mid-range phone), Mermaid rendering, **v86 and xterm.js running inside a real browser or the Android WebView** (the VM was only run headlessly in Node; boot time, memory use on phones and the on-screen key row are unmeasured), and the Android build in this environment. Protocol/standard facts in networking and Linux lessons come from the author's knowledge and cited sources, not from fetching the standards: spot-check before publishing (`docs/fact-check-log.md`).
+Run and passing on the authoring machine: validator, unit tests, UI lint, dist check, jsdom UI tests (including the real compiler and a fake xterm/engine for the terminal page), starters and practice verification, terminal verification in the real VM, full static build. Every page type has been rendered and screenshotted in headless Chromium at desktop and phone width, light and dark (layout, glass look, horizontal overflow). **Never done:** a real device (touch feel, soft-keyboard behaviour, glass performance on a mid-range phone), Mermaid rendering, **v86 and xterm.js in the Android WebView** (they run in desktop Chromium, at desktop and phone size, in `e2e/failures.spec.ts`; boot time and memory use on a phone are unmeasured), and the Android build in this environment. Protocol/standard facts in networking and Linux lessons come from the author's knowledge and cited sources, not from fetching the standards: spot-check before publishing (`docs/fact-check-log.md`).

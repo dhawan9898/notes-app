@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/content';
+---
+<Base title="Not saved on this device · DeepNotes" description="You are offline and this page has not been saved on this device.">
+  <div class="page narrow">
+    <header class="page-head"><p class="eyebrow">You are offline</p><h1>This page is not saved on this device</h1><p class="lead">Connect to the internet and open it once, or use “Download everything” under You to keep the whole site.</p></header>
+    <div class="btn-row">
+      <a class="btn primary" href={url('/')}>Go to Home</a>
+      <a class="btn" href={url('/you/')}>Open You</a>
+    </div>
+  </div>
+</Base>

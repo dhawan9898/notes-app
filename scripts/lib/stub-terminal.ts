@@ -6,10 +6,25 @@ export class Terminal {
   onData(cb: (d: string) => void) { (window as any).__onData = cb; }
 }
 export class FitAddon { fit() {} }
-export async function startEngine(onOutput: (b: Uint8Array) => void) {
-  const w = window as any; w.__sent = [];
+export async function downloadLinux(_signal: AbortSignal, onProgress: (bytes: number) => void) {
+  if ((window as any).__failDownload) throw new Error('Could not download Linux. You may be offline.');
+  onProgress(3 * 1048576);
+  return {};
+}
+const MARK = '\x1b]7770;p\x07';
+export async function startEngine(_files: unknown, onOutput: (b: Uint8Array) => void) {
+  const w = window as any; w.__sent = []; w.__sizes = [];
   if (w.__failBoot) throw new Error('WebAssembly is not available');
-  const enc = (s: string) => new TextEncoder().encode(s);
-  setTimeout(() => onOutput(enc('Welcome\r\n~% ')), 10);                       // the BusyBox prompt the page waits for
-  return { send(d: string) { w.__sent.push(d); if (d.endsWith('\n')) setTimeout(() => onOutput(enc('output\r\n$ ')), 5); }, stop() { w.__stopped = true; }, onOutput };
+  const print = (s: string) => onOutput(new TextEncoder().encode(s));
+  w.__print = print; w.__prompt = () => print(MARK + '$ ');
+  setTimeout(() => print('Welcome\r\n~% '), 10);                             // the BusyBox prompt the page waits for
+  return {
+    send(d: string) {
+      w.__sent.push(d);
+      // __hang names a program that keeps running: no prompt comes back after it
+      if (d.endsWith('\n') && !(w.__hang && d.includes(w.__hang))) setTimeout(() => print('output\r\n' + MARK + '$ '), 5);
+    },
+    resize(rows: number, cols: number) { w.__sizes.push(`${rows} ${cols}`); },
+    stop() { w.__stopped = true; },
+  };
 }

@@ -15,3 +15,5 @@ public/search-index.json
 # in-browser Linux (built by scripts/fetch-linux.mjs)
 public/vm/
 .cache/
+test-results/
+playwright-report/

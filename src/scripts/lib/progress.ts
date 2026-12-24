@@ -12,7 +12,8 @@ export type Progress = {
 const empty = (): Progress => ({ done: {}, scroll: {}, days: {} });
 const check = (d: unknown): d is Progress => isObj(d) && isNumMap(d.done) && isNumMap(d.scroll) && isNumMap(d.days) && (d.last === undefined || (isObj(d.last) && typeof d.last.id === 'string' && typeof d.last.href === 'string'));
 
-const alias = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [(aliases as Record<string, string>)[k] ?? k, v]));
+/** Renamed lessons and labs keep their progress: old ids are mapped to the new ones. */
+export const alias = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [(aliases as Record<string, string>)[k] ?? k, v]));
 export const progress = createStore<Progress>({
   key: 'dn:progress', version: 1, empty, check,
   // the first release stored a bare object under another key and used note ids that have since been renamed

@@ -30,6 +30,7 @@ const label: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Rig
     <section class="card plain term-queue" data-t-queue hidden aria-live="polite">
       <div class="term-queue-head"><strong>Commands to run</strong><span class="grow"></span><button class="mini" type="button" data-t-clear>Clear</button></div>
       <ol data-t-queue-list></ol>
+      <div class="term-wait" data-t-wait hidden><span class="muted small">Waiting for the running command to finish.</span><button class="mini" type="button" data-t-stop>Stop it (Ctrl-C)</button></div>
       <div class="btn-row"><button class="btn" type="button" data-t-run-next>Run next</button><button class="btn primary" type="button" data-t-run-all>Run all</button></div>
     </section>
 

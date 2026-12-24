@@ -8,7 +8,7 @@ if (!isMainThread) {
   await import(path.join(ROOT, 'public/runner/cc.js'));
   const dir = path.join(ROOT, 'public/runner/');
   const runner = new globalThis.CRunner({ loadBytes: async (n) => { const b = fs.readFileSync(dir + n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, compileModule: (b) => WebAssembly.compile(b), now: () => performance.now() });
-  parentPort.on('message', async ({ code }) => { try { parentPort.postMessage({ r: await runner.runC(code, { stdin: '', files: {} }) }); } catch (e) { parentPort.postMessage({ error: String(e) }); } });
+  parentPort.on('message', async ({ code, stdin = '' }) => { try { parentPort.postMessage({ r: await runner.runC(code, { stdin, files: {} }) }); } catch (e) { parentPort.postMessage({ error: String(e) }); } });
 } else {
   const { JSDOM } = await import('jsdom');
   const { build } = await import('esbuild');
@@ -20,7 +20,7 @@ if (!isMainThread) {
       b.onResolve({ filter: /\.css$/ }, () => ({ path: 'empty-css', namespace: 'empty' })); b.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: '', loader: 'js' }));
     } }] : [] })).outputFiles[0].text;
   const worker = new Worker(new URL(import.meta.url));
-  const hostRun = (code) => new Promise((res, rej) => { worker.once('message', (m) => (m.error ? rej(new Error(m.error)) : res(m.r))); worker.postMessage({ code }); });
+  const hostRun = (code, stdin) => new Promise((res, rej) => { worker.once('message', (m) => (m.error ? rej(new Error(m.error)) : res(m.r))); worker.postMessage({ code, stdin }); });
   const problems = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/generated/practice.json'), 'utf8'));
   const searchIndex = fs.readFileSync(path.join(ROOT, 'dist/search-index.json'), 'utf8');
   let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.log('ok  ', m); };
@@ -141,11 +141,22 @@ if (!isMainThread) {
   await sleep(700); ok(JSON.parse(w.localStorage.getItem('dn:progress')).data.last.id === L.i, 'last-read lesson recorded');
   ok($$(w, '.prose pre .copy').length > 0 || !$(w, '.prose pre'), 'code blocks get copy buttons');
 
+  /* ---- the compiler: UTF-8 everywhere, and a limit on output */
+  const accents = await hostRun('#include <stdio.h>\n#include <string.h>\nint main(void) { char s[64]; fgets(s, sizeof s, stdin); printf("café → ✓ %zu %s", strlen("é"), s); putchar(0xc3); putchar(0xa9); fprintf(stderr, "naïve"); return 0; }\n', 'Zoë 😀\n');
+  ok(accents.stdout === 'café → ✓ 2 Zoë 😀\né' && accents.stderr === 'naïve', 'accents and symbols survive the source, the input and the output: ' + JSON.stringify([accents.stdout, accents.stderr]));
+  const flood = await hostRun('#include <stdio.h>\nint main(void) { for (;;) puts("0123456789012345678901234567890123456789"); }\n');
+  ok(flood.stdout.length <= 1024 * 1024 && flood.stdout.length > 1000000 && /more than 1 MB/.test(flood.stderr) && flood.exitCode === -1, `a program that prints without end is stopped at 1 MB (${flood.stdout.length} bytes kept)`);
+  const after = await hostRun('#include <stdio.h>\nint main(void) { puts("still works"); return 0; }\n');
+  ok(after.ok && after.stdout === 'still works\n', 'and the next program runs as usual');
+
   /* ---- runnable C blocks inside a lesson: every one gets its own Run button (regression: forEach(hydrate) passed the index as an argument) */
   const withBlocks = manifest.lessons.find((l) => (fs.readFileSync(path.join(ROOT, 'dist', l.u, 'index.html'), 'utf8').match(/data-runnable=/g) || []).length >= 3);
   w = await open(withBlocks.u.replace(/^\/|\/$/g, ''), ['runner!']);
-  const blocks = $$(w, 'pre[data-runnable]'), boxes = $$(w, '.runbox');
-  ok(boxes.length >= 3 && $$(w, '.run-btn').length === boxes.length && $$(w, '.run-btn').every((b) => !b.hidden), 'every runnable block has a visible Run button (' + boxes.length + ' blocks)'); void blocks;
+  // Two kinds of box: ones that can run (a Run button) and whole programs the in-app compiler cannot run (a note saying so).
+  const boxes = $$(w, '.runbox'), runnable = boxes.filter((x) => x.querySelector('.run-btn')), labelled = boxes.filter((x) => !x.querySelector('.run-btn'));
+  ok(runnable.length >= 3 && runnable.every((x) => !x.querySelector('.run-btn').hidden), 'every runnable block has a visible Run button (' + runnable.length + ' blocks)');
+  ok($$(w, 'pre[data-runnable]').every((pre) => pre.closest('.runbox')?.querySelector('.run-btn')), 'every block marked runnable got its Run button');
+  ok(labelled.every((x) => /needs more than the in-app compiler/.test(x.querySelector('.run-status')?.textContent || '')), 'a block without a Run button says why (' + labelled.length + ' blocks)');
 
   /* ---- cascade: the show/hide rules that decide what a reader sees (jsdom computes styles from the real stylesheets, without layout or media queries) */
   const styled = async (p, scripts = []) => {
@@ -173,16 +184,39 @@ if (!isMainThread) {
   ok($$(w, '[data-key]').length === 9 && $(w, '[data-t-boot]') && $$(w, '[data-example]').length >= 8, 'terminal page: start button, key row and examples');
   ok($$(w, '[data-example]').every((b) => { try { const c = JSON.parse(b.dataset.example); return Array.isArray(c) && c.length > 0 && c.every((x) => typeof x === 'string'); } catch { return false; } }), 'every example carries a valid command list');
   $(w, '[data-t-boot]').click(); await until(w, () => /running/.test($(w, '[data-t-status]').textContent));
-  ok(w.__sent.some((d) => /export PS1/.test(d) && /stty rows 24 cols 80/.test(d) && /cd \/labs/.test(d)), 'after boot the shell gets a clean prompt, the window size and /labs as its directory');
+  ok(w.__sent.some((d) => /export PS1/.test(d) && /cd \/labs/.test(d)), 'after boot the shell gets a marked prompt and /labs as its directory');
+  await until(w, () => w.__sizes.length);
+  ok(w.__sizes[0] === '24 80', 'the window size goes to the machine on its own channel');
+  w.__sent.length = 0; w.__onData('echo hel'); w.dispatchEvent(new w.Event('resize')); await sleep(50);
+  ok(w.__sent.join('|') === 'echo hel', 'resizing the window types nothing into a half-written command: ' + JSON.stringify(w.__sent));
+  w.__onData('\n'); await sleep(50);
   w.__sent.length = 0; $(w, '[data-key="Tab"]').click(); $(w, '[data-key="Up"]').click(); $(w, '[data-key="Ctrl-C"]').click();
   ok(w.__sent.join('|') === '\t|\x1b[A|\x03', 'key row sends Tab, the Up arrow and Ctrl-C');
   w.__sent.length = 0; $(w, '[data-key="Ctrl"]').click(); w.__onData('d'); w.__onData('x');
   ok(w.__sent.join('|') === '\x04|x', 'Ctrl then a letter sends the control character once, then typing is normal again');
-  w.__sent.length = 0; $$(w, '[data-example]')[0].click(); await until(w, () => w.__sent.length >= JSON.parse($$(w, '[data-example]')[0].dataset.example).length);
+  w.__onData('\n'); await sleep(50);
+  w.__sent.length = 0; $$(w, '[data-example]')[0].click(); await until(w, () => w.__sent.length >=JSON.parse($$(w, '[data-example]')[0].dataset.example).length);
   ok(JSON.parse($$(w, '[data-example]')[0].dataset.example).every((c, i) => w.__sent[i] === c + '\n'), 'an example types its commands one by one, waiting for the prompt each time');
-  const w3 = await open('practice/terminal', ['shell', 'terminal'], {}, 'http://localhost/practice/terminal/?c=' + encodeURIComponent('echo "a&b"') + '&c=ls');
+  const first = JSON.parse($$(w, '[data-example]')[0].dataset.example);
+  w.__hang = 'cat'; w.__sent.length = 0;
+  w.__onData('cat\n'); $$(w, '[data-example]')[0].click(); await sleep(300);
+  ok(w.__sent.join('|') === 'cat\n' && !$(w, '[data-t-wait]').hidden && $(w, '[data-t-run-all]').disabled, 'queued commands wait while a program runs, and the page says so: ' + JSON.stringify(w.__sent));
+  $(w, '[data-t-stop]').click(); w.__prompt(); await sleep(100);
+  ok(w.__sent.join('|') === 'cat\n|\x03' && !$(w, '[data-t-queue]').hidden && $(w, '[data-t-wait]').hidden, 'Stop sends Ctrl-C and keeps the queued commands for later');
+  w.__sent.length = 0; w.__onData('half'); $(w, '[data-t-run-next]').click(); await sleep(50);
+  ok(w.__sent[1] === '\x05\x15' + first[0] + '\n', 'a half-typed line is cleared before a queued command: ' + JSON.stringify(w.__sent[1]));
+  w.__sent.length = 0; w.__print('\r\n~% '); await until(w, () => w.__sent.some((d) => /export PS1/.test(d)));
+  ok(true, 'a restarted shell is set up again');
+
+  const w3 = await open('practice/terminal',['shell', 'terminal'], {}, 'http://localhost/practice/terminal/?c=' + encodeURIComponent('echo "a&b"') + '&c=ls');
   await until(w3, () => (w3.__sent || []).includes('ls\n'));
   ok(w3.__sent.includes('echo "a&b"\n') && w3.__sent.includes('ls\n') && w3.__sent.indexOf('echo "a&b"\n') < w3.__sent.indexOf('ls\n'), 'commands from a link start Linux and run in order: ' + JSON.stringify(w3.__sent));
+
+  const wd = await open('practice/terminal', ['shell', 'terminal']); wd.__failDownload = true; $$(wd, '[data-example]')[0].click();
+  await until(wd, () => /could not start/i.test($(wd, '[data-t-status]').textContent));
+  ok(/offline/.test($(wd, '[data-t-error]').textContent) && $(wd, '[data-t-boot]').textContent === 'Try again' && !$(wd, '[data-t-queue]').hidden, 'a failed download says why, offers another try and keeps the queued commands');
+  wd.__failDownload = false; $(wd, '[data-t-boot]').click(); await until(wd, () => $(wd, '[data-t-queue]').hidden);
+  ok(wd.__sent.includes(first[0] + '\n'), 'trying again starts Linux and runs them');
 
   const wf = await open('practice/terminal', ['shell', 'terminal']); wf.__failBoot = true; $(wf, '[data-t-boot]').click();
   await until(wf, () => /could not start/i.test($(wf, '[data-t-status]').textContent));

@@ -52,6 +52,8 @@ export function relocateDiagnostics(diag: string, prefixLines: number, codeLines
 /** The program the compiler gets: the given code, the reader's function(s), then the tests. */
 export const assemble = (prefix: string, code: string, suffix: string) => prefix + code.replace(/\s*$/, '') + '\n' + suffix;
 export const countLines = (s: string) => (s.match(/\n/g) || []).length;
+/** Lines the reader's code takes in the assembled program, with or without a final newline. */
+export const codeLines = (code: string) => countLines(assemble('', code, ''));
 
 /* ---------- syntax highlighting (overlay behind the textarea) ---------- */
 const KEYWORDS = new Set('if else for while do switch case default break continue return goto sizeof typedef struct union enum static extern const volatile register inline restrict'.split(' '));

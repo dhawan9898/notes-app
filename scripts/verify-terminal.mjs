@@ -19,11 +19,20 @@ let bad = 0;
 async function session(commands, dir) {
   const problems = [];
   await vm.run(`rm -rf ${dir}; mkdir -p ${dir}; cd /labs`);
+  // Only the number: a restarted shell echoes what is typed, and late kernel messages can share the output.
+  const shellPid = async () => { try { return (await vm.run('echo $$', { timeout: 20000 })).output.match(/^\d+$/m)?.[0]; } catch { return undefined; } };
+  const shell = await shellPid();
   for (const cmd of commands) {
     let r; try { r = await vm.run(cmd, { timeout: 20000 }); } catch (e) { problems.push(`timeout: ${cmd}`); break; }
     const out = clean(r.output);
     if (r.rc !== 0) problems.push(`exit ${r.rc}: ${cmd}\n      ${out.split('\n').slice(0, 3).join('\n      ')}`);
     else if (BAD_OUTPUT.test(out)) problems.push(`suspicious output for: ${cmd}\n      ${out.split('\n')[0]}`);
+  }
+  // A command can make the shell exit; init starts a new one only when more input arrives, so ask after the last command.
+  // Seen with this runner's quiet shell (line editing off), not with line editing on as in the app; it still spoils the run.
+  if ((await shellPid()) !== shell) {
+    problems.push('the shell restarted or stopped answering during this session');
+    await vm.run("stty -echo; export PS1='' TERM=dumb").catch(() => {});        // quiet again, so later sessions are judged alone
   }
   return problems;
 }

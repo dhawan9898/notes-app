@@ -78,10 +78,5 @@ const TABS = [
     </nav>
 
     <script>import '../scripts/shell';</script>
-    <script is:inline>
-      if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.Capacitor) {
-        addEventListener('load', function () { navigator.serviceWorker.register(document.querySelector('link[rel=manifest]').getAttribute('href').replace('manifest.webmanifest', 'sw.js')).catch(function () {}); });
-      }
-    </script>
   </body>
 </html>

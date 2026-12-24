@@ -21,4 +21,5 @@ export function toast(message: string, action?: { label: string; run: () => void
   if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.addEventListener('click', () => { action.run(); t.remove(); }); t.append(b); }
   document.body.append(t); requestAnimationFrame(() => t.classList.add('in'));
   setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, ms);
+  return () => t.remove();
 }

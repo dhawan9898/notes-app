@@ -4,10 +4,16 @@ on:
   schedule:
     - cron: "17 5 * * 1"        # weekly link check, Monday 05:17 UTC
   workflow_dispatch:
+  workflow_call:                # publish.yml runs the build job as its release gate
+    inputs:
+      gate:
+        type: boolean
+        default: false
 jobs:
   build:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -16,13 +22,20 @@ jobs:
       - run: npm run fetch-runner
       - name: Toolchain for the in-browser Linux (static 32-bit programs, needs clang, lld and llvm-ar)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm
-      - uses: actions/cache@v4
+      - id: vmcache
+        uses: actions/cache/restore@v4
         with: { path: .cache/vm, key: vm-toolchain-v1 }
       - run: npm run fetch-linux
+      - name: Save the built toolchain now, so that a later failing step does not discard it
+        if: steps.vmcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: .cache/vm, key: vm-toolchain-v1 }
       - name: Content gate (front matter, lesson template, problems, paths, glossary, references)
         run: npm run validate
       - name: Generate data
         run: npm run data
+      - name: Type check
+        run: npm run typecheck
       - name: Unit tests (storage layer, progress, practice, search, judge)
         run: npm test
       - name: UI lint (classes and data hooks defined and used)
@@ -44,8 +57,15 @@ jobs:
           BASE: /${{ github.event.repository.name }}
       - name: UI behaviour tests (jsdom, real page scripts, real compiler)
         run: npm run test:ui
+      - name: Browser for end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (real browser, desktop and phone)
+        run: npm run test:e2e
+        env:
+          BASE: /${{ github.event.repository.name }}
   links:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Never part of the release gate: a dead external link must not block publishing.
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
