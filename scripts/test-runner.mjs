@@ -33,6 +33,11 @@ await prints('a large file in small pieces', `FILE *f = fopen("t", "w"); for (in
 await prints('appending to a new and an existing file', `FILE *f = fopen("a", "a"); fputs("x", f); fclose(f); f = fopen("a", "a"); fputs("y", f); fclose(f);
   f = fopen("a", "a+"); fseek(f, 0, SEEK_SET); fputs("z", f); fclose(f); f = fopen("a", "r"); char b[8] = {0}; fread(b, 1, 7, f); printf("%s", b);`, 'xyz');
 
+await prints('a removed file leaves nothing behind', `${make('abcdef')} remove("t"); ${'f = fopen("t", "w"); fputs("zz", f); fclose(f);'}
+  f = fopen("t", "r"); char b[16] = {0}; size_t n = fread(b, 1, 15, f); printf("%zu %s", n, b);`, '2 zz');
+await prints('rewriting a file empties it', `${make('abcdef')} f = fopen("t", "w"); fclose(f); f = fopen("t", "r"); fseek(f, 0, SEEK_END); printf("%ld", ftell(f));`, '0');
+{ const r = await runner.runC('#include <stdio.h>\n#include <errno.h>\n#include <string.h>\nint main(void) { errno = 0; FILE *f = fopen("missing", "r"); printf("%d %d", f == NULL, errno != 0); return 0; }');
+  const ok = r.stdout === '1 1'; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'errno compiles and is set', ok ? '' : r.diagnostics.slice(0, 300) + r.stderr); }
 await run('FILE *f = fopen("include/stdio.h", "w"); fputs("broken", f); fclose(f); f = fopen("kept", "w"); fputs("k", f); fclose(f);');
 await prints('one program cannot break or feed the next', 'printf("%d", fopen("kept", "r") == NULL);', '1');
 

@@ -110,9 +110,8 @@
   "where": "c/02-memory-and-pointers/03-dynamic-memory-malloc-bugs-and-allocators.md"
  },
  "bfc64d49eb3be431": {
-  "ok": false,
-  "where": "c/02-memory-and-pointers/04-strings-and-buffer-safety.md",
-  "note": "fatal error: error in backend: Cannot select: 0x7a9c98: i32 = GlobalTLSAddress<i32* @errno> 0"
+  "ok": true,
+  "where": "c/02-memory-and-pointers/04-strings-and-buffer-safety.md"
  },
  "94e4f022273bb5b6": {
   "ok": true,
@@ -237,7 +236,7 @@
  "c3480a10130157a3": {
   "ok": false,
   "where": "c/06-debugging-and-quality/03-secure-c-coding.md",
-  "note": "fatal error: error in backend: Cannot select: 0x7d5bc0: i32 = GlobalTLSAddress<i32* @errno> 0"
+  "note": "wasm-ld: error: main.o: undefined symbol: realpath"
  },
  "f30d31e0344ae33f": {
   "ok": false,
@@ -264,7 +263,7 @@
  "220c33c98a75dad1": {
   "ok": false,
   "where": "c/07-systems-level-c/02-file-io-stdio-vs-posix.md",
-  "note": "fatal error: error in backend: Cannot select: 0x7d3d98: i32 = GlobalTLSAddress<i32* @errno> 0"
+  "note": "wasm-ld: error: main.o: undefined symbol: pipe2"
  },
  "76dafc6545bf76a0": {
   "ok": false,
@@ -333,9 +332,8 @@
   "where": "c/07-systems-level-c/06-embedded-c-volatile-startup-and-linker-scripts.md"
  },
  "65885951154b7fc3": {
-  "ok": false,
-  "where": "c/07-systems-level-c/08-the-c-standard-library-tour-and-pitfalls.md",
-  "note": "fatal error: error in backend: Cannot select: 0x7a1c68: i32 = GlobalTLSAddress<i32* @errno> 0"
+  "ok": true,
+  "where": "c/07-systems-level-c/08-the-c-standard-library-tour-and-pitfalls.md"
  },
  "82dc7c270468e716": {
   "ok": true,
@@ -349,7 +347,7 @@
  "e5146c54b550a86d": {
   "ok": false,
   "where": "c/07-systems-level-c/08-the-c-standard-library-tour-and-pitfalls.md",
-  "note": "fatal error: error in backend: Cannot select: 0x79e9f8: i32 = GlobalTLSAddress<i32* @errno> 0"
+  "note": "wasm-ld: error: main.o: undefined symbol: tmpfile"
  },
  "c6495b88918afcd1": {
   "ok": false,

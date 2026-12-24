@@ -19,6 +19,7 @@ function summarize(shown: number) {
     f.status && chosen('data-pl-status', f.status), f.kind && chosen('data-pl-kind', f.kind), f.q && `“${f.q}”`,
   ].filter(Boolean);
   total.textContent = String(shown);
+  $('[data-pl-noun]')!.textContent = shown === 1 ? 'problem that goes' : 'problems that go';
   active.hidden = !names.length;
   const text = names.length ? `${names.join(' · ')} · ${shown} ${shown === 1 ? 'problem' : 'problems'} ·` : '';
   if (label.textContent !== text) label.textContent = text;

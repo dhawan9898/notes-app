@@ -129,7 +129,7 @@
   // bytes), writing to a file opened for appending traps, and there is no fd_tell (so no ftell). The user's program goes
   // through these instead; clang and lld use memfs as it is. Descriptors 0 to 2 are the terminal and pass straight through.
   function fileCalls(app, memfs) {
-    const fs = memfs.exports, APPEND = 1, CUR = 0, END = 1, SET = 2;
+    const fs = memfs.exports, TRUNCATE = 8, APPEND = 1, CUR = 0, END = 1, SET = 2;
     const appending = new Set();
     const rest = new Map();                        // fd -> { at, bytes }: the file from offset `at` to its end; any change drops all
     let scratch = null;
@@ -161,7 +161,10 @@
       path_open(dirfd, dirflags, path, pathLen, oflags, base, inheriting, fdflags, fdOut) {
         changed();                                 // O_TRUNC
         const error = fs.path_open(dirfd, dirflags, path, pathLen, oflags, base, inheriting, fdflags & ~APPEND, fdOut);
-        if (!error) { app.mem.check(); const fd = app.mem.read32(fdOut); if (fdflags & APPEND) appending.add(fd); else appending.delete(fd); }
+        if (!error) {
+          app.mem.check(); const fd = app.mem.read32(fdOut); if (fdflags & APPEND) appending.add(fd); else appending.delete(fd);
+          if (oflags & TRUNCATE) fs.fd_filestat_set_size(fd, 0n);      // memfs keeps the old length otherwise
+        }
         return error;
       },
       fd_fdstat_set_flags(fd, flags) {
@@ -169,6 +172,16 @@
         return fs.fd_fdstat_set_flags(fd, flags & ~APPEND);
       },
       fd_close(fd) { appending.delete(fd); rest.delete(fd); return fs.fd_close(fd); },
+      // memfs keeps a removed file's length for the next file of that name: empty it first
+      path_unlink_file(dirfd, path, pathLen) {
+        changed();
+        app.mem.check(); const name = app.mem.u8.slice(path, path + pathLen);
+        aside(16 + pathLen, (m) => {
+          m.u8.set(name, 16);
+          if (!fs.path_open(dirfd, 0, 16, pathLen, 0, -1n, -1n, 0, 0)) { m.check(); const fd = m.read32(0); fs.fd_filestat_set_size(fd, 0n); fs.fd_close(fd); }
+        });
+        return fs.path_unlink_file(dirfd, path, pathLen);
+      },
       fd_filestat_set_size(fd, size) { changed(); return fs.fd_filestat_set_size(fd, size); },
       fd_write(fd, iovs, iovsLen, nwritten) {
         if (fd > 2) { changed(); if (appending.has(fd)) seek(fd, 0, END); }
@@ -233,6 +246,7 @@
   }
 
   const CLANG_ARGS = ['-disable-free', '-isysroot', '/', '-internal-isystem', '/include', '-internal-isystem', '/lib/clang/8.0.1/include', '-ferror-limit', '10', '-fmessage-length', '100',
+    '-mthread-model', 'single',   // without it any use of errno fails to compile ("Cannot select: GlobalTLSAddress")
     '-fno-common'];   // uninitialised globals as common symbols crash this LLVM 8 wasm toolchain ("unreachable")
 
   class CRunner {

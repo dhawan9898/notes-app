@@ -196,6 +196,7 @@ jobs:
 
   deploy:
     needs: site
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
