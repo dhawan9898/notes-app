@@ -91,8 +91,10 @@ const navTypes = `(function () {
         </nav>
         <span class="grow"></span>
         {nav !== 'start' && !back && <a class="top-cta for-new" href={url('/start/')}>Get started</a>}
+        <span class="top-tools">
         <a class="icon-btn" href={url('/search/')} data-search-open aria-label="Search" title="Search  ( / )"><Icon name="search" /></a>
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark theme" title="Theme"><Icon name="sun" class="i-sun" /><Icon name="moon" class="i-moon" /></button>
+        </span>
       </div>
     </header>
 
@@ -106,7 +108,7 @@ const navTypes = `(function () {
     </footer>
 
     <slot name="dock">
-      <nav class="dock tabbar" aria-label="Primary">
+      <nav class="dock tabbar" aria-label="Primary" data-lens>
         {TABS.map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="tab-pill" aria-hidden="true"></span>}<Icon name={t.icon} size={23} /><span>{t.label}</span></a>)}
       </nav>
     </slot>

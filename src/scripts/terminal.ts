@@ -162,7 +162,7 @@ function loadFont() {
 }
 function terminalTheme() {
   const css = getComputedStyle(document.documentElement), v = (name: string) => css.getPropertyValue(name).trim();
-  return { background: v('--code-bg'), foreground: v('--text'), cursor: v('--text'), cursorAccent: v('--code-bg'), selectionBackground: v('--surface-2') };
+  return { background: v('--code-bg'), foreground: v('--text'), cursor: v('--text'), cursorAccent: v('--code-bg'), selectionBackground: v('--solid-2') };
 }
 function shutdown() {
   session++; phase = 'off'; mode = queue.length ? mode : 'off';

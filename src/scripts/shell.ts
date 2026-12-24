@@ -1,7 +1,9 @@
 // Loaded on every page: theme and preferences, the bars, the search sheet, page transitions, storage warnings, the Android link fix,
 // and lazy loading of the progress runtime only on pages that use it.
 import { settings, apply, setTheme } from './lib/settings';
-import { appUrl, inApp, toast, go, href, reveal } from './lib/ui';
+import { appUrl, inApp, toast, go, href, reveal, reduceMotion } from './lib/ui';
+import { mountThumbs } from './lib/thumb';
+import { mountLens } from './lib/lens';
 import { openSheet, closeTopSheet } from './lib/sheet';
 import { registerWorker } from './lib/sw-client';
 
@@ -31,6 +33,15 @@ function bars() {
 addEventListener('scroll', () => { scrolling ||= requestAnimationFrame(bars); }, { passive: true });
 topbar?.addEventListener('focusin', () => (root.dataset.bar = 'shown'));       // never keyboard focus on something out of sight
 bars();
+
+/* ---------- glass: the drop under the chosen option, the bent rim of the bottom bar, and light where a finger presses ---------- */
+mountThumbs(); mountLens();
+const light = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'press-light' })); light.setAttribute('aria-hidden', 'true');
+addEventListener('pointerdown', (e) => {
+  if (reduceMotion() || root.dataset.glass === 'solid' || !light.animate || !(e.target as HTMLElement).closest?.('.card, .row, .btn, .chip, .mini, .continue, .hero-card, .icon-btn, .tabbar a, .seg, .module-head, .pager-card')) return;
+  const at = `translate(${e.clientX}px, ${e.clientY}px)`;
+  light.animate([{ opacity: 0, transform: `${at} scale(0.25)` }, { opacity: 1, transform: `${at} scale(0.8)`, offset: 0.25 }, { opacity: 0, transform: `${at} scale(1.5)` }], { duration: 620, easing: 'ease-out' });
+}, { passive: true });
 
 /* ---------- page transitions: the tapped card grows into the next page's header; Base.astro's <head> script picks the direction ---------- */
 type Swap = Event & { viewTransition?: { finished: Promise<unknown> } | null; activation?: { entry?: { url?: string | null } } | null };
