@@ -75,6 +75,8 @@ const navTypes = `(function () {
         e.dataset.visitor = back ? 'back' : 'new';
       })();
     </script>
+    <!-- The opt-in to page transitions is here and not in base.css: Chromium can check it before the stylesheet has been applied, and then drops the transition. -->
+    <style is:inline>@view-transition { navigation: auto; }</style>
     <script is:inline set:html={navTypes} />
   </head>
   <body class:list={[{ 'has-back': !!back }]} data-tint={tint}>

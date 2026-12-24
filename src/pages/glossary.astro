@@ -12,13 +12,14 @@ const trackName = (t?: string) => Object.values(TRACKS).find((x) => x.short === 
 <Base title="Glossary · DeepNotes" description="Plain-language definitions of the terms used across the lessons." nav="learn" back={{ href: url('/learn/'), label: 'Learn' }} heading="Glossary">
   <div class="page narrow">
     <header class="page-head"><h1>Glossary</h1><p class="lead">{terms.length} terms in plain language, each with the lesson that explains it properly.</p></header>
+    <input class="input" type="search" placeholder="Filter terms" aria-label="Filter terms" autocomplete="off" autocapitalize="off" spellcheck="false" data-filter-q />
     <nav class="alpha" aria-label="Jump to letter">{letters.map((l) => <a href={`#letter-${l}`}>{l}</a>)}</nav>
     {letters.map((l) => (
-      <section class="gl-section" id={`letter-${l}`} aria-label={l}>
+      <section class="gl-section" data-filter-group id={`letter-${l}`} aria-label={l}>
         <h2 class="gl-letter">{l}</h2>
         <dl class="gl-list">
           {terms.filter((t) => t.term[0].toUpperCase() === l).map((t) => (
-            <div class="gl-item" id={slug(t.term)}>
+            <div class="gl-item" id={slug(t.term)} data-filterable data-search={`${t.term} ${t.def}`.toLowerCase()}>
               <dt>{t.term}{t.track && <span class="tag">{trackName(t.track)}</span>}</dt>
               <dd>{t.def}{t.see && byTitle.has(t.see) && <> <a href={lessonHref(byTitle.get(t.see)!)}>Read: {t.see}</a></>}</dd>
             </div>
@@ -26,5 +27,6 @@ const trackName = (t?: string) => Object.values(TRACKS).find((x) => x.short === 
         </dl>
       </section>
     ))}
+    <p class="empty" data-filter-empty hidden>No term matches. <a href={url('/search/')} data-search-open>Search everything</a></p>
   </div>
 </Base>

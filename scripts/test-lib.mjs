@@ -67,6 +67,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   p.progress.reset(); p.setDone('a', true); ok(p.streak() === 1, 'a completion today is a 1-day streak');
   const d = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   p.progress.update((s) => { s.days[d(1)] = 600; s.days[d(2)] = 60; s.days[d(4)] = 600; s.days[d(3)] = 10; });
+  const week = p.lastDays(7); ok(week.length === 7 && week[5].seconds === 600 && week[6].date.getDate() === new Date().getDate() && week.every((d, i) => !i || d.date > week[i - 1].date), 'the last seven days end today');
   ok(p.streak() === 3, 'streak counts consecutive days and stops at a day under 30 s (' + p.streak() + ')');
   p.progress.reset(); p.addActive(120); p.addActive(60); ok(p.totalMinutes() === 3, 'active minutes add up'); p.setScroll('n', 1.7); ok(p.progress.get().scroll.n === 1, 'scroll is clamped');
   p.setDone('a', true); p.setDone('b', true); ok(p.countDone(['a', 'b', 'c']) === 2, 'countDone');
@@ -91,6 +92,9 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   st1.setGoal({ area: 'dsa', level: 'some' }); st1.settings.flush(); ok(JSON.parse(mem.get('dn:settings')).v === 3 && st1.goal().area === 'dsa', 'a plan is saved');
   ok(!st1.settings.replace({ theme: 'light', text: 'm', motion: 'system', glass: 'frosted', goal: null }), 'an unknown material is refused');
   ok(!st1.settings.replace({ theme: 'light', text: 'm', motion: 'system', goal: { area: 'cobol', level: 'new' } }), 'an unknown plan area is refused');
+  ok(st1.look() === 'petrol', 'settings without a look use the default one');
+  ok(st1.settings.replace({ ...st1.settings.get(), look: 'bench' }) && st1.look() === 'bench', 'a look is saved');
+  ok(st1.look({ ...st1.settings.get(), look: 'neon' }) === 'petrol', 'a look this version does not know falls back to the default one');
   const b = await load('backup'), p = await load('progress'), q = await load('practice'); const s2 = await load('settings');
   // each bundle has its own store instance over the same storage; use the backup module's own instances
   const lib = await import(path.join(out, 'backup.bundle.mjs'));
@@ -126,6 +130,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   const sub = (ts, code) => ({ ts, verdict: 'Accepted', passed: 1, total: 1, ms: 1, code });
   const here = { progress: { done: { a: 10, b: 20 }, scroll: { a: 0.8 }, days: { d: 60 }, last: { id: 'a', title: 'A', href: '/a/', track: 'c', ts: 50 } }, practice: { p: { p1: { draft: 'new draft', draftTs: 200, subs: [sub(2, 'two')] } } }, playground: { code: 'here', stdin: '', example: 0, ts: 100 } };
   ok(lib.importAll(file(here), 'replace').ok, 'replace import');
+  ok(lib.importAll(file({ ...here, settings: { theme: 'dark', text: 'm', motion: 'system', look: 'blackout' } }), 'replace').ok && data().settings.look === 'blackout', 'a backup keeps the look');
+  ok(lib.importAll(file({ ...here, settings: { theme: 'dark', text: 'm', motion: 'system', look: 'neon' } }), 'replace').ok && !('look' in data().settings), 'and an unknown look is left out');
   const old = { progress: { done: { a: 5, c: 30 }, scroll: { a: 0.2 }, days: { d: 30 }, last: { id: 'c', title: 'C', href: '/c/', track: 'c', ts: 10 } }, practice: { p: { p1: { draft: 'old draft', draftTs: 100, subs: [sub(1, 'one')], solved: 1 }, p2: { subs: [], draft: 'other' } } }, playground: { code: 'there', stdin: '', example: 0, ts: 50 } };
   const read = lib.readBackup(file(old)), pv = lib.preview(lib.snapshot(), read.data);
   ok(pv.adds.done === 1 && pv.onlyHere.done === 1 && pv.adds.solved === 1 && pv.adds.code === 1, 'preview counts what is new and what replacing would remove: ' + JSON.stringify(pv));

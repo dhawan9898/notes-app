@@ -13,6 +13,7 @@ export function setStage(box: ParentNode, at: number) {
 export function showRun(box: HTMLElement, names: readonly string[], message: string) {
   box.innerHTML = `<div class="pending">${stagesHtml(names)}<p data-stage></p></div>`;
   box.querySelector('[data-stage]')!.textContent = message;
+  setStage(box, 0);                                    // loading the compiler counts as the first stage
 }
 
 /** A message from the compiler (runner.ts): shows it and moves to the stage it is about. */

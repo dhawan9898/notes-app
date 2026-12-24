@@ -53,8 +53,7 @@ textarea.input { resize: vertical; font-family: var(--mono); font-size: 0.9rem; 
 /* ------------------------------------------------------------ transitions between pages
    Cross-document View Transitions; browsers without them just navigate. The script in Base.astro's <head> gives each navigation its
    types: next / prev (sideways: tabs, next lesson), in / out (deeper, back up) and "morph" when the tapped card grows into the page's
-   header (view-transition-names "hero" and "hero-title"). Only opacity and transform are animated. */
-@view-transition { navigation: auto; }
+   header (view-transition-names "hero" and "hero-title"). Only opacity and transform are animated. The opt-in is in Base.astro. */
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: var(--t3); animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

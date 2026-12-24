@@ -1,0 +1,225 @@
+// The design system in a real browser: looks and contrast, touch targets, the search sheet, sheets and Back, the bars, page transitions
+// and reduced motion.
+import { test, expect, type Page } from '@playwright/test';
+
+const LESSON = './c/getting-started/c-from-zero/';
+const back = (page: Page) => page.evaluate(() => (window as unknown as { dnBack: () => boolean }).dnBack());
+const settings = (page: Page, s: Record<string, string>) => page.addInitScript((v) => {
+  if (!localStorage.getItem('dn:settings')) localStorage.setItem('dn:settings', JSON.stringify({ v: 3, data: { theme: 'system', text: 'm', motion: 'system', glass: 'glass', goal: null, ...v } }));
+}, s);
+
+test('a look is applied at once, kept on other pages, and set before the first paint', async ({ page }) => {
+  await page.goto('./you/');
+  await expect(page.locator('html')).toHaveAttribute('data-look', 'petrol');
+  await expect(page.locator('[data-set="look"][data-value="petrol"]')).toHaveAttribute('aria-pressed', 'true');
+  const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor + getComputedStyle(document.body).fontFamily);
+  await page.locator('[data-set="look"][data-value="bench"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-look', 'bench');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor + getComputedStyle(document.body).fontFamily)).not.toBe(before);
+  await page.addInitScript(() => document.addEventListener('readystatechange', () => { (window as unknown as { first?: string }).first ??= document.documentElement.dataset.look; }));
+  await page.goto('./learn/');
+  expect(await page.evaluate(() => (window as unknown as { first?: string }).first)).toBe('bench');
+});
+
+test('text is readable in every look and theme', async ({ page }) => {
+  await page.goto('./');
+  const low = await page.evaluate(() => {
+    const root = document.documentElement, probe = document.createElement('i'), found: string[] = [];
+    document.body.append(probe);
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const rgb = (token: string) => { probe.style.color = `var(${token})`; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(probe).color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)); };
+    const lum = (c: number[]) => { const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a: string, b: string) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    probe.style.transition = 'none';
+    for (const look of ['petrol', 'bench', 'blackout']) for (const theme of ['light', 'dark']) {
+      root.dataset.look = look; root.dataset.theme = theme;
+      const pairs = ['--text', '--muted', '--ok', '--warn', '--bad', '--t-c', '--t-dsa', '--t-linux', '--t-net'].flatMap((t) => ['--bg', '--surface'].map((b) => [t, b]));
+      pairs.push(['--text', '--surface-2'], ['--muted', '--surface-2'], ['--text', '--code-bg'], ['--on-mark', '--ok'], ['--on-mark', '--bad'], ...['c', 'dsa', 'linux', 'net'].map((t) => ['--on-field', `--f-${t}`]));
+      for (const [t, b] of pairs) { const r = ratio(t, b); if (r < 4.5) found.push(`${look} ${theme}: ${t} on ${b} is ${r.toFixed(2)}`); }
+    }
+    return found;
+  });
+  expect(low).toEqual([]);
+});
+
+test('everything that can be tapped is at least 44 px high on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone only');
+  const small: string[] = [];
+  for (const path of ['./', './learn/', './c/', LESSON, './practice/', './practice/labs/', './practice/playground/', './practice/c/popcount/', './you/', './search/', './glossary/', './start/']) {
+    await page.goto(path);
+    await page.waitForTimeout(300);
+    small.push(...await page.evaluate((p) => Array.from(document.querySelectorAll<HTMLElement>('button, summary, input:not([type=radio]):not([type=file]), select, .btn, .seg a, .dock a, .icon-btn, .chip, .row-main, .continue, .card[href], .result')).flatMap((el) => {
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') return [];
+      const after = getComputedStyle(el, '::after'), hit = after.content !== 'none' && after.position === 'absolute' ? parseFloat(after.height) || 0 : 0;
+      return Math.max(r.height, hit) >= 43.5 ? [] : [`${p} ${el.tagName}.${el.className} ${el.textContent!.trim().slice(0, 20)}: ${r.height.toFixed(1)}`];
+    }), path));
+  }
+  expect([...new Set(small)]).toEqual([]);
+});
+
+test('search opens as a sheet on any page, finds a lesson, and Escape or Back closes it', async ({ page }) => {
+  await page.goto('./learn/');
+  const url = page.url(), sheet = page.locator('[data-search-sheet]');
+  await page.locator('[data-search-open]').first().click();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('[data-search-input]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await page.keyboard.press('/');
+  await expect(sheet).toBeVisible();
+  expect(await back(page)).toBe(true);
+  await expect(sheet).toBeHidden();
+  expect(await back(page), 'nothing left to close').toBe(false);
+  expect(page.url()).toBe(url);
+  await page.keyboard.press('Control+k');
+  await sheet.locator('[data-search-input]').fill('pointers');
+  await sheet.locator('.result').first().click();
+  await expect(page).not.toHaveURL(url);
+  await expect(page.locator('h1').first()).toBeVisible();
+});
+
+test('a search index that does not load is not shown as "nothing found"', async ({ page }) => {
+  await page.route('**/search-index.json', (r) => r.abort());
+  await page.goto('./search/');
+  await page.locator('[data-search-input]').fill('pointer');
+  await expect(page.locator('[data-search-fail]')).toBeVisible();
+  await expect(page.locator('[data-search-hint]')).toBeHidden();
+  await page.unroute('**/search-index.json');
+  await page.locator('[data-search-retry]').click();
+  await expect(page.locator('.result').first()).toBeVisible();
+  await expect(page.locator('[data-search-fail]')).toBeHidden();
+});
+
+test.describe('reading on a phone', () => {
+  test.beforeEach(({ isMobile }) => test.skip(!isMobile, 'phone only'));
+
+  test('one bar holds contents, complete, previous and next; Back closes the contents and stays on the lesson', async ({ page }) => {
+    await page.goto(LESSON);
+    const url = page.url(), sheet = page.locator('[data-contents]');
+    await expect(page.locator('.dock')).toHaveCount(1);
+    await page.locator('[data-open-contents]').tap();
+    await expect(sheet).toBeVisible();
+    expect(await back(page)).toBe(true);
+    await expect(sheet).toBeHidden();
+    expect(page.url()).toBe(url);
+    const done = page.locator('.read-done');
+    await done.tap();
+    await expect(done).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.readdock a').last().tap();
+    await expect(page).not.toHaveURL(url);
+  });
+
+  test('the bar names the section being read', async ({ page }) => {
+    await page.goto(LESSON);
+    const heading = page.locator('.prose h2').nth(2);
+    await heading.evaluate((h) => scrollTo(0, h.getBoundingClientRect().top + scrollY - 80));
+    await expect(page.locator('[data-read-now]')).toHaveText((await heading.evaluate((h) => h.firstChild!.textContent))!);
+  });
+
+  test('a sheet can be dragged down; a short drag springs back', async ({ page }) => {
+    await page.goto(LESSON);
+    await page.locator('[data-open-contents]').tap();
+    const sheet = page.locator('[data-contents]'), head = sheet.locator('.sheet-head');
+    await page.waitForTimeout(600);
+    const drag = async (by: number, steps: number) => {
+      const b = (await head.boundingBox())!;
+      await page.mouse.move(b.x + 40, b.y + 30); await page.mouse.down();
+      for (let i = 1; i <= steps; i++) { await page.mouse.move(b.x + 40, b.y + 30 + (by * i) / steps); await page.waitForTimeout(20); }
+      await page.mouse.up();
+    };
+    const rest = (await head.boundingBox())!.y;
+    await drag(20, 4);
+    await expect(sheet).toBeVisible();
+    await expect.poll(async () => Math.round((await head.boundingBox())!.y)).toBe(Math.round(rest));
+    await drag(220, 6);
+    await expect(sheet).toBeHidden();
+  });
+
+  test('the top bar leaves while scrolling down and returns on the way up', async ({ page }) => {
+    await page.goto(LESSON);
+    const top = () => page.locator('.topbar').evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
+    await page.mouse.wheel(0, 900);
+    await expect.poll(top).toBeLessThanOrEqual(0);
+    await page.mouse.wheel(0, -200);
+    await expect.poll(top).toBeGreaterThan(40);
+  });
+});
+
+test.describe('page transitions', () => {
+  const record = (page: Page) => page.addInitScript(() => addEventListener('pagereveal', (e) => {
+    const vt = (e as unknown as { viewTransition?: { types: Set<string>; ready: Promise<unknown> } }).viewTransition, w = window as unknown as { vt: { types: string[]; ran: boolean } };
+    w.vt = { get types() { return vt ? [...vt.types] : []; }, ran: false };    // read later: the page adds its types in its own listener
+    vt?.ready.then(() => { w.vt.ran = true; }, () => {});
+  }));
+  const seen = (page: Page) => page.evaluate(() => (window as unknown as { vt: { types: string[]; ran: boolean } }).vt);
+  const types = async (page: Page) => (await seen(page))?.types.sort();
+
+  test('tabs slide sideways, pages open inward, and a tapped lesson grows into its header', async ({ page, isMobile }) => {
+    await record(page);
+    await page.goto('./learn/');
+    const nav = page.locator(isMobile ? '.tabbar' : '.topnav');
+    await nav.getByRole('link', { name: 'Practice' }).click();
+    await page.waitForURL(/practice\/$/);
+    await expect.poll(() => types(page)).toEqual(['next']);
+    await nav.getByRole('link', { name: 'Learn' }).click();
+    await page.waitForURL(/learn\/$/);
+    await expect.poll(() => types(page)).toEqual(['prev']);
+    await page.locator('.track-card').first().click();
+    await page.waitForURL(/\/c\/$/);
+    await expect.poll(() => types(page)).toEqual(['in', 'morph']);
+    await page.locator('.row-main').first().click();
+    await page.waitForURL(/c-from-zero/);
+    await expect.poll(() => types(page)).toEqual(['in', 'morph']);
+    await expect.poll(async () => (await seen(page))?.ran, 'the transition really ran').toBe(true);
+    await page.goBack();
+    await page.waitForURL(/\/c\/$/);
+    await expect.poll(() => types(page)).toEqual(['out']);
+    expect(await page.locator('[style*="view-transition-name"]').count()).toBe(0);
+  });
+
+  test('"Reduce motion" in the settings stops page transitions and scripted scrolling', async ({ page }) => {
+    await settings(page, { motion: 'reduce' });
+    await record(page);
+    await page.addInitScript(() => {
+      const w = window as unknown as { how: unknown[] }; w.how = [];
+      const scroll = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (o) { w.how.push((o as ScrollIntoViewOptions)?.behavior); scroll.call(this, o); };
+    });
+    await page.goto('./learn/');
+    await page.goto('./start/');
+    expect((await seen(page))?.ran ?? false).toBe(false);
+    await page.locator('[data-start-area]').first().check({ force: true });
+    await page.locator('[data-start-level]').first().check({ force: true });
+    const how = await page.evaluate(() => (window as unknown as { how: unknown[] }).how);
+    expect(how.length).toBeGreaterThan(0);
+    expect(new Set(how)).toEqual(new Set(['auto']));
+  });
+});
+
+test('the glossary can be filtered', async ({ page }) => {
+  await page.goto('./glossary/');
+  const shown = page.locator('.gl-item:visible'), all = await shown.count();
+  await page.locator('[data-filter-q]').fill('subnet');
+  await expect.poll(() => shown.count()).toBeLessThan(all / 4);
+  await expect(shown.first()).toContainText(/subnet/i);
+  await page.locator('[data-filter-q]').fill('zzzzqq');
+  await expect(page.locator('[data-filter-empty]')).toBeVisible();
+});
+
+test('Home shows the week, what to review and where to continue', async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = new Date(), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('dn:progress', JSON.stringify({ v: 1, data: { done: {}, scroll: { 'c/00-getting-started/01-c-from-zero': 0.5 }, days: { [key]: 600 }, last: { id: 'c/00-getting-started/01-c-from-zero', title: 'x', href: '/x', track: 'c', ts: 1 } } }));
+    localStorage.setItem('dn:practice', JSON.stringify({ v: 1, data: { p: { 'c/swap-ints': { subs: [], review: 1 } } } }));
+  });
+  await page.goto('./');
+  await expect(page.locator('[data-stat="today-min"]')).toHaveText('10');
+  await expect(page.locator('[data-week] li')).toHaveCount(7);
+  await expect(page.locator('[data-week] li').last()).toHaveAttribute('aria-label', /: 10 min$/);
+  await expect(page.locator('[data-due] a.row')).toHaveCount(1);
+  const card = page.locator('.hero-card');
+  await expect(card).toHaveAttribute('data-tint', 'c');
+  await expect(card).toContainText('50% read');
+  await card.click();
+  await expect(page).toHaveURL(/c-from-zero/);
+});

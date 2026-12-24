@@ -13,18 +13,19 @@ const firstLesson = lessons[0];
 ---
 <Base title="DeepNotes · Learn C, DSA, Linux and networking" nav="home">
   <div class="page">
-    <section class="hero for-new" aria-labelledby="h-hero">
-      <h1 id="h-hero">Learn C, algorithms, Linux and networking, one short lesson at a time</h1>
-      <p class="lead">Start from zero or jump to the depth you need. Every lesson is short, every example was really run, and you can write and test code right here. Free, no account, works offline.</p>
-      <div class="btn-row hero-cta">
-        <a class="btn primary big" href={url('/start/')}>Find where to start <Icon name="arrow" size={18} /></a>
-        <a class="btn big" href={lessonHref(firstLesson)}>Or begin with lesson 1</a>
+    <section class="hero" aria-labelledby="h-hero">
+      <h1 id="h-hero"><span class="for-new">Learn C, algorithms, Linux and networking, one short lesson at a time</span><span class="for-back sr-only">Home</span></h1>
+      <div class="for-new">
+        <p class="lead">Start from zero or jump to the depth you need. Every lesson is short, every example was really run, and you can write and test code right here. Free, no account, works offline.</p>
+        <div class="btn-row hero-cta">
+          <a class="btn primary big" href={url('/start/')}>Find where to start <Icon name="arrow" size={18} /></a>
+          <a class="btn big" href={lessonHref(firstLesson)}>Or begin with lesson 1</a>
+        </div>
+        <p class="muted small">Two questions: what you want to learn, and how much you know.</p>
       </div>
-      <p class="muted small">Two questions: what you want to learn, and how much you know.</p>
     </section>
 
     <div class="for-back">
-      <h1 class="sr-only">Home</h1>
       <div class="home-top">
         <a class="hero-card" data-morph data-continue="all" data-tint="c" href={url('/learn/')}>
           <span class="hero-sub" data-continue-label>Start learning</span>
