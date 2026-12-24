@@ -7,7 +7,7 @@ body.pp-page { overflow: hidden; } body.pp-page .footer { display: none; }
 .pp-title { font-size: 1.9rem; margin-bottom: var(--s2); } .pp-count { color: var(--muted); font: 500 0.95rem var(--mono); }
 .pp-foot { display: none; }
 .pp-solved { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--ok); font-size: 0.875rem; font-weight: 600; background: var(--ok-soft); border-radius: var(--pill); padding: 0.1rem 0.65rem; }
-.pp-seg { display: none; }
+.pp-seg, .pp-name { display: none; }
 .pp-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(20rem, 5fr) minmax(0, 6fr); gap: var(--s2); }
 .pp-right { min-height: 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(9rem, 38%); gap: var(--s2); } .pp-right:has(> .pp-pane:only-child) { grid-template-rows: minmax(0, 1fr); }
 .pp-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
@@ -29,6 +29,7 @@ body.pp-page { overflow: hidden; } body.pp-page .footer { display: none; }
 .ed { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; font-size: 0.875rem; background: var(--code-bg); }
 .notes-ta { flex: 1; min-height: 0; width: 100%; border: 0; outline: none; resize: none; background: transparent; padding: var(--s4); font: 0.95rem/1.6 var(--font); }
 .symbols { display: none; }
+.ed-hint { flex: none; margin: 0; padding: 0.2rem var(--s3); border-top: 1px solid var(--line); font-size: 0.84rem; color: var(--muted); }
 .given { flex: none; border-top: 1px solid var(--line); padding: 0 var(--s3); max-height: 40%; overflow: auto; font-size: 0.85rem; } .given summary { cursor: pointer; padding: 0.5rem 0; color: var(--muted); font-weight: 500; }
 .given .codeview { max-height: 14rem; overflow: auto; }
 
@@ -65,7 +66,10 @@ body.pp-page { overflow: hidden; } body.pp-page .footer { display: none; }
   .pp { padding: calc(var(--safe-t) + var(--s1)) var(--s2) calc(var(--s2) + var(--safe-b)); gap: var(--s1); }
   /* one header row: back and the sections. The site's own top bar is not needed here */
   body.pp-page .topbar { display: none; } .pp-bar { gap: 0; } .pp-back { padding: 0; width: 2.875rem; justify-content: center; flex: none; color: var(--text); } .pp-back span, .pp-bar .pp-near, .pp-bar .grow, .pp-count { display: none; }
-  .pp-seg { display: flex; flex: 1; min-width: 0; } .pp-seg button { flex: 1; padding: 0 0.3rem; }
+  /* the problem's name over the sections, so that the code and the result say what they belong to */
+  .pp-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); } .pp-back { grid-area: 1 / 1 / 3 / 2; align-self: end; }
+  .pp-name { display: block; grid-area: 1 / 2; margin: 0; padding: 0 var(--s3) 0.15rem; font-size: 0.875rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pp-seg { display: flex; grid-area: 2 / 2; min-width: 0; } .pp-seg button { flex: 1; padding: 0 0.3rem; }
   .pp-foot { display: flex; justify-content: space-between; margin: var(--s5) calc(var(--s3) * -1) 0; }
   .pp-grid { display: flex; flex-direction: column; gap: 0; } .pp-right { display: contents; }
   .pp-pane { display: none; flex: 1; } .pp-grid[data-active='desc'] [data-pane='desc'], .pp-grid[data-active='work'] [data-pane='work'] { display: flex; } .pp-grid[data-active='result'] [data-pane='result'] { display: block; }

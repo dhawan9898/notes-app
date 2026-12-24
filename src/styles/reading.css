@@ -56,6 +56,8 @@
   .prose { font-size: 1rem; } .prose h2 { font-size: 1.35rem; margin-top: 2.2rem; } .prose .anchor { display: none; }
   .pager { grid-template-columns: 1fr; } .pager-card.next { text-align: left; } .finish .btn { width: 100%; } .finish-hint { display: none; } .finish { margin-bottom: var(--s4); }
   .practice-block { padding: var(--s4); }
+  /* the topic drawing is decoration: on a phone the first screen is for the text */
+  .reading-band .band-in .glyph { display: none; }
 }
 
 /* where a lab runs */

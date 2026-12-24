@@ -46,6 +46,8 @@ jobs:
         run: npm run starters
       - name: Practice problems in the in-app compiler (starter is not accepted, solution is)
         run: npm run practice:verify
+      - name: In-app compiler (files, append, a clean file system for every run)
+        run: npm run test:runner
       - name: Linux terminal (examples, in-app labs and command blocks work in the in-browser Linux)
         run: npm run terminal:verify
       - name: Build site

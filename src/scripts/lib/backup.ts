@@ -156,16 +156,36 @@ const ids = (b: Backup) => ({
   code: [...Object.entries(b.practice?.p ?? {}).filter(([, r]) => has(r)).map(([k]) => k), ...(b.playground && isWritten(b.playground) ? ['playground'] : [])],
 });
 export function counts(b: Backup): Counts { const i = ids(b); return { done: i.done.length, solved: i.solved.length, code: i.code.length }; }
+/** True if putting `file` in the place of `here` would lose a draft, a submission or a kept version. */
+function losesWork(here: Rec, file: Rec): boolean {
+  const texts = [file.draft, ...file.subs.map((s) => s.code), ...(file.kept ?? []).map((v) => v.text)].filter((t): t is string => t !== undefined);
+  const gone = (text: string) => !!text.trim() && !texts.some((t) => same(t, text));
+  return (here.draft !== undefined && gone(here.draft))
+    || here.subs.some((s) => !file.subs.some((o) => o.ts === s.ts && o.code === s.code))
+    || (here.kept ?? []).some((v) => gone(v.text));
+}
+/** The same for the playground, where a program goes with its input. */
+function losesPlayground(here: Playground, file: Playground): boolean {
+  const texts = [{ text: file.code, stdin: file.stdin }, ...(file.kept ?? [])];
+  return [{ text: here.code, stdin: here.stdin }, ...(here.kept ?? [])].some((v) => !texts.some((t) => same(t.text, v.text) && (t.stdin ?? '') === (v.stdin ?? '')));
+}
+/** The places that both have, where replacing would still lose something written here. */
+function overwritten(here: Backup, file: Backup): string[] {
+  const out = Object.entries(here.practice?.p ?? {}).filter(([id, r]) => file.practice && Object.hasOwn(file.practice.p, id) && has(file.practice.p[id]) && losesWork(r, file.practice.p[id])).map(([id]) => id);
+  if (here.playground && file.playground && isWritten(here.playground) && isWritten(file.playground) && losesPlayground(here.playground, file.playground)) out.push('playground');
+  return out;
+}
 /** `adds`: what the file has that this device does not. `onlyHere`: what replacing would remove from this device. */
 export function preview(here: Backup, file: Backup): { adds: Counts; onlyHere: Counts } {
   const a = ids(here), b = ids(file);
-  const diff = (x: ReturnType<typeof ids>, y: ReturnType<typeof ids>, part: (k: keyof Counts) => boolean): Counts => {
-    const n = (k: keyof Counts) => (part(k) ? x[k].filter((id) => !y[k].includes(id)).length : 0);
+  const diff = (x: ReturnType<typeof ids>, y: ReturnType<typeof ids>): Counts => {
+    const n = (k: keyof Counts) => x[k].filter((id) => !y[k].includes(id)).length;
     return { done: n('done'), solved: n('solved'), code: n('code') };
   };
   // a part the file does not have is left alone by both ways of importing
-  const inFile = (k: keyof Counts) => (k === 'done' ? !!file.progress : !!file.practice || (k === 'code' && !!file.playground));
-  return { adds: diff(b, a, () => true), onlyHere: diff(a, b, inFile) };
+  const inFile = (k: keyof Counts, id: string) => (k === 'done' ? !!file.progress : id === 'playground' && k === 'code' ? !!file.playground : !!file.practice);
+  const onlyHere = (k: keyof Counts) => a[k].filter((id) => inFile(k, id) && !b[k].includes(id)).length;
+  return { adds: diff(b, a), onlyHere: { done: onlyHere('done'), solved: onlyHere('solved'), code: onlyHere('code') + overwritten(here, file).length } };
 }
 export const describe = (c: Counts) => `${c.done} completed ${c.done === 1 ? 'lesson or lab' : 'lessons and labs'}, ${c.solved} solved ${c.solved === 1 ? 'problem' : 'problems'}, code saved in ${c.code} ${c.code === 1 ? 'place' : 'places'}`;
 

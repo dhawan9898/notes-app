@@ -159,7 +159,8 @@ function planBlocks() {
   $$('[data-plan-some]').forEach((e) => (e.hidden = !pl));
 }
 
-function render() { items(); $$('[data-meter]').forEach(meter); continueLinks(); planBlocks(); stats(); week(); due(); statuses(); applyFilter(); }
+let waiting: ReturnType<typeof setTimeout> | undefined;
+function render() { clearTimeout(waiting); waiting = undefined; items(); $$('[data-meter]').forEach(meter); continueLinks(); planBlocks(); stats(); week(); due(); statuses(); applyFilter(); }
 
 /* ---------- expand / collapse every module on a track page ---------- */
 $$('[data-expand-all]').forEach((b) => b.addEventListener('click', () => {
@@ -175,4 +176,6 @@ document.addEventListener('click', (e) => {
 }, true);
 
 bindFilters(); render();
-progress.subscribe(render); practice.subscribe(render); settings.subscribe(render);
+// reading position and time change on every frame of a scroll: those are drawn together, a few times a second at most
+progress.subscribe((deferred) => { if (!deferred) render(); else waiting ??= setTimeout(render, 400); });
+practice.subscribe(() => render()); settings.subscribe(() => render());

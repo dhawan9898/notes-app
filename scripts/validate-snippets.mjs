@@ -78,8 +78,10 @@ if (!isMainThread) {
     else if (m.error) { status = false; note = m.error.slice(0, 120); }
     else {
       const r = m.r;
-      status = r.phase === 'run' && !/\[runtime error\]/.test(r.stderr);
-      if (!status) note = (r.diagnostics || r.stderr).replace(/\x1b\[[0-9;]*m/g, '').split('\n').find((l) => /error|undefined symbol|runtime/.test(l))?.slice(0, 140) || r.phase;
+      // Failing without a word means the program wants something the app does not have (/proc, /tmp): no Run button.
+      const silent = r.phase === 'run' && r.exitCode !== 0 && !r.stdout.trim() && !r.stderr.trim();
+      status = r.phase === 'run' && !silent && !/\[runtime error\]/.test(r.stderr);
+      if (!status) note = (r.diagnostics || r.stderr).replace(/\x1b\[[0-9;]*m/g, '').split('\n').find((l) => /error|undefined symbol|runtime/.test(l))?.slice(0, 140) || (silent ? `exit ${r.exitCode} with no output` : r.phase);
     }
     result[h] = { ok: status, where, ...(note ? { note } : {}), ...(status && Object.keys(files).length ? { files: Object.keys(files) } : {}) };
     if (status && Object.keys(files).length) bundles[h] = files;

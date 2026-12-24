@@ -9,6 +9,12 @@ export type RunLike = { ok?: boolean; phase: string; diagnostics: string; stdout
 const SUMMARY = /^(\d+) of (\d+) checks passed/;
 /** The starter programs print `PASS label = value`, `FAIL label: expected X, got Y`, any other lines the author chose to show, and a summary. */
 export function parseOutput(stdout: string) {
+  const first = scan(stdout);
+  if (!first.summary || first.cases.length >= first.summary.total) return first;
+  // Cases are missing: the reader printed without a newline, so a PASS or FAIL stands behind their text on the same line.
+  return scan(stdout.replace(/^(?!PASS |FAIL )(.+)(?=(?:PASS|FAIL) )/gm, '$1\n'));
+}
+function scan(stdout: string) {
   const cases: Case[] = [], extra: string[] = [];
   let summary: { passed: number; total: number } | null = null;
   for (const line of stdout.split('\n')) {
@@ -23,13 +29,20 @@ export function parseOutput(stdout: string) {
   return { cases, extra: extra.join('\n'), summary };
 }
 
+const notDefined = (name: string) => `The tests call ${name}, but your code doesn't define it. Keep the given name and signature.`;
+/** The linker's "undefined symbol" says nothing to a reader: say what it means first, and keep its own words below. */
+function explainLink(diagnostics: string) {
+  const missing = new Set([...diagnostics.matchAll(/^wasm-ld: .*undefined symbol: (\S+)/gm)].map((m) => m[1]));
+  return missing.size ? `${[...missing].map(notDefined).join('\n')}\n\n${diagnostics}` : diagnostics;
+}
+
 export function judge(r: RunLike | null, error?: string): Judged {
   const none = { passed: 0, total: 0, cases: [] as Case[], stdout: '' };
   if (!r) {
     const tle = /^Stopped:/.test(error || '');
     return { verdict: tle ? 'Time Limit Exceeded' : 'Runtime Error', ...none, message: error || 'The program could not be run.' };
   }
-  if (r.phase !== 'run') return { verdict: 'Compile Error', ...none, message: r.diagnostics };
+  if (r.phase !== 'run') return { verdict: 'Compile Error', ...none, message: r.phase === 'link' ? explainLink(r.diagnostics) : r.diagnostics };
   const { cases, extra, summary } = parseOutput(r.stdout);
   const passed = cases.filter((c) => c.ok).length, total = summary?.total ?? cases.length;
   if (!summary) {
@@ -41,12 +54,39 @@ export function judge(r: RunLike | null, error?: string): Judged {
   return { verdict: allPassed ? 'Accepted' : 'Wrong Answer', passed: summary.passed, total: summary.total, cases, stdout: extra, message: r.stderr.trim() };
 }
 
+const STARTS = /^(?:[\w./-]+\.[ch]:\d+:\d+: |(?:fatal )?error: |warning: |wasm-ld: |In file included from )/;
+const NOTE = /^[\w./-]+\.[ch]:\d+:\d+: note: /;
+const COUNT = /^(?:\d+ (?:warning|error)s?(?: and \d+ errors?)? generated\.|fatal error: too many errors emitted)/;
+const ERROR_AT = /^[\w.-]+\.c:\d+:\d+: (?:fatal )?error: /;
+const NONE_INSIDE = 'None of the errors point into your code. Check for a missing } or ; near the end of your code.';
+
+/** When an error stands in the test code (a missing brace does that), the messages that point into the reader's code,
+ *  directly or through a note, come first; the rest follow under "Compiler details". */
+function readerFirst(diag: string, inside: (line: number) => boolean): string {
+  const head: string[] = [], foot: string[] = [], groups: { lines: string[]; mine: boolean }[] = [];
+  let group: (typeof groups)[number] | undefined;
+  for (const line of diag.replace(/\n+$/, '').split('\n')) {
+    if (COUNT.test(line)) { foot.push(line); group = undefined; continue; }
+    const note = NOTE.test(line), starts = note || STARTS.test(line);
+    if (starts && !(note && group)) groups.push((group = { lines: [], mine: false }));
+    (group ? group.lines : head).push(line);
+    const at = starts && line.match(/\.c:(\d+):\d+:/);
+    if (at && group && inside(+at[1])) group.mine = true;
+  }
+  const errors = groups.filter((g) => ERROR_AT.test(g.lines[0])), mine = groups.filter((g) => g.mine), rest = groups.filter((g) => !g.mine);
+  if (!errors.length || !rest.length) return diag;
+  const hint = errors.some((g) => g.mine) ? [] : [NONE_INSIDE, ''];
+  return [...head, ...hint, ...mine.flatMap((g) => g.lines), ...(mine.length ? [''] : []), 'Compiler details:', ...rest.flatMap((g) => g.lines), ...foot].join('\n');
+}
+
 /** Compiler messages name lines of the whole program; the editor shows only the reader's part, so shift them. */
 export function relocateDiagnostics(diag: string, prefixLines: number, codeLines: number): string {
-  return diag.replace(/\b([\w.-]+\.c):(\d+):(\d+):/g, (_m, f, l, c) => {
-    const n = +l - prefixLines;
-    return n >= 1 && n <= codeLines ? `line ${n}, col ${c}:` : `${f}:${l}:${c} (outside your code):`;
-  });
+  const inside = (line: number) => line - prefixLines >= 1 && line - prefixLines <= codeLines;
+  // A function the reader's own code calls without declaring it is their slip, not one the tests ask for.
+  for (const m of diag.matchAll(/^main\.c:(\d+):\d+: warning: implicit declaration of function '(\w+)'/gm))
+    if (inside(+m[1])) diag = diag.replace(notDefined(m[2]), `Your code calls ${m[2]}, but there is no such function here. Check the spelling.`);
+  return readerFirst(diag, inside).replace(/\b([\w.-]+\.c):(\d+):(\d+):/g, (_m, f, l, c) =>
+    inside(+l) ? `line ${+l - prefixLines}, col ${c}:` : `${f}:${l}:${c} (outside your code):`);
 }
 
 /** The program the compiler gets: the given code, the reader's function(s), then the tests. */

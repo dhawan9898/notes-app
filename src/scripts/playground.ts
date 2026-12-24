@@ -43,6 +43,7 @@ const ed = createEditor(root, { symbols: $('.symbols'), onInput, onRun: () => ru
 const s0 = store.get();
 const first = isWritten(s0) ? { code: s0.code, stdin: s0.stdin } : { code: examples[0]?.code ?? '', stdin: examples[0]?.stdin ?? '' };
 ed.set(first.code); stdin.value = first.stdin; mark(s0.example);
+root.querySelector('[data-ed-ta]')?.setAttribute('aria-describedby', 'pg-ed-hint');
 known = isWritten(s0) ? { code: s0.code, stdin: s0.stdin } : { code: ed.get(), stdin: stdin.value };
 stdin.addEventListener('input', onInput);
 
@@ -69,9 +70,10 @@ runBtn.addEventListener('click', async () => {
   if (active) { active.cancel(); return; }
   if (starting) return;
   starting = true;
+  store.flush();                                             // a program that freezes or crashes the page must not take the code with it
   let r: typeof import('./runner');
   try { r = await import('./runner'); }
-  catch { starting = false; store.flush(); showFailure(out, 'Could not run', APP_PART_MISSING, reload); return; }
+  catch { starting = false; showFailure(out, 'Could not run', APP_PART_MISSING, reload); return; }
   if (r.isBusy()) { starting = false; return; }
   runBtn.classList.add('running'); runBtn.querySelector('span')!.textContent = 'Stop'; status.textContent = 'Starting…';
   showRun(out, RUN_STAGES, 'Starting…'); out.hidden = false; out.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });

@@ -24,8 +24,14 @@ export async function downloadLinux(signal: AbortSignal, onProgress: (bytes: num
 }
 
 export async function startEngine(f: Files, onOutput: (bytes: Uint8Array) => void): Promise<Engine> {
+  // v86 has no way to report that its core did not start: it would wait for ever, so the failure is caught here
+  let fail!: (e: Error) => void;
+  const broken = new Promise<never>((_, reject) => { fail = reject; });
   const emu = new V86({
-    wasm_fn: async (imports) => (await WebAssembly.instantiate(f.wasm, imports)).exports,
+    wasm_fn: async (imports) => {
+      try { return (await WebAssembly.instantiate(f.wasm, imports)).exports; }
+      catch (e) { fail(new Error(`This device or browser could not start the emulator (${(e as Error).message}).`)); return new Promise<never>(() => {}); }
+    },
     memory_size: 128 * 1024 * 1024, vga_memory_size: 2 * 1024 * 1024,
     bios: { buffer: f.bios }, vga_bios: { buffer: f.vga },
     bzimage: { buffer: f.kernel }, initrd: { buffer: f.labs }, cmdline: CMDLINE,
@@ -38,10 +44,12 @@ export async function startEngine(f: Files, onOutput: (bytes: Uint8Array) => voi
     if (!scheduled) { scheduled = true; setTimeout(() => { scheduled = false; const chunk = Uint8Array.from(pending); pending = []; onOutput(chunk); }, 16); }
   });
   // until the emulator has initialized, it cannot be stopped: wait for that before handing it out
-  await new Promise<void>((ready) => emu.add_listener('emulator-ready', () => ready()));
+  const stop = () => { void Promise.resolve().then(() => emu.destroy()).catch(() => { /* already stopped, or never started */ }); };
+  try { await Promise.race([broken, new Promise<void>((ready) => emu.add_listener('emulator-ready', () => ready()))]); }
+  catch (e) { stop(); throw e; }
   return {
     send: (d) => emu.serial0_send(d),
     resize: (rows, cols) => emu.serial_send_bytes(1, new TextEncoder().encode(`${rows} ${cols}\n`)),
-    stop: () => { void Promise.resolve().then(() => emu.destroy()).catch(() => { /* already stopped */ }); },
+    stop,
   };
 }

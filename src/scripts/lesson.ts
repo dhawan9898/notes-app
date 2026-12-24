@@ -2,6 +2,7 @@
 import { progress, setLast, setScroll, setDone, isDone, addActive } from './lib/progress';
 import { $, $$, toast, go, scrollBehavior, href } from './lib/ui';
 import { openSheet } from './lib/sheet';
+import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
 import { commandsFromBlock, queueQuery } from './lib/terminal-queue';
 
 const page = document.querySelector<HTMLElement>('[data-lesson]');
@@ -10,7 +11,9 @@ if (page) init(page);
 function init(page: HTMLElement) {
   const id = page.dataset.id!, nextHref = page.dataset.next || '';
   const saved = progress.get().scroll[id];              // read before anything on this visit can overwrite it
-  setLast({ id, title: page.dataset.title!, href: location.pathname, track: page.dataset.track! });
+  /** Makes this the page "Continue reading" leads back to. */
+  const here = () => setLast({ id, title: page.dataset.title!, href: location.pathname, track: page.dataset.track! });
+  here();
   const bar = $('[data-readbar]'), ring = $('[data-read-ring]');
   let ticking = false, lastInput = Date.now();
 
@@ -44,9 +47,11 @@ function init(page: HTMLElement) {
     const target = () => { const r = page.getBoundingClientRect(); return scrollY + r.top + (r.height - innerHeight * 0.6) * saved - 90; };
     toast(`Resume at ${Math.round(saved * 100)}%?`, { label: 'Resume', run: () => scrollTo({ top: target(), behavior: scrollBehavior() }) });
   }
-  // active reading time: counts only while the tab is visible and the reader did something in the last minute
-  const t = setInterval(() => { if (!document.hidden && Date.now() - lastInput < 60000) addActive(5); }, 5000);
-  addEventListener('pagehide', () => clearInterval(t));
+  // active reading time: counts only while the tab is visible and the reader did something in the last minute. The timer is
+  // never cleared: a page kept in the back/forward cache is frozen with it, and a restored page must go on counting
+  setInterval(() => { if (!document.hidden && Date.now() - lastInput < 60000) addActive(5); }, 5000);
+  // restored by Back or Forward: other lessons may have been opened since, and this is the one being read again
+  addEventListener('pageshow', (e) => { if (e.persisted) { lastInput = Date.now(); here(); } });
 
   /* ---------- outline: highlight the section being read ---------- */
   const links = $$<HTMLAnchorElement>('.toc a[data-spy]');
@@ -86,7 +91,17 @@ function init(page: HTMLElement) {
   $$('.prose h2[id], .prose h3[id]').forEach((h) => { const a = document.createElement('a'); a.className = 'anchor'; a.href = `#${h.id}`; a.setAttribute('aria-label', `Link to ${h.textContent}`); a.textContent = '#'; h.append(a); });
 
   /* ---------- runnable C blocks and diagrams, only if the page has them ---------- */
-  if (document.querySelector('.prose pre[data-language="c"]')) import('./runner');
+  /** A part of the page that did not load is said once, above the first block that needed it. */
+  let told = false;
+  const missing = (block: Element | null, title: string) => {
+    if (told || !block) return;
+    told = true;
+    const box = document.createElement('div'); box.className = 'run-out';
+    block.before(box);
+    showFailure(box, title, APP_PART_MISSING, reload);
+  };
+  const cBlock = document.querySelector('.prose pre[data-language="c"]');
+  if (cBlock) import('./runner').catch(() => missing(cBlock, 'Code cannot be run'));
   const diagrams = $$('.prose pre[data-language="mermaid"]');
   if (diagrams.length) import('mermaid').then(({ default: mermaid }) => {
     mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default' });
@@ -96,7 +111,11 @@ function init(page: HTMLElement) {
         w.style.setProperty('--natural', `${Math.ceil(w.querySelector('svg')!.viewBox.baseVal.width)}px`);
         if (w.scrollWidth > w.clientWidth) { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Diagram, scrolls sideways'); }
       }
-      catch (err) { console.error('Diagram error', err); }
+      catch (err) {
+        console.error('Diagram error', err);
+        // each kind of diagram is a further file of its own; the browsers word a failed load differently
+        if (/dynamically imported module|module script|Failed to fetch/i.test(String(err))) missing(d, 'Diagram not shown');
+      }
     });
-  });
+  }, () => missing(diagrams[0], 'Diagram not shown'));
 }

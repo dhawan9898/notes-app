@@ -10,7 +10,8 @@ export function watchKeyboard(root: HTMLElement, phone: MediaQueryList, { active
   const vv = window.visualViewport, header = document.querySelector<HTMLElement>('header.topbar');
   let width = 0, tallest = 0, open = false;
   const fit = () => {
-    const h = vv?.height ?? innerHeight;
+    // pinch zoom shrinks the visual viewport too; times the scale it is the height there is, so only a keyboard takes from it
+    const h = vv ? vv.height * (vv.scale ?? 1) : innerHeight;
     if (innerWidth !== width) { width = innerWidth; tallest = 0; open = false; }      // rotated: measure again
     // with nothing being typed into, today's height is the full one (split screen can make it smaller for good)
     tallest = !open && !typing() ? Math.max(innerHeight, h) : Math.max(tallest, innerHeight, h);

@@ -18,6 +18,7 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
       <section>
         <div class="card pg-editor">
           <div class="ed" data-ed data-ed-label="C source code"></div>
+          <p class="ed-hint kbd-hint" id="pg-ed-hint"><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor</p>
           <div class="symbols" aria-label="Symbols">{symbols.map((s) => <button type="button" data-sym={s}>{s}</button>)}</div>
           <div class="pg-bar">
             <button class="btn primary" type="button" data-pg-run><Icon name="play" size={16} /><span>Run</span></button>

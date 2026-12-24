@@ -172,7 +172,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   ok(J.judge({ phase: 'compile', diagnostics: 'main.c:3:1: error: x', stdout: '', stderr: '', exitCode: null }).verdict === 'Compile Error', 'compile phase is a compile error');
   ok(J.judge(null, 'Stopped: the program ran longer than 20 seconds').verdict === 'Time Limit Exceeded' && J.judge(null, 'oom').verdict === 'Runtime Error', 'timeout and worker failures');
   ok(J.judge(run('0 of 0 checks passed. Well done!\n')).verdict === 'Wrong Answer', 'zero tests is never accepted');
-  ok(J.relocateDiagnostics('main.c:12:5: error: oops\nmain.c:3:1: warning: w', 10, 20) === 'line 2, col 5: error: oops\nmain.c:3:1 (outside your code): warning: w', 'diagnostics map to editor lines');
+  ok(J.relocateDiagnostics('main.c:12:5: error: oops\nmain.c:3:1: warning: w', 10, 20) === 'line 2, col 5: error: oops\n\nCompiler details:\nmain.c:3:1 (outside your code): warning: w', 'diagnostics map to editor lines');
   ok(J.assemble('P\n', 'code\n\n', 'S\n') === 'P\ncode\nS\n' && J.countLines('a\nb\n') === 2, 'assemble and countLines');
   const h = J.highlightC('#include <stdio.h>\nint main(void) { return 0x1F; } // hi\n/* c */ char *s = "a<b";');
   ok(h.includes('<span class="tk-p">#include</span>') && h.includes('<span class="tk-t">int</span>') && h.includes('<span class="tk-k">return</span>') && h.includes('<span class="tk-n">0x1F</span>') && h.includes('&lt;b'), 'highlighter');
@@ -217,5 +217,137 @@ if (mods.includes('search')) {
   const J = await load('judge');
   ok(J.codeLines('int f(void) {\n    return x;\n}') === 3 && J.codeLines('a\nb\n\n\n') === 2, 'lines of the reader\'s code, with or without a final newline');
   ok(J.relocateDiagnostics('main.c:13:1: error: e', 10, J.codeLines('a\nb\nc')) === 'line 3, col 1: error: e', 'an error on the last line is reported on that line');
+}
+/* ---- reliability: damaged records, batched changes, import preview, safety copies, pinch zoom, tabs, a terminal that cannot start */
+const bundle = async (m, extra = {}) => {
+  await build({ entryPoints: [src(m + '.ts')], bundle: true, format: 'esm', outfile: path.join(out, m + '.bundle.mjs'), logLevel: 'error', ...extra });
+  return load(m);
+};
+const settle = () => new Promise((r) => setTimeout(r, 5));
+/** Tells every store on this page that storage was changed by someone else. */
+const changedElsewhere = () => (handlers.storage ?? []).forEach((f) => f({ key: null }));
+{
+  mem.clear(); full = false; events.length = 0;
+  const good = { subs: [], draft: 'keep me', draftTs: 1 };
+  const raw = JSON.stringify({ v: 1, data: { p: { 'c/good': good, 'c/bad': { subs: 'oops' }, 'c/null': null } } });
+  mem.set('dn:practice', raw);
+  const q = await load('practice');
+  ok(q.getDraft('c/good') === 'keep me' && Object.keys(q.practice.get().p).join() === 'c/good', 'one damaged record does not empty the practice store');
+  ok(mem.get('dn:practice:corrupt') === raw && q.practice.state === 'recovered' && Object.keys(JSON.parse(mem.get('dn:practice')).data.p).join() === 'c/good', 'the original is set aside whole and the rest is written back');
+  await settle(); ok(events.includes('dn:storage-repaired'), 'and the reader is told');
+  mem.clear(); ['', ':2', ':3'].forEach((n) => mem.set(`dn:practice:corrupt${n}`, 'earlier' + n)); mem.set('dn:practice', raw);
+  const q2 = await load('practice');
+  ok(q2.getDraft('c/good') === 'keep me' && q2.practice.state === 'locked' && !q2.setDraft('c/good', 'x') && mem.get('dn:practice') === raw, 'with no room for a copy the good records are shown and nothing is written');
+  mem.clear(); mem.set('deepnotes:practice:v1', JSON.stringify({ v: 1, p: { 'c/good': good, 'c/bad': 7 } }));
+  const q3 = await load('practice'); ok(q3.getDraft('c/good') === 'keep me' && !q3.practice.get().p['c/bad'] && !!mem.get('dn:practice:corrupt'), 'the same for data of the first release');
+
+  mem.clear(); const p = await load('progress'); const seen = []; p.progress.subscribe((deferred) => seen.push(!!deferred));
+  p.setScroll('a', 0.5); p.addActive(5); p.setDone('a', true);
+  ok(seen.join() === 'true,true,false', 'subscribers can tell batched changes (scroll, time) from the others');
+  p.progress.flush();
+}
+{
+  mem.clear(); const lib = await load('backup');
+  const sub = (ts, code) => ({ ts, verdict: 'Accepted', passed: 1, total: 1, ms: 1, code });
+  const kept = (text, stdin) => ({ ts: 1, text, why: 'reset', ...(stdin === undefined ? {} : { stdin }) });
+  const practice = (rec) => ({ practice: { p: { p1: rec } } });
+  const lost = (here, file) => lib.preview(here, file).onlyHere.code;
+  const full = { draft: 'd', subs: [sub(1, 's')], kept: [kept('k')] };
+  ok(lost(practice(full), practice(full)) === 0, 'replacing with the same work removes nothing');
+  ok(lost(practice(full), practice({ ...full, draft: 'other' })) === 1, 'a draft that is not in the file counts, though both have the problem');
+  ok(lost(practice(full), practice({ ...full, subs: [sub(2, 't')] })) === 1, 'so does a submission');
+  ok(lost(practice(full), practice({ draft: 'd', subs: [sub(1, 's')] })) === 1, 'and a kept version');
+  ok(lost(practice(full), practice({ draft: 'x', subs: [sub(1, 's'), sub(2, 'd')], kept: [kept('k')] })) === 0, 'work that the file holds in another place is not lost');
+  ok(lost(practice(full), { playground: { code: 'z', stdin: '', example: 0 } }) === 0, 'a part the file does not have is left alone');
+  const pg = (code, stdin, more = []) => ({ playground: { code, stdin, example: 0, kept: more } });
+  ok(lost(pg('a', '1'), pg('a', '2')) === 1 && lost(pg('a', '1', [kept('b', '')]), pg('a', '1')) === 1 && lost(pg('a', '1'), pg('b', '', [kept('a', '1')])) === 0, 'the playground is compared with its input and kept programs');
+}
+{
+  // just enough of IndexedDB for one object store
+  const rows = new Map(); let next = 1, broken = false;
+  globalThis.indexedDB = { open() {
+    const open = {};
+    const transaction = () => {
+      const tx = { objectStore: () => os }; let end;
+      const request = (work) => { const r = {}; clearTimeout(end); queueMicrotask(() => { r.result = work(); r.onsuccess?.(); clearTimeout(end); end = setTimeout(() => tx.oncomplete?.(), 0); }); return r; };
+      const os = {
+        getAll: () => request(() => [...rows.values()].map((r) => ({ ...r }))),
+        add: (v) => request(() => { const id = next++; rows.set(id, { ...v, id }); return id; }),
+        put: (v) => request(() => { rows.set(v.id, { ...v }); return v.id; }),
+        delete: (id) => request(() => { rows.delete(id); }),
+        clear: () => request(() => { rows.clear(); }),
+      };
+      return tx;
+    };
+    queueMicrotask(() => { if (broken) { open.error = new Error('broken'); open.onerror?.(); } else { open.result = { transaction, close() {}, createObjectStore() {} }; open.onsuccess?.(); } });
+    return open;
+  } };
+  mem.clear(); const safety = await bundle('safety');
+  const data = (n) => { mem.set('dn:progress', JSON.stringify({ v: 1, data: { done: { ['x' + n]: 1 }, scroll: {}, days: {} } })); changedElsewhere(); };
+  const reasons = async () => (await safety.listCopies()).map((c) => c.reason);
+  const count = async (r) => (await reasons()).filter((x) => x === r).length;
+  data(0); await safety.saveCopy('auto'); await safety.saveCopy('auto');
+  ok((await reasons()).join() === 'auto', 'the same data is not copied twice');
+  ok(await safety.saveCopy('before-erase') && (await reasons()).join() === 'before-erase', 'an identical copy takes the reason that protects it better');
+  await safety.saveCopy('before-import'); await safety.saveCopy('auto');
+  ok((await reasons()).join() === 'before-erase', 'and never a weaker one');
+  const erased = (await safety.listCopies())[0].data;
+  for (let i = 1; i <= 12; i++) { data(i); await safety.saveCopy(i % 2 ? 'before-restore' : 'before-import'); }
+  ok((await safety.listCopies()).some((c) => c.data === erased) && await count('before-erase') === 1, 'later copies of other kinds do not push out the copy made before an erase');
+  ok(await count('before-restore') >= 2 && await count('before-import') >= 2 && (await reasons()).length === 6, 'the newest two of each reason stay, six in all');
+  for (let i = 20; i < 30; i++) { data(i); await safety.saveCopy('auto'); }
+  ok(await count('auto') === 7 && await count('before-erase') === 1, 'seven daily copies, apart from the others');
+  broken = true;
+  let failed = false; try { await safety.listCopies(); } catch { failed = true; }
+  const restore = await safety.restoreCopy(1);
+  ok(failed && !restore.ok && /read/.test(restore.reason) && await safety.saveCopy('before-erase') === false, 'copies that cannot be read are not reported as none');
+  await safety.dailyCopy(); ok(true, 'and the daily copy gives up quietly');
+  delete globalThis.indexedDB;
+}
+{
+  const kb = await bundle('keyboard');
+  const saved = { window: globalThis.window, document: globalThis.document, add: globalThis.addEventListener };
+  const vv = { height: 800, scale: 1, addEventListener() {} }, classes = new Set(), props = {};
+  const classList = { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) };
+  globalThis.window = { visualViewport: vv }; globalThis.addEventListener = () => {};
+  globalThis.document = { querySelector: () => null, addEventListener() {}, body: { classList }, activeElement: { matches: () => true } };
+  Object.assign(globalThis, { innerWidth: 400, innerHeight: 800, scrollY: 0 });
+  const fit = kb.watchKeyboard({ classList, style: { setProperty: (k, v) => (props[k] = v) } }, { matches: true });
+  Object.assign(vv, { height: 400, scale: 2 }); fit();
+  ok(props['--pp-h'] === '800px' && !classes.has('kb-open'), 'pinch zoom does not shrink the problem screen');
+  Object.assign(vv, { height: 450, scale: 1 }); fit();
+  ok(props['--pp-h'] === '450px' && classes.has('kb-open'), 'the on-screen keyboard still does');
+  globalThis.window = saved.window; globalThis.document = saved.document; globalThis.addEventListener = saved.add;
+}
+{
+  const t = await bundle('tabs');
+  let keydown, focused;
+  const tab = (name) => ({ name, hidden: false, tabIndex: 0, attrs: {}, classList: { toggle() {} }, setAttribute(k, v) { this.attrs[k] = v; }, focus() { focused = name; }, click() { t.selectTab(tabs, (b) => b === this); } });
+  const tabs = ['a', 'b', 'c'].map(tab);
+  t.arrowKeys({ addEventListener: (_, f) => (keydown = f), querySelectorAll: () => tabs });
+  t.selectTab(tabs, (b) => b.name === 'a');
+  ok(tabs.map((b) => b.tabIndex).join() === '0,-1,-1' && tabs[0].attrs['aria-selected'] === 'true', 'only the chosen tab is in the Tab order');
+  const press = (key, from) => { let stopped = false; keydown({ key, target: tabs[from], preventDefault: () => (stopped = true) }); return stopped; };
+  ok(press('ArrowRight', 0) && focused === 'b' && tabs[1].tabIndex === 0, 'Right goes to the next tab and chooses it');
+  press('ArrowLeft', 0); ok(focused === 'c', 'Left wraps around'); press('Home', 2); ok(focused === 'a', 'Home'); press('End', 0); ok(focused === 'c', 'End');
+  ok(!press('ArrowDown', 0) && !press('a', 0), 'other keys are left alone');
+}
+{
+  const stubs = { name: 'stubs', setup(b) {
+    b.onResolve({ filter: /^v86$|\?url$|^\.\/download$/ }, (a) => ({ path: a.path, namespace: 'stub' }));
+    b.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({ loader: 'js', contents: a.path === 'v86'
+      ? 'export class V86 { constructor(o) { this.o = o; globalThis.__emu = this; void o.wasm_fn({}).then(() => this.ready?.()); } add_listener(n, f) { if (n === "emulator-ready") this.ready = f; } destroy() { this.destroyed = true; } serial0_send() {} serial_send_bytes() {} }'
+      : a.path === './download' ? 'export const download = async () => new ArrayBuffer(0);' : 'export default "v86.wasm";' }));
+  } };
+  const engine = await bundle('terminal-engine', { plugins: [stubs] });
+  const files = (wasm) => ({ wasm, bios: new ArrayBuffer(0), vga: new ArrayBuffer(0), kernel: new ArrayBuffer(0), labs: new ArrayBuffer(0) });
+  let error;
+  const t0 = Date.now();
+  await Promise.race([engine.startEngine(files({ not: 'a module' }), () => {}).catch((e) => (error = e)), new Promise((r) => setTimeout(r, 2000))]);
+  await settle();
+  ok(/could not start the emulator/.test(error?.message) && Date.now() - t0 < 1500 && globalThis.__emu.destroyed === true, 'an emulator core that cannot start fails at once and is destroyed');
+  const empty = await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
+  const started = await engine.startEngine(files(empty), () => {});
+  ok(typeof started.send === 'function' && !globalThis.__emu.destroyed, 'and one that starts is handed out');
 }
 process.exit(bad ? 1 : 0);

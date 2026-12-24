@@ -14,7 +14,7 @@ const n = (d: string) => problems.filter((p) => p.difficulty === d).length;
   <div class="page" data-pl>
     <header class="page-head">
       <h1>Problems</h1>
-      <p class="lead">{problems.length} problems that go with the lessons. Write your answer, press Run, and the tests are checked right here. Your code is saved.</p>
+      <p class="lead"><span data-pl-total>{problems.length}</span> <span data-pl-noun>problems that go</span> with the lessons. Write your answer, press Run, and the tests are checked right here. Your code is saved.</p>
     </header>
     <PracticeNav current="problems" />
 
@@ -28,10 +28,12 @@ const n = (d: string) => problems.filter((p) => p.difficulty === d).length;
       </dl>
     </section>
 
-    <p class="tip for-new"><Icon name="target" size={16} /> <span>New here? Pick <b>Easy</b> below and start with problem 1. Every problem has hints, and the Solution tab explains the answer.</span></p>
+    <p class="tip for-new"><Icon name="target" size={16} /> <span>New here? Filter to <b>Easy</b> and start with the first problem. Every problem has hints, and the Solution tab explains the answer.</span></p>
 
     <div class="filters">
       <input class="input" type="search" placeholder="Search problems" aria-label="Search problems" data-pl-q />
+      <button class="btn filters-toggle" type="button" data-pl-toggle aria-expanded="false" aria-controls="pl-panel">Filters<span data-pl-count></span></button>
+      <div class="filters-panel" id="pl-panel" data-pl-panel>
       <div class="chips" role="group" aria-label="Topic"><button class="chip on" type="button" data-pl-track="">All topics</button>{tracks.map((t) => <button class="chip" type="button" data-pl-track={t}>{TRACKS[t].short}</button>)}</div>
       <div class="chips" role="group" aria-label="Difficulty"><button class="chip on" type="button" data-pl-diff="">Any level</button>{['Easy', 'Medium', 'Hard'].map((d) => <button class="chip" type="button" data-pl-diff={d}>{d}</button>)}</div>
       <details class="more-filters" data-pl-more>
@@ -44,8 +46,10 @@ const n = (d: string) => problems.filter((p) => p.difficulty === d).length;
           </label>
         </div>
       </details>
+      </div>
     </div>
 
+    <p class="filtered" data-pl-active hidden><span data-pl-label role="status"></span> <button class="link" type="button" data-pl-clear>Clear</button></p>
     <ol class="list">{problems.map((p, i) => <ProblemRow problem={p} num={i + 1} />)}</ol>
     <p class="empty" data-pl-empty hidden>No problem matches these filters.</p>
     <p class="muted foot-note">Progress and code stay on this device. <a href={url('/you/')}>Back up or move them</a> from the You page.</p>

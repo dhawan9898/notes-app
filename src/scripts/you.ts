@@ -41,8 +41,10 @@ let incoming: Backup | null = null;
 $('[data-import]')?.addEventListener('click', () => file?.click());
 file?.addEventListener('change', async () => {
   const f = file.files?.[0]; if (!f) return;
-  const r = readBackup(await f.text());
-  file.value = '';
+  let r: ReturnType<typeof readBackup>;
+  try { r = readBackup(await f.text()); }
+  catch { toast('Could not read that file. Choose it again, or copy it to this device first.', undefined, 9000); return; }
+  finally { file.value = ''; }                       // so that choosing the same file again is noticed
   if (!r.ok) { toast(r.reason, undefined, 9000); return; }
   incoming = r.data;
   const p = preview(snapshot(), r.data), line = (text: string) => `<li>${esc(text)}</li>`;
@@ -78,7 +80,10 @@ $('[data-reset]')?.addEventListener('click', async () => {
 /* ---------- safety copies ---------- */
 const box = $('[data-copies]')!, none = $('[data-copies-empty]')!, wipe = $<HTMLButtonElement>('[data-copies-delete]')!;
 async function copies() {
-  const list = await listCopies();
+  let list: Awaited<ReturnType<typeof listCopies>> = [], failed = false;
+  try { list = await listCopies(); } catch { failed = true; }
+  // not being able to look is not the same as there being none
+  none.textContent = failed ? 'Could not read the safety copies on this device. Reload the page to try again.' : 'No copies yet.';
   none.hidden = list.length > 0; wipe.hidden = !list.length;
   box.innerHTML = list.map((c) => `<li><div><strong>${esc(REASONS[c.reason] ?? 'Copy')}</strong><span>${esc(day(c.ts))} · ${esc(c.summary)}</span></div><button type="button" class="mini" data-copy="${Number(c.id)}">Restore</button></li>`).join('');
 }

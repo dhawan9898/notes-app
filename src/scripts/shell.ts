@@ -114,9 +114,13 @@ addEventListener('keydown', (e) => {
 (window as unknown as { dnBack: () => boolean }).dnBack = closeTopSheet;
 
 /* ---------- storage warning (private mode, full disk, data from a newer version) ---------- */
-window.addEventListener('dn:storage-error', (e) => toast((e as CustomEvent<{ locked?: string }>).detail?.locked
-  ? 'Saved data from a newer version of DeepNotes is here, so changes are not being saved. Reload the page or update the app.'
-  : 'Your browser is not letting this site save data. Progress will be lost when you close the page.', undefined, 9000));
+window.addEventListener('dn:storage-error', (e) => {
+  const locked = (e as CustomEvent<{ locked?: string }>).detail?.locked;
+  toast(locked === 'newer' ? 'Saved data from a newer version of DeepNotes is here, so changes are not being saved. Reload the page or update the app.'
+    : locked ? 'Some saved data cannot be read or copied, so changes are not being saved. It is left untouched.'
+    : 'Your browser is not letting this site save data. Progress will be lost when you close the page.', undefined, 9000);
+});
+window.addEventListener('dn:storage-repaired', () => toast('Some saved entries were damaged and are left out. A full copy of the data was kept.', { label: 'Details', run: () => go(href('/you/')) }, 12000));
 
 /* ---------- a safety copy of the reader's data on each day the site is used, once the page is idle ---------- */
 function dailyCopy() {
