@@ -154,7 +154,7 @@ test.describe('reading on a phone', () => {
     await page.goto(LESSON);
     await page.locator('[data-open-contents]').tap();
     const sheet = page.locator('[data-contents]'), head = sheet.locator('.sheet-head');
-    await page.waitForTimeout(600);
+    await sheet.evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));      // its spring passes the resting place before it settles
     const drag = async (by: number, steps: number) => {
       const b = (await head.boundingBox())!;
       await page.mouse.move(b.x + 40, b.y + 30); await page.mouse.down();
