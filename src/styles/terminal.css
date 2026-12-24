@@ -21,7 +21,7 @@
 
   /* the workspace (body.term-full, set by terminal.ts): the card covers what is visible. --pp-h follows the on-screen keyboard */
   body.term-full { overflow: hidden; padding-bottom: 0; } body.term-full :is(.topbar, .dock, .footer) { display: none; } body.term-full::after { display: none; }
-  body.term-full .term-card { position: fixed; inset: 0 0 auto; z-index: 70; height: var(--pp-h, 100dvh); margin: 0; border-radius: 0; padding: var(--safe-t) var(--safe-r) 0 var(--safe-l); background: var(--surface); }
+  body.term-full .term-card { position: fixed; inset: 0 0 auto; z-index: 70; height: var(--pp-h, 100dvh); margin: 0; border-radius: 0; padding: var(--safe-t) var(--safe-r) 0 var(--safe-l); background: var(--solid); }
   .term-full .term-bar { flex: none; gap: var(--s1); padding: var(--s1) var(--s2); } .term-full .term-dot { margin: 0 var(--s1); flex: none; } .term-full .term-close { display: inline-grid; }
   .term-full .term-screen { flex: 1; height: auto; min-height: 0; }
   .term-full .term-keys { flex: none; padding-bottom: calc(0.4rem + var(--safe-b)); } .term-full.kb-open .term-keys { padding-bottom: 0.4rem; }

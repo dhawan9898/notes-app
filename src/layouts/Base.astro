@@ -26,9 +26,10 @@ const navTypes = `(function () {
   var base = document.querySelector('meta[name="dn-base"]').content, tabs = ['', 'learn', 'practice', 'you'];
   var parts = function (u) { var p = new URL(u, location.href).pathname.replace(/index\\.html$/, ''); return p.slice(p.indexOf(base) === 0 ? base.length : 1).split('/').filter(Boolean); };
   addEventListener('pagereveal', function (e) {
-    var vt = e.viewTransition, a = window.navigation && navigation.activation;
-    if (!vt) return;
-    if (document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return vt.skipTransition();
+    var vt = e.viewTransition, a = window.navigation && navigation.activation, h = document.documentElement, done = function () { delete h.dataset.vt; };
+    if (!vt) return done();
+    h.dataset.vt = ''; vt.finished.then(done, done);
+    if (h.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return vt.skipTransition();
     if (!a || !a.from || !a.from.url || !vt.types) return;
     var f = parts(a.from.url), t = parts(a.entry.url), hint = {};
     try { hint = JSON.parse(sessionStorage.getItem('dn:nav') || '{}'); sessionStorage.removeItem('dn:nav'); } catch (x) {}
@@ -91,8 +92,10 @@ const navTypes = `(function () {
         </nav>
         <span class="grow"></span>
         {nav !== 'start' && !back && <a class="top-cta for-new" href={url('/start/')}>Get started</a>}
+        <span class="top-tools">
         <a class="icon-btn" href={url('/search/')} data-search-open aria-label="Search" title="Search  ( / )"><Icon name="search" /></a>
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark theme" title="Theme"><Icon name="sun" class="i-sun" /><Icon name="moon" class="i-moon" /></button>
+        </span>
       </div>
     </header>
 
@@ -106,7 +109,7 @@ const navTypes = `(function () {
     </footer>
 
     <slot name="dock">
-      <nav class="dock tabbar" aria-label="Primary">
+      <nav class="dock tabbar" aria-label="Primary" data-lens>
         {TABS.map((t) => <a href={url(t.href)} aria-current={nav === t.id ? 'page' : undefined}>{nav === t.id && <span class="tab-pill" aria-hidden="true"></span>}<Icon name={t.icon} size={23} /><span>{t.label}</span></a>)}
       </nav>
     </slot>

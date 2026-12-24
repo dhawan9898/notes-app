@@ -23,7 +23,7 @@ The automated gates (`npm run check`, build, `check:dist`, `test:ui`, `starters`
 - [ ] Source links alive (`python3 scripts/check-links.py`).
 
 ## Look, motion and onboarding
-- [ ] On a mid-range Android phone: a long topic page and the glossary scroll smoothly; the three looks are readable in light and dark; You → Bars and sheets → Solid removes all translucency.
+- [ ] On a mid-range Android phone, with the glass on: a long topic page and the glossary scroll smoothly; the three looks are readable in light and dark; You → Material → Solid removes all translucency.
 - [ ] Android Back closes the search sheet, Contents and the full-screen terminal before it leaves the page; dragging a sheet down closes it.
 - [ ] Page transitions (View Transitions) slide between tabs, a tapped lesson grows into its header, and the tab pill slides between tabs in Chrome and the Android WebView; with reduce-motion on, pages switch instantly.
 - [ ] Get started (`/start/`): answering both questions shows a plan; following it makes Home show "Your first lesson" and the plan line.

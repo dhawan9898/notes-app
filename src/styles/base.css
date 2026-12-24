@@ -1,8 +1,14 @@
 /* Reset, typography, form controls, code colors and the transitions between pages. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topbar) + 1rem); background: var(--bg); }
-body { margin: 0; padding-inline: var(--safe-l) var(--safe-r); min-height: 100dvh; display: flex; flex-direction: column; font: 400 1rem/1.55 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
-main { flex: 1; min-width: 0; view-transition-name: page; }
+body { margin: 0; padding-inline: var(--safe-l) var(--safe-r); min-height: 100dvh; display: flex; flex-direction: column; font: 400 1rem/1.55 var(--font); color: var(--text); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
+/* the light behind the glass: three soft pools of the page's own color. They drift with the scroll, not with time, so that a page at
+   rest costs nothing; the surfaces over them need no blur of their own, because the light is already smooth */
+body::before { content: ''; position: fixed; z-index: -1; inset: -12vmax -8vmax; pointer-events: none; will-change: transform; background: radial-gradient(46vmax 40vmax at 82% 12%, var(--light-1), transparent), radial-gradient(44vmax 46vmax at 4% 52%, var(--light-2), transparent), radial-gradient(50vmax 40vmax at 88% 98%, var(--light-3), transparent); }
+html[data-glass='solid'] body::before { display: none; } @media (prefers-reduced-transparency: reduce) { body::before { display: none; } } @media print { body::before { display: none; } }
+@supports (animation-timeline: scroll()) { @media (prefers-reduced-motion: no-preference) { html:not([data-motion='reduce']) body::before { animation: drift linear both; animation-timeline: scroll(root); } } }
+@keyframes drift { to { transform: translate3d(-5vmax, -10vmax, 0) scale(1.06); } }
+main { flex: 1; min-width: 0; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; text-wrap: balance; }
 h1 { font-size: clamp(1.95rem, 1.4rem + 2.2vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.08; }
 h2 { font-size: 1.375rem; } h3 { font-size: 1.125rem; }
@@ -43,7 +49,7 @@ pre.astro-code { background: var(--code-bg); color: var(--text); }
 :root[data-theme='dark'] .tk-c { color: #98a2ad; } :root[data-theme='dark'] .tk-p, :root[data-theme='dark'] .tk-f { color: #d2a8ff; }
 
 /* form controls */
-.input, .select select, .search-input { width: 100%; min-height: 2.75rem; font-size: 1rem; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r2); padding: 0.6rem 0.9rem; outline: none; transition: border-color var(--t2), box-shadow var(--t2); }
+.input, .select select, .search-input { width: 100%; min-height: 2.75rem; font-size: 1rem; background-color: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r2); padding: 0.6rem 0.9rem; outline: none; transition: border-color var(--t2), box-shadow var(--t2); }
 .input:focus, .select select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .input::placeholder, .search-input::placeholder { color: var(--muted); opacity: 1; }
 textarea.input { resize: vertical; font-family: var(--mono); font-size: 0.9rem; }
@@ -55,33 +61,45 @@ textarea.input { resize: vertical; font-family: var(--mono); font-size: 0.9rem; 
    types: next / prev (sideways: tabs, next lesson), in / out (deeper, back up) and "morph" when the tapped card grows into the page's
    header (view-transition-names "hero" and "hero-title"). Only opacity and transform are animated. The opt-in is in Base.astro. */
 ::view-transition { pointer-events: none; }
-::view-transition-group(*) { animation-duration: var(--t3); animation-timing-function: var(--ease); }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* what moves on its own is named only while a page changes (data-vt on <html>, set by Base.astro and shell.ts): a named element cuts the glass
+   inside it off from the page, and its blur then shows nothing. For the same reason each piece of glass in the top bar has its own name */
+html[data-vt] main { view-transition-name: page; } html[data-vt] .page > .seg { view-transition-name: sections; }
+html[data-vt] .brand { view-transition-name: brand; } html[data-vt] .top-back { view-transition-name: top-back; } html[data-vt][data-past] .top-title { view-transition-name: top-title; } html[data-vt] .topnav { view-transition-name: topnav; } html[data-vt] .top-tools { view-transition-name: top-tools; } html[data-vt] .top-cta { view-transition-name: top-cta; }
+/* inside the picture of a page that is taken for the transition, glass has nothing to blur, and Chromium leaves it out */
+html[data-vt] main :is(.toolbar, .alpha) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-vt] .dock { view-transition-name: dock; } html[data-vt] .nav-pill { view-transition-name: nav-pill; } html[data-vt] .tab-pill { view-transition-name: tab-pill; } html[data-vt] .seg-pill { view-transition-name: seg-pill; }
+::view-transition-group(*) { animation-duration: var(--t4); animation-timing-function: var(--fluid); }
+/* the light flows from one page's color to the next one's */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--t4); }
 ::view-transition-group(page) { overflow: clip; animation: none; }
-::view-transition-old(page) { animation: vt-fade-out 0.16s var(--ease) both; }
-::view-transition-new(page) { animation: vt-fade-in 0.32s var(--ease) both; }
+::view-transition-old(page) { animation: vt-fade-out 0.2s var(--ease) both; }
+::view-transition-new(page) { animation: vt-fade-in 0.4s var(--ease) both; }
 html:active-view-transition-type(next) { --vt-x: 1; } html:active-view-transition-type(prev) { --vt-x: -1; }
-html:active-view-transition-type(next, prev)::view-transition-old(page) { animation: vt-side-out 0.22s var(--ease) both; }
-html:active-view-transition-type(next, prev)::view-transition-new(page) { animation: vt-side-in var(--t3) var(--ease) both; }
-html:active-view-transition-type(in)::view-transition-old(page) { animation: vt-sink 0.26s var(--ease) both; }
-html:active-view-transition-type(in)::view-transition-new(page) { animation: vt-lift var(--t3) var(--ease) both; }
-html:active-view-transition-type(out)::view-transition-old(page) { animation: vt-drop 0.26s var(--ease) both; }
-html:active-view-transition-type(out)::view-transition-new(page) { animation: vt-grow var(--t3) var(--ease) both; }
+html:active-view-transition-type(next, prev)::view-transition-old(page) { animation: vt-side-out 0.5s var(--fluid) both, vt-fade-out 0.2s ease-out both; }
+html:active-view-transition-type(next, prev)::view-transition-new(page) { animation: vt-side-in var(--t4) var(--fluid) both, vt-fade-in 0.3s ease-out both; }
+html:active-view-transition-type(in)::view-transition-old(page) { animation: vt-sink 0.5s var(--fluid) both, vt-fade-out 0.24s ease-out both; }
+html:active-view-transition-type(in)::view-transition-new(page) { animation: vt-lift var(--t4) var(--fluid) both, vt-fade-in 0.32s ease-out both; }
+html:active-view-transition-type(out)::view-transition-old(page) { animation: vt-drop 0.5s var(--fluid) both, vt-fade-out 0.2s ease-out both; }
+html:active-view-transition-type(out)::view-transition-new(page) { animation: vt-grow var(--t4) var(--fluid) both, vt-fade-in 0.32s ease-out both; }
 @keyframes vt-fade-out { to { opacity: 0; } } @keyframes vt-fade-in { from { opacity: 0; } }
-@keyframes vt-side-out { to { opacity: 0; transform: translateX(calc(var(--vt-x, 1) * -6%)); } } @keyframes vt-side-in { from { opacity: 0; transform: translateX(calc(var(--vt-x, 1) * 14%)); } }
-@keyframes vt-sink { to { opacity: 0; transform: scale(0.97); } } @keyframes vt-lift { from { opacity: 0; transform: translateY(6%); } }
-@keyframes vt-drop { to { opacity: 0; transform: translateY(6%); } } @keyframes vt-grow { from { opacity: 0; transform: scale(0.97); } }
+@keyframes vt-side-out { to { transform: translateX(calc(var(--vt-x, 1) * max(-14vw, -7rem))); } } @keyframes vt-side-in { from { transform: translateX(calc(var(--vt-x, 1) * min(24vw, 12rem))); } }
+@keyframes vt-sink { to { transform: scale(0.94); } } @keyframes vt-lift { from { transform: translateY(3.5rem) scale(0.985); } }
+@keyframes vt-drop { to { transform: translateY(3.5rem) scale(0.985); } } @keyframes vt-grow { from { transform: scale(0.94); } }
 /* the card that becomes the header: its color stretches, its title travels */
-::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: fill; }
+::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: fill; animation-duration: 0.16s; }
 ::view-transition-old(hero-title), ::view-transition-new(hero-title) { height: 100%; width: auto; object-fit: cover; object-position: left top; }
 /* the bars stay put; only what is inside them changes */
-::view-transition-group(topbar), ::view-transition-group(dock) { z-index: 10; }
+::view-transition-group(brand), ::view-transition-group(top-back), ::view-transition-group(top-title), ::view-transition-group(topnav), ::view-transition-group(top-tools), ::view-transition-group(top-cta), ::view-transition-group(sections), ::view-transition-group(dock) { z-index: 10; }
+::view-transition-group(top-back), ::view-transition-group(top-title), ::view-transition-group(topnav), ::view-transition-group(top-tools) { border-radius: var(--pill); }
 ::view-transition-old(dock), ::view-transition-new(dock) { height: 100%; }
-::view-transition-group(nav-pill), ::view-transition-group(tab-pill) { z-index: 11; animation-timing-function: var(--spring); }
-html[data-motion='reduce']::view-transition-group(*), html[data-motion='reduce']::view-transition-old(*), html[data-motion='reduce']::view-transition-new(*) { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+::view-transition-group(dock) { border-radius: min(var(--pill), calc(var(--dock-h) / 2)); }
+::view-transition-group(nav-pill), ::view-transition-group(tab-pill), ::view-transition-group(seg-pill) { z-index: 11; animation-timing-function: var(--gel); }
+/* a drop of glass stretches while it travels */
+::view-transition-image-pair(nav-pill), ::view-transition-image-pair(tab-pill), ::view-transition-image-pair(seg-pill) { animation: stretch var(--t4) var(--ease) both; }
+@keyframes stretch { 30% { transform: scale(1.22, 0.86); } 65% { transform: scale(0.95, 1.04); } }
+html[data-motion='reduce']::view-transition-group(*), html[data-motion='reduce']::view-transition-image-pair(*), html[data-motion='reduce']::view-transition-old(*), html[data-motion='reduce']::view-transition-new(*) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 /* theme and look: the new colors open in a circle from the control that was tapped (shell.ts) */
-html:active-view-transition-type(reveal) main, html:active-view-transition-type(reveal) .topbar, html:active-view-transition-type(reveal) .dock, html:active-view-transition-type(reveal) :is(.nav-pill, .tab-pill) { view-transition-name: none; }
-html:active-view-transition-type(reveal)::view-transition-new(root) { animation: vt-reveal 0.55s var(--ease) both; }
+html:active-view-transition-type(reveal)::view-transition-old(root) { animation: none; } html:active-view-transition-type(reveal)::view-transition-new(root) { mix-blend-mode: normal; animation: vt-reveal 0.75s var(--ease) both; }
 @keyframes vt-reveal { from { clip-path: circle(0 at var(--rx, 50%) var(--ry, 0)); } to { clip-path: circle(150vmax at var(--rx, 50%) var(--ry, 0)); } }

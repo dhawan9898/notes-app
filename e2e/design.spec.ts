@@ -22,31 +22,62 @@ test('a look is applied at once, kept on other pages, and set before the first p
   expect(await page.evaluate(() => (window as unknown as { first?: string }).first)).toBe('bench');
 });
 
-test('text is readable in every look and theme', async ({ page }) => {
-  await page.goto('./');
-  const low = await page.evaluate(() => {
-    const root = document.documentElement, probe = document.createElement('i'), found: string[] = [];
-    document.body.append(probe);
-    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-    const rgb = (token: string) => { probe.style.color = token.startsWith('--') ? `var(${token})` : token; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(probe).color; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)); };
-    const lum = (c: number[]) => { const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-    const ratio = (a: string, b: string) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    probe.style.transition = 'none';
-    for (const look of ['petrol', 'bench', 'blackout']) for (const theme of ['light', 'dark']) {
-      root.dataset.look = look; root.dataset.theme = theme;
-      const pairs = ['--text', '--muted', '--ok', '--warn', '--bad', '--t-c', '--t-dsa', '--t-linux', '--t-net'].flatMap((t) => ['--bg', '--surface'].map((b) => [t, b]));
-      pairs.push(['--text', '--surface-2'], ['--muted', '--surface-2'], ['--text', '--code-bg'], ['--on-mark', '--ok'], ['--on-mark', '--bad'], ...['c', 'dsa', 'linux', 'net'].map((t) => ['--on-field', `--f-${t}`]));
-      // labels on their own soft tint
-      for (const t of ['--ok', '--warn', '--bad', '--t-c', '--t-dsa', '--t-linux', '--t-net']) for (const b of ['--bg', '--surface']) pairs.push([t, `color-mix(in srgb, var(${t}) 15%, var(${b}))`]);
-      for (const [t, b] of pairs) { const r = ratio(t, b); if (r < 4.5) found.push(`${look} ${theme}: ${t} on ${b} is ${r.toFixed(2)}`); }
+// Glass has no single background, so this measures the picture itself: what is drawn behind each piece of text, against the text's color.
+// 4.5 for text, 3 for large text (WCAG AA). The darkest and lightest 2 % behind it are left out: single pixels of what lies under the glass.
+async function unreadable(page: Page) {
+  const texts = await page.evaluate(() => {
+    const out: { x: number; y: number; w: number; h: number; c: string; big: boolean; t: string }[] = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const docks = Array.from(document.querySelectorAll<HTMLElement>('.dock, .topbar, .toolbar, .alpha')), open = document.querySelector('dialog[open]');
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const e = n.parentElement!; if (!n.textContent!.trim() || e.closest('.sr-only, .skip, option, script, style, [hidden], .cm-editor, .xterm') || (open && !open.contains(e))) continue;
+      const within = open?.getBoundingClientRect();
+      const s = getComputedStyle(e); if (!e.checkVisibility({ visibilityProperty: true })) continue;
+      let o = 1; for (let p: HTMLElement | null = e; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity); if (o < 0.99) continue;     // arriving, or switched off
+      const r = document.createRange(); r.selectNodeContents(n); const b = r.getClientRects()[0]; if (!b || b.width < 4 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > (within?.bottom ?? innerHeight)) continue;
+      if (!e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) && !document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.contains(e)) continue;     // covered
+      if (docks.some((d) => !d.contains(e) && d.getBoundingClientRect().top - 60 < b.bottom && d.getBoundingClientRect().bottom + 24 > b.top)) continue;                     // fading out under a bar
+      const px = parseFloat(s.fontSize); out.push({ x: b.left, y: b.top, w: b.width, h: b.height, c: s.color, big: px >= 24 || (px >= 18.6 && Number(s.fontWeight) >= 600), t: n.textContent!.trim().slice(0, 24) });
     }
-    return found;
+    return out;
   });
-  expect(low).toEqual([]);
-});
+  const style = await page.addStyleTag({ content: '*, *::before, *::after { color: transparent !important; caret-color: transparent !important; text-decoration-color: transparent !important; transition: none !important; } :is(body, dialog) :is(svg, .check::before, .state, .thumb.none) { opacity: 0 !important; }' });
+  const shot = (await page.screenshot({ scale: 'css' })).toString('base64');
+  await style.evaluate((e) => (e as HTMLElement).remove());
+  return page.evaluate(async ({ texts, shot }) => {
+    const img = new Image(); img.src = `data:image/png;base64,${shot}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0);
+    const p = document.createElement('canvas').getContext('2d')!; const lum = (r: number, gr: number, b: number) => { const f = (v: number) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(b); };
+    return texts.flatMap((t) => {
+      p.clearRect(0, 0, 1, 1); p.fillStyle = t.c; p.fillRect(0, 0, 1, 1); const [r, gr, b, a] = p.getImageData(0, 0, 1, 1).data; if (a < 250) return [];
+      const d = g.getImageData(Math.floor(t.x), Math.floor(t.y), Math.max(1, Math.round(t.w)), Math.max(1, Math.round(t.h))).data, l: number[] = []; for (let i = 0; i < d.length; i += 4) l.push(lum(d[i], d[i + 1], d[i + 2])); l.sort((x, y) => x - y);
+      const own = lum(r, gr, b), worst = Math.min(...[l[Math.floor(l.length * 0.02)], l[Math.floor(l.length * 0.98)]].map((v) => (Math.max(v, own) + 0.05) / (Math.min(v, own) + 0.05)));
+      return worst < (t.big ? 3 : 4.5) ? [`"${t.t}" ${worst.toFixed(2)}`] : [];
+    });
+  }, { texts, shot });
+}
+
+for (const look of ['petrol', 'bench', 'blackout']) for (const theme of ['light', 'dark']) {
+  test(`text on glass is readable: ${look}, ${theme}`, async ({ page }) => {
+    test.slow();                                                              // some thirty screenshots
+    await settings(page, { look, theme, motion: 'reduce' });
+    const found: string[] = [];
+    for (const path of ['./', './c/', './linux/', './networking/', LESSON, './practice/', './practice/labs/', './practice/c/popcount/', './you/', './glossary/']) {
+      await page.goto(path);
+      const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      for (const y of [0, 420, end].filter((v, i, all) => v <= end && all.indexOf(v) === i)) {
+        await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(60);
+        found.push(...(await unreadable(page)).map((f) => `${path} at ${y}: ${f}`));
+      }
+    }
+    await page.goto('./learn/'); await page.keyboard.press('/'); await page.locator('[data-search-sheet] [data-search-input]').fill('pointer'); await page.locator('.result').first().waitFor();
+    found.push(...(await unreadable(page)).map((f) => `search sheet: ${f}`));
+    expect([...new Set(found)]).toEqual([]);
+  });
+}
 
 test('everything that can be tapped is at least 44 px high on a phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone only');
+  await settings(page, { motion: 'reduce' });                               // surfaces are a little smaller while they arrive
   const small: string[] = [];
   for (const path of ['./', './learn/', './c/', LESSON, './practice/', './practice/labs/', './practice/playground/', './practice/c/popcount/', './you/', './search/', './glossary/', './start/']) {
     await page.goto(path);
@@ -123,7 +154,7 @@ test.describe('reading on a phone', () => {
     await page.goto(LESSON);
     await page.locator('[data-open-contents]').tap();
     const sheet = page.locator('[data-contents]'), head = sheet.locator('.sheet-head');
-    await page.waitForTimeout(600);
+    await sheet.evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));      // its spring passes the resting place before it settles
     const drag = async (by: number, steps: number) => {
       const b = (await head.boundingBox())!;
       await page.mouse.move(b.x + 40, b.y + 30); await page.mouse.down();
@@ -338,5 +369,90 @@ const at = async (page: Page, path: string, insets: Record<'t' | 'r' | 'b' | 'l'
       const band = page.locator('.band');
       if (await band.count()) { const b = (await band.boundingBox())!; expect([b.x, b.width]).toEqual([0, 839]); }
     }
+  });
+});
+
+test.describe('liquid glass', () => {
+  test('the bottom bar bends what passes behind it, and "Solid" turns all glass off', async ({ page, isMobile }) => {
+    await page.goto('./you/');
+    const dock = page.locator('.dock'), alpha = () => page.locator('.card').first().evaluate((e) => { const c = document.createElement('canvas').getContext('2d')!; c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data[3]; });
+    await expect.poll(alpha).toBeLessThan(200);
+    if (isMobile) await expect.poll(() => dock.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('url(');
+    await page.locator('[data-set="glass"][data-value="solid"]').click();
+    await expect.poll(alpha).toBe(255);
+    if (isMobile) await expect.poll(() => dock.evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none');
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').display)).toBe('none');
+  });
+
+  test('floating glass blurs the text that passes under it, also after a page change', async ({ page, isMobile }) => {
+    // the average step (x1000) between neighboring pixels at the top left of the emptied, unfilled bar. At the bottom and right headless Chromium
+    // lets a backdrop blur fade out, on any page (seen with a plain fixed bar over plain text)
+    const step = async (sel: string, css = '') => {
+      const r = (await page.locator(sel).boundingBox())!, png = (await page.screenshot({ clip: { x: r.x + 32, y: r.y + 2, width: r.width * 0.6, height: r.height * 0.3 }, style: `${sel} > * { visibility: hidden !important; } ${sel} { background: none !important; box-shadow: none !important; } ${css}` })).toString('base64');
+      return page.evaluate(async (src) => {
+        const i = new Image(); i.src = `data:image/png;base64,${src}`; await i.decode();
+        const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d')!; g.drawImage(i, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data; let sum = 0;
+        for (let k = 0; k < d.length - 8; k += 4) if ((k / 4) % c.width < c.width - 1) sum += Math.abs(d[k + 1] - d[k + 5]);
+        return Math.round((sum * 4000) / d.length);
+      }, png);
+    };
+    // compared with the same bar without the blur, at places where text lies under it
+    const blurs = async (sel: string) => {
+      let seen = 0;
+      await page.evaluate(() => scrollTo(0, 880)); await page.waitForTimeout(700);       // the top bar slides away, and the bar moves up with it
+      for (let y = 900; y < 1100; y += 20) {
+        await page.evaluate((to) => scrollTo(0, to), y); await page.waitForTimeout(150);
+        const plain = await step(sel, `${sel} { backdrop-filter: none !important; }`); if (plain < 3000) continue;
+        seen++; expect(await step(sel), `${sel} at ${y}, ${plain} without blur`).toBeLessThan(plain * 0.65);
+      }
+      expect(seen, `text passed under ${sel}`).toBeGreaterThan(0);
+    };
+    await page.goto('./learn/');
+    await page.locator('.track-card').first().click();
+    await page.waitForURL(/\/c\/$/);
+    await expect(page.locator('html[data-vt]')).toHaveCount(0);
+    await blurs('.toolbar');
+    if (!isMobile) return;
+    await page.goto('./glossary/');
+    await blurs('.alpha');
+  });
+
+  test('narrow phones: nothing scrolls sideways, also with large text', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone only');
+    for (const [width, text] of [[360, 'l'], [320, 'm']] as const) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('./you/'); await page.locator(`[data-set="text"][data-value="${text}"]`).click();
+      for (const path of ['./', './learn/', './c/', './practice/', './you/', './search/', './glossary/']) { await page.goto(path); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}, ${text}`).toBe(0); }
+    }
+  });
+
+  test('a device that cannot keep up gets the plain blur', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone only');
+    await page.goto('./glossary/');
+    const filter = () => page.locator('.dock').evaluate((e) => getComputedStyle(e).backdropFilter);
+    await expect.poll(filter).toContain('url(');
+    await page.evaluate(() => { const busy = () => { const t = performance.now(); while (performance.now() - t < 45); requestAnimationFrame(busy); }; busy(); });
+    for (let i = 0; i < 30 && (await filter()).includes('url('); i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(80); }
+    expect(await filter()).toMatch(/^blur\((?!.*url)/);
+    await page.goto('./learn/');
+    await page.waitForTimeout(300);
+    expect(await filter(), 'and keeps it on the next page').not.toContain('url(');
+  });
+
+  test('the drop under the chosen option slides to the next one', async ({ page }) => {
+    await page.goto('./you/');
+    const seg = page.locator('.seg', { has: page.locator('[data-set="text"]') }), thumb = seg.locator('.thumb'), under = async (v: string) => {
+      const a = (await thumb.boundingBox())!, b = (await seg.locator(`[data-value="${v}"]`).boundingBox())!; return Math.abs(a.x - b.x) + Math.abs(a.width - b.width);
+    };
+    await seg.scrollIntoViewIfNeeded();
+    await expect.poll(() => under('m')).toBeLessThan(2);
+    await seg.locator('[data-value="s"]').click();
+    expect(await thumb.evaluate((e) => e.getAnimations().length)).toBe(1);
+    await expect.poll(() => under('s')).toBeLessThan(2);
+    await page.locator('[data-set="motion"][data-value="reduce"]').click();
+    await seg.locator('[data-value="l"]').click();
+    expect(await thumb.evaluate((e) => e.getAnimations().length)).toBe(0);
+    await expect.poll(() => under('l')).toBeLessThan(2);
   });
 });
