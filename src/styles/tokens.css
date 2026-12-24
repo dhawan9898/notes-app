@@ -16,6 +16,7 @@
 
   /* chrome: the top bar and the phone tab bar are floating capsules; --topbar is the space the top chrome takes */
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --bar-h: 3.5rem; --bar-gap: 0.5rem; --topbar: calc(var(--bar-h) + var(--bar-gap) + var(--safe-t));
   --tabbar: 4rem; --tab-gap: 0.625rem; --w-read: 46rem; --w-page: 72rem;
 

@@ -215,7 +215,7 @@ ol.list, ul.list { list-style: none; padding: 0; margin: 0; }
 @media (max-width: 900px) {
   body { padding-bottom: calc(var(--tabbar) + var(--tab-gap) * 2 + var(--safe-b)); }
   .topnav, .footer { display: none; } .brand { margin-right: 0; } .topbar { padding-inline: var(--s2); }
-  .tabbar { position: fixed; left: var(--s3); right: var(--s3); bottom: calc(var(--tab-gap) + var(--safe-b)); z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar); padding: 0 var(--s1); border-radius: var(--pill); background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--shadow-2), var(--glass-glow); view-transition-name: tabbar; }
+  .tabbar { position: fixed; left: calc(var(--s3) + var(--safe-l)); right: calc(var(--s3) + var(--safe-r)); bottom: calc(var(--tab-gap) + var(--safe-b)); z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar); padding: 0 var(--s1); border-radius: var(--pill); background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--shadow-2), var(--glass-glow); view-transition-name: tabbar; }
   .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 0.35rem 0.1rem; border-radius: var(--pill); color: var(--muted); font-size: 0.66rem; font-weight: 600; -webkit-tap-highlight-color: transparent; transition: color var(--t2); }
   .tabbar a:hover { text-decoration: none; } .tabbar a[aria-current] { color: var(--accent); } .tabbar a:active .icon { transform: scale(0.86); }
   .tabbar a[aria-current] .icon { transform: translateY(-1px) scale(1.08); } .tabbar .icon { transition: transform var(--t3) var(--spring); }

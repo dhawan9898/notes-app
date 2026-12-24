@@ -22,6 +22,15 @@ document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => b.a
   setTheme(now);
 }));
 
+/* ---------- Android app: the system bars are transparent, so their icons must contrast with the app's theme, not the phone's ---------- */
+if (inApp()) void import('@capacitor/core').then(({ SystemBars, SystemBarsStyle }) => {
+  // Below WebView 140 Capacitor pads the page instead, and the strips behind the bars follow the phone's theme: so must the icons.
+  const underBars = Number(/Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0) >= 140;
+  const style = () => void SystemBars.setStyle({ style: !underBars ? SystemBarsStyle.Default : document.documentElement.dataset.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+  new MutationObserver(style).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  style();
+});
+
 /* ---------- liquid glass: a soft light follows the pointer (or finger) across the surface under it ---------- */
 const LIT = '.card, .list, .continue, .option, .pager-card';
 let litEl: HTMLElement | null = null, raf = 0, px = 0, py = 0;

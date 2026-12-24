@@ -76,6 +76,7 @@ body.pp-page { overflow: hidden; } body.pp-page .footer { display: none; }
   .symbols { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.35rem var(--s2); border-top: 1px solid var(--line); scrollbar-width: none; flex: none; }
   .symbols button { font: 0.95rem var(--mono); min-width: 2.3rem; padding: 0.35rem 0.5rem; border: 0; border-radius: var(--r1); background: var(--surface-2); color: var(--text); touch-action: manipulation; } .symbols button:active { background: var(--accent-soft); }
   .given { max-height: 30%; } .pp.kb-open .given, .pp.kb-open .pp-seg, .pp.kb-open .pp-bar, body.pp-page.kb-open .topbar { display: none; }
+  .pp.kb-open { padding-top: calc(var(--s1) + var(--safe-t)); }   /* the top bar, which clears the status bar, is hidden */
   .pg { grid-template-columns: minmax(0, 1fr); } .pg-examples { position: static; max-height: 14rem; }
 }
 @media (max-width: 900px) and (hover: none) { .symbols button, .pp-seg button, .pp-actions .btn, .mini { min-height: 2.6rem; } }
