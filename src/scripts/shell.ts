@@ -61,6 +61,7 @@ const nameCard = (card: HTMLElement, on: boolean) => {
 };
 addEventListener('pageswap', (ev) => {
   const e = ev as Swap, url = e.activation?.entry?.url;
+  if (e.viewTransition) root.dataset.vt = '';                                 // names what moves on its own (base.css); Base.astro takes it off again
   if (!e.viewTransition || !tapped || !url || route(url) !== tapped.to) return;
   const { card } = tapped, r = card.getBoundingClientRect();
   if (r.bottom < 0 || r.top > innerHeight) return;

@@ -26,9 +26,10 @@ const navTypes = `(function () {
   var base = document.querySelector('meta[name="dn-base"]').content, tabs = ['', 'learn', 'practice', 'you'];
   var parts = function (u) { var p = new URL(u, location.href).pathname.replace(/index\\.html$/, ''); return p.slice(p.indexOf(base) === 0 ? base.length : 1).split('/').filter(Boolean); };
   addEventListener('pagereveal', function (e) {
-    var vt = e.viewTransition, a = window.navigation && navigation.activation;
-    if (!vt) return;
-    if (document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return vt.skipTransition();
+    var vt = e.viewTransition, a = window.navigation && navigation.activation, h = document.documentElement, done = function () { delete h.dataset.vt; };
+    if (!vt) return done();
+    h.dataset.vt = ''; vt.finished.then(done, done);
+    if (h.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return vt.skipTransition();
     if (!a || !a.from || !a.from.url || !vt.types) return;
     var f = parts(a.from.url), t = parts(a.entry.url), hint = {};
     try { hint = JSON.parse(sessionStorage.getItem('dn:nav') || '{}'); sessionStorage.removeItem('dn:nav'); } catch (x) {}

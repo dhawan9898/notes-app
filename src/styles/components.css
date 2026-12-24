@@ -8,12 +8,12 @@
 .top-back, .top-title, .top-tools, .topnav, .dock, .toast, .toolbar, .alpha, dialog.sheet { background: var(--sheen) var(--glass); box-shadow: var(--rim), var(--shadow-2); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 
 /* pressed glass gives, and the light gathers under the finger (shell.ts moves this one spot) */
-.press-light { position: fixed; z-index: 90; left: -7rem; top: -7rem; width: 14rem; height: 14rem; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.1) 45%, transparent); }
+.press-light { position: fixed; z-index: 90; left: -7rem; top: -7rem; width: 14rem; height: 14rem; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, var(--spot), transparent); }
 
 /* ------------------------------------------------------------ field: the color of a topic, on the card that leads to a page and on that page's header.
    Colored glass: the hue bends at the corners (lighter and shifted, never darker, so that text on it stays readable) */
 .hero-card, .band { position: relative; color: var(--on-field); background: radial-gradient(90% 120% at 100% 0%, var(--field-1), transparent 70%), radial-gradient(80% 110% at 0% 100%, var(--field-2), transparent 72%), var(--field); }
-.hero-card, .continue, .btn.primary { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1.5px 0 rgb(255 255 255 / 0.6), 0 0.75rem 1.75rem -1rem var(--field); } .band { box-shadow: inset 0 -1.5px 0 rgb(255 255 255 / 0.45); }
+.hero-card, .continue, .btn.primary { box-shadow: var(--rim-field), 0 0.75rem 1.75rem -1rem var(--field); } .band { box-shadow: var(--rim-band); }
 .band :is(a:not(.continue), .crumbs, .crumbs a) { color: inherit; }
 .hero-card { display: grid; gap: var(--s2); padding: var(--s5); border-radius: var(--r4); overflow: hidden; transition: transform var(--t2) var(--spring); }
 a.hero-card:hover { text-decoration: none; } a.hero-card[href]:active { transform: scale(0.98); } a.hero-card:hover .go-pill .icon { transform: translateX(3px); }
@@ -41,11 +41,11 @@ html:active-view-transition-type(morph) .band { view-transition-name: hero; } ht
 /* the bar and the colored header reach the edges of the screen; their content keeps clear of cutouts and system bars */
 .topbar, .band { margin-inline: calc(var(--safe-l) * -1) calc(var(--safe-r) * -1); }
 /* no bar: a few pieces of glass float over the page. Under them the page fades out once it has scrolled, which also keeps the clock readable */
-.topbar { position: sticky; top: 0; z-index: 50; padding: var(--safe-t) var(--safe-r) 0 var(--safe-l); view-transition-name: topbar; transition: transform var(--t3) var(--fluid), color var(--t3); pointer-events: none; }
+.topbar { position: sticky; top: 0; z-index: 50; padding: var(--safe-t) var(--safe-r) 0 var(--safe-l); transition: transform var(--t3) var(--fluid), color var(--t3); pointer-events: none; }
 .topbar-in > * { pointer-events: auto; } .topbar::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -1.25rem; background: linear-gradient(var(--bg) 30%, transparent); opacity: 0; transition: opacity var(--t3); } [data-past] .topbar::before { opacity: 0.92; }
 .topbar-in { transition: opacity var(--t2); max-width: calc(var(--w-page) + var(--s4)); margin: 0 auto; height: var(--bar-h); padding: 0 var(--s2) 0 var(--s4); display: flex; align-items: center; gap: var(--s1); }
 /* over a header band the glass is tinted by the band, until the band has scrolled away (shell.ts sets data-past on <html>) */
-.topbar.over { color: var(--on-field); } .topbar.over :is(.brand, .brand b, .icon-btn, .topnav a, .topnav a[aria-current]) { color: inherit; transition: color var(--t3); } .topbar.over :is(.top-back, .top-tools, .topnav) { background: var(--sheen) rgb(255 255 255 / 0.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3), inset 0 1.5px 0 rgb(255 255 255 / 0.65); }
+.topbar.over { color: var(--on-field); } .topbar.over :is(.brand, .brand b, .icon-btn, .topnav a, .topnav a[aria-current]) { color: inherit; transition: color var(--t3); } .topbar.over :is(.top-back, .top-tools, .topnav) { background: var(--sheen) var(--glass-field); box-shadow: var(--rim-field); } html:not([data-past]) .topbar.over .nav-pill { background: color-mix(in srgb, var(--on-field) 16%, transparent); } html:not([data-past]) .topbar.over :focus-visible { outline-color: var(--on-field); }
 [data-past] .topbar.over { color: var(--text); } [data-past] .topbar.over :is(.top-back, .top-tools, .topnav) { background: var(--sheen) var(--glass); box-shadow: var(--rim), var(--shadow-2); }
 .top-tools { display: flex; border-radius: var(--pill); } .top-tools, .topnav, .top-back { transition: background-color var(--t3); }
 .brand { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--text); font-size: 1.15rem; font-weight: 600; letter-spacing: -0.025em; margin-right: var(--s4); } .brand:hover { text-decoration: none; } .brand b { color: var(--accent); }
@@ -54,7 +54,7 @@ html:active-view-transition-type(morph) .band { view-transition-name: hero; } ht
 .topnav a { position: relative; isolation: isolate; display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); font-weight: 500; padding: 0 1rem; border-radius: var(--pill); transition: color var(--t2) var(--ease); }
 .topnav a:hover { color: var(--text); text-decoration: none; } .topnav a[aria-current] { color: var(--text); }
 .nav-pill, .tab-pill { position: absolute; inset: 0.25rem 0; z-index: -1; border-radius: var(--pill); background: var(--sheen) color-mix(in srgb, var(--tint) 26%, transparent); box-shadow: var(--rim); }
-.nav-pill { view-transition-name: nav-pill; } .tab-pill { inset: 0 0.25rem; view-transition-name: tab-pill; }
+.tab-pill { inset: 0 0.25rem; }
 .icon-btn { width: 2.875rem; height: 2.875rem; flex: none; display: inline-grid; place-items: center; border: 0; border-radius: var(--pill); background: transparent; color: var(--text); transition: background var(--t2), transform var(--t2) var(--spring); }
 .icon-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); text-decoration: none; } .icon-btn:active { transform: scale(0.92); } .icon-btn.off { opacity: 0.35; pointer-events: none; }
 .i-moon { display: none; } :root[data-theme='dark'] .i-moon { display: block; } :root[data-theme='dark'] .i-sun { display: none; }
@@ -72,7 +72,7 @@ html:active-view-transition-type(morph) .band { view-transition-name: hero; } ht
 
 /* ------------------------------------------------------------ sheets (lib/sheet.ts): slide up, can be dragged down; centered on wide screens */
 dialog.sheet { --sheet-y: 0px; border: 0; padding: 0; width: 100%; max-width: 42rem; margin: auto auto 0; color: var(--text); border-radius: calc(var(--r) + 0.5rem) calc(var(--r) + 0.5rem) 0 0; max-height: 88dvh; overflow: hidden; transform: translateY(105%); transition: transform var(--t4) var(--fluid), overlay var(--t4) allow-discrete, display var(--t4) allow-discrete; }
-dialog.sheet[open] { display: flex; flex-direction: column; transform: translateY(var(--sheet-y)); } dialog.sheet.dragging { transition: none; }
+dialog.sheet { background-color: var(--sheet); flex-direction: column; } dialog.sheet[open] { display: flex; transform: translateY(var(--sheet-y)); } dialog.sheet.dragging { transition: none; }
 @starting-style { dialog.sheet[open] { transform: translateY(105%); } }
 dialog.sheet::backdrop { background: var(--scrim); opacity: 0; transition: opacity var(--t3) var(--ease), overlay var(--t3) allow-discrete, display var(--t3) allow-discrete; } dialog.sheet[open]::backdrop { opacity: 1; }
 @starting-style { dialog.sheet[open]::backdrop { opacity: 0; } }
@@ -123,7 +123,7 @@ dialog.sheet::backdrop { background: var(--scrim); opacity: 0; transition: opaci
 /* the chosen option lies under a drop of glass that slides to the next one (lib/thumb.ts); between pages it is a page transition */
 .thumb { position: absolute; z-index: -1; pointer-events: none; border-radius: var(--pill); background: var(--sheen) var(--thumb); box-shadow: var(--rim); }
 .tabs > .thumb { background: var(--accent); box-shadow: none; }
-.seg-pill { inset: 0; view-transition-name: seg-pill; }
+.seg-pill { inset: 0; }
 .seg a, .seg button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 2.75rem; border: 0; background: none; color: var(--muted); font-weight: 500; font-size: 0.95rem; padding: 0 1.1rem; border-radius: var(--pill); white-space: nowrap; transition: background var(--t2) var(--ease), color var(--t2); }
 .seg a:hover { text-decoration: none; color: var(--text); } .seg a[aria-current], .seg button.on { color: var(--text); font-weight: 600; } .seg:not(:has(.thumb)) button.on { background: var(--thumb); } .card .seg { background: var(--inset); }
 .tabs { display: flex; gap: var(--s1); padding: 0.25rem 0.5rem 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
@@ -207,13 +207,13 @@ a.card:hover { text-decoration: none; background-color: var(--surface-2); } a.ca
 .toolbar { position: sticky; top: calc(var(--topbar) + var(--s2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); flex-wrap: wrap; padding: var(--s2); margin: 0 calc(var(--s2) * -1) var(--s4); border-radius: calc(var(--r2) + 0.75rem); transition: transform var(--t3) var(--ease); }
 .jump { display: flex; gap: var(--s1); overflow-x: auto; scrollbar-width: none; } .jump a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; border-radius: var(--pill); color: var(--text); font-size: 0.95rem; font-weight: 500; white-space: nowrap; } .jump a:hover { text-decoration: none; background: var(--surface-2); }
 .toolbar-end { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-.stage { margin-top: var(--s6); } .stage-head { margin-bottom: var(--s3); } .stage-head p { margin: 2px 0 0; font-size: 0.95rem; }
+.stage { margin-top: var(--s6); scroll-margin-top: 4.25rem; } .stage-head { margin-bottom: var(--s3); } .stage-head p { margin: 2px 0 0; font-size: 0.95rem; }
 .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s3); }
 .module { margin-bottom: var(--s2); overflow: hidden; } .steps > .module { margin: 0; }
 .module-head { display: flex; align-items: center; gap: var(--s3); min-height: 4.25rem; padding: var(--s2) var(--s4); cursor: pointer; list-style: none; } .module-head::-webkit-details-marker { display: none; } summary.module-head:hover { background: var(--surface-2); }
 .module > .list, .module .list { background: none; box-shadow: none; border-radius: 0; border-top: 1px solid var(--line); }
 /* folded sections open at their own pace. The one place where a height is animated: what follows has to move with it */
-@supports (interpolate-size: allow-keywords) { .module, .more-filters, .versions { interpolate-size: allow-keywords; } :is(.module, .more-filters, .versions)::details-content { height: 0; opacity: 0; overflow: clip; transition: height var(--t3) var(--fluid), opacity var(--t2), content-visibility var(--t3) allow-discrete; } :is(.module, .more-filters, .versions)[open]::details-content { height: auto; opacity: 1; } }
+@supports (interpolate-size: allow-keywords) { @media (prefers-reduced-motion: no-preference) { html:not([data-motion='reduce']) :is(.module, .more-filters, .versions) { interpolate-size: allow-keywords; } html:not([data-motion='reduce']) :is(.module, .more-filters, .versions)::details-content { height: 0; opacity: 0; overflow: clip; transition: height var(--t3) var(--fluid), opacity var(--t2), content-visibility var(--t3) allow-discrete; } html:not([data-motion='reduce']) :is(.module, .more-filters, .versions)[open]::details-content { height: auto; opacity: 1; } } }
 .chev { flex: none; color: var(--muted); transition: transform var(--t3) var(--ease); } .module[open] .chev { transform: rotate(90deg); }
 .module-title { flex: 1; min-width: 0; display: grid; } .module-title h3 { font-size: 1.075rem; letter-spacing: -0.01em; } .module-title .muted { font-size: 0.9rem; margin: 0; }
 .module-meter { display: flex; align-items: center; gap: var(--s3); flex: none; } .module-meter .bar { width: 5rem; }
@@ -280,25 +280,22 @@ a.card:hover { text-decoration: none; background-color: var(--surface-2); } a.ca
 .plan { margin-top: var(--s6); padding: var(--s5); scroll-margin-top: calc(var(--topbar) + var(--s4)); animation: up var(--t3) var(--ease); } .plan h2 { font-size: 1.6rem; }
 .plan-steps { list-style: none; padding: 0; margin: var(--s2) 0 0; display: grid; gap: var(--s3); } .plan-steps li { display: flex; gap: var(--s3); align-items: flex-start; }
 
-/* ------------------------------------------------------------ folding sections open and close smoothly (Chromium 131+; elsewhere they snap) */
-:root { interpolate-size: allow-keywords; }
-details.module::details-content, .more-filters::details-content { block-size: 0; overflow: clip; transition: block-size var(--t3) var(--ease-out), content-visibility var(--t3) allow-discrete; }
-details.module[open]::details-content, .more-filters[open]::details-content { block-size: auto; }
-
 /* ------------------------------------------------------------ surfaces rise into place as they come into view, driven by the scroll itself */
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { html:not([data-motion='reduce']) main :is(.card, .module, .callout, .practice-block, .today, .due, .gl-item, .pager-card, .result) { animation: rise linear both; animation-timeline: view(); animation-range: entry 0px entry 7rem; } } }
-@keyframes rise { from { opacity: 0.2; translate: 0 2.25rem; scale: 0.965; } }
+@keyframes rise { from { translate: 0 2.25rem; scale: 0.965; } }
 @media print { main * { animation: none !important; } }
 
 /* ------------------------------------------------------------ phones and the app (after the base rules above so these win) */
 @media (max-width: 900px) {
   body { padding-bottom: var(--dock-space); } .topnav, .footer { display: none; }
   .brand { margin-right: 0; font-size: 1.2rem; }
+  /* no room for both: the theme can also be set on the You page */
+  @media (max-width: 360px) { [data-visitor='new'] .top-cta + .top-tools [data-theme-toggle] { display: none; } } @media (max-width: 420px) { [data-visitor='new'][data-text='l'] .top-cta + .top-tools [data-theme-toggle] { display: none; } }
   /* the bar slides away while the reader scrolls down and comes back on the way up (shell.ts sets data-bar on <html>).
      Its strip behind the phone's status bar stays, so that text does not run under the clock */
   [data-bar='hidden'] .topbar { transform: translateY(calc(var(--bar-h) * -1)); } [data-bar='hidden'] .topbar-in { opacity: 0; } [data-bar='hidden'] :is(.toolbar, .alpha) { transform: translateY(calc(var(--bar-h) * -1)); }
   .has-back .brand { display: none; } .has-back .topbar .top-back { display: inline-grid; } .has-back .top-title { display: block; } .has-back .topbar-in { padding-left: var(--s1); } .has-back [data-theme-toggle] { display: none; } .top-title + .topnav + .grow { flex: 1 0 0; } .has-back .top-title { flex: 0 1 auto; }
-  .dock { position: fixed; left: calc(var(--dock-gap) + var(--safe-l)); right: calc(var(--dock-gap) + var(--safe-r)); bottom: calc(var(--dock-gap) + var(--safe-b)); z-index: 60; display: flex; align-items: center; gap: var(--s1); height: var(--dock-h); max-width: 32rem; margin: 0 auto; padding: 0 var(--s2); border-radius: min(var(--pill), calc(var(--dock-h) / 2)); view-transition-name: dock; }
+  .dock { position: fixed; left: calc(var(--dock-gap) + var(--safe-l)); right: calc(var(--dock-gap) + var(--safe-r)); bottom: calc(var(--dock-gap) + var(--safe-b)); z-index: 60; display: flex; align-items: center; gap: var(--s1); height: var(--dock-h); max-width: 32rem; margin: 0 auto; padding: 0 var(--s2); border-radius: min(var(--pill), calc(var(--dock-h) / 2)); }
   /* text fades out behind the dock instead of running under it */
   body::after { content: ''; position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: calc(var(--dock-space) + 0.5rem); background: linear-gradient(transparent, var(--bg) 96%); opacity: 0.8; pointer-events: none; }
   .tabbar a { position: relative; isolation: isolate; flex: 1; height: 3.375rem; display: grid; place-items: center; align-content: center; gap: 1px; color: var(--text); font-size: 0.84rem; line-height: 1.1; font-weight: 500; transition: color var(--t2); }

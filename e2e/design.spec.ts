@@ -384,6 +384,49 @@ test.describe('liquid glass', () => {
     expect(await page.evaluate(() => getComputedStyle(document.body, '::before').display)).toBe('none');
   });
 
+  test('floating glass blurs the text that passes under it, also after a page change', async ({ page, isMobile }) => {
+    // the average step (x1000) between neighboring pixels at the top left of the emptied, unfilled bar. At the bottom and right headless Chromium
+    // lets a backdrop blur fade out, on any page (seen with a plain fixed bar over plain text)
+    const step = async (sel: string, css = '') => {
+      const r = (await page.locator(sel).boundingBox())!, png = (await page.screenshot({ clip: { x: r.x + 32, y: r.y + 2, width: r.width * 0.6, height: r.height * 0.3 }, style: `${sel} > * { visibility: hidden !important; } ${sel} { background: none !important; box-shadow: none !important; } ${css}` })).toString('base64');
+      return page.evaluate(async (src) => {
+        const i = new Image(); i.src = `data:image/png;base64,${src}`; await i.decode();
+        const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d')!; g.drawImage(i, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data; let sum = 0;
+        for (let k = 0; k < d.length - 8; k += 4) if ((k / 4) % c.width < c.width - 1) sum += Math.abs(d[k + 1] - d[k + 5]);
+        return Math.round((sum * 4000) / d.length);
+      }, png);
+    };
+    // compared with the same bar without the blur, at places where text lies under it
+    const blurs = async (sel: string) => {
+      let seen = 0;
+      await page.evaluate(() => scrollTo(0, 880)); await page.waitForTimeout(700);       // the top bar slides away, and the bar moves up with it
+      for (let y = 900; y < 1100; y += 20) {
+        await page.evaluate((to) => scrollTo(0, to), y); await page.waitForTimeout(150);
+        const plain = await step(sel, `${sel} { backdrop-filter: none !important; }`); if (plain < 3000) continue;
+        seen++; expect(await step(sel), `${sel} at ${y}, ${plain} without blur`).toBeLessThan(plain * 0.65);
+      }
+      expect(seen, `text passed under ${sel}`).toBeGreaterThan(0);
+    };
+    await page.goto('./learn/');
+    await page.locator('.track-card').first().click();
+    await page.waitForURL(/\/c\/$/);
+    await expect(page.locator('html[data-vt]')).toHaveCount(0);
+    await blurs('.toolbar');
+    if (!isMobile) return;
+    await page.goto('./glossary/');
+    await blurs('.alpha');
+  });
+
+  test('narrow phones: nothing scrolls sideways, also with large text', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone only');
+    for (const [width, text] of [[360, 'l'], [320, 'm']] as const) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('./you/'); await page.locator(`[data-set="text"][data-value="${text}"]`).click();
+      for (const path of ['./', './learn/', './c/', './practice/', './you/', './search/', './glossary/']) { await page.goto(path); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}, ${text}`).toBe(0); }
+    }
+  });
+
   test('a device that cannot keep up gets the plain blur', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone only');
     await page.goto('./glossary/');
