@@ -142,7 +142,7 @@ test('the first page opened is saved, and an unopened page says so instead of fa
   await page.goto(`${server.url}glossary/`);
   await expect(page.locator('h1')).toHaveText('This page is not saved on this device');
   await page.getByRole('link', { name: 'Go to Home' }).click();
-  await expect(page.locator('#h-hero')).toBeVisible();
+  await expect(page.locator('.home-top .hero-card')).toBeVisible();                // a lesson was opened, so Home is the returning reader's
 });
 
 test('a saved page opens when the connection stalls', async ({ page }) => {

@@ -52,7 +52,7 @@ const theme = EditorView.theme({
   '&': { flex: '1', minWidth: '0', minHeight: '0', color: 'var(--text)', backgroundColor: 'var(--code-bg)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.6', overscrollBehavior: 'contain' },
-  '.cm-content': { padding: '12px 0 40px', caretColor: 'var(--text)' },
+  '.cm-content': { padding: '12px 0 40px', caretColor: 'var(--text)', fontVariantLigatures: 'none' },
   '.cm-line': { padding: '0 14px' },
   '.cm-content ::selection, .cm-content::selection': { backgroundColor: 'var(--accent-soft)' },
   '.cm-gutters': { background: 'linear-gradient(var(--code-bg), var(--code-bg)) var(--surface)', color: 'var(--muted)', borderRight: '1px solid var(--line)' },

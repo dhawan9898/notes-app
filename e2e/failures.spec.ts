@@ -186,10 +186,12 @@ test.describe('phone keyboard', () => {
     await page.locator('[data-ed-ta]').click();
     await page.setViewportSize({ width: size.width, height: 420 });          // what an app that resizes for the keyboard does
     await expect(page.locator('header.topbar')).toBeHidden();
+    await expect(page.locator('.pp-bar')).toBeHidden();                      // the keyboard takes the header row too
     await expect(page.locator('.given')).toBeHidden();
     await expect.poll(async () => (await editor.boundingBox())!.height).toBeGreaterThan(180);
     await page.setViewportSize(size);
-    await expect(page.locator('header.topbar')).toBeVisible();
+    await expect(page.locator('.pp-bar')).toBeVisible();                     // on a phone the page's one header; the site's bar stays away
+    await expect(page.locator('header.topbar')).toBeHidden();
   });
 
   test('the self-assessment buttons stay once the answer is open', async ({ page }) => {

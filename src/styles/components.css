@@ -100,7 +100,7 @@ dialog.sheet::backdrop { background: var(--scrim); opacity: 0; transition: opaci
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); border: 0; background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.975rem; padding: 0.4rem 1.2rem; min-height: 3rem; border-radius: var(--pill); transition: background var(--t2) var(--ease), color var(--t2), transform var(--t3) var(--spring), opacity var(--t2); }
 .btn:hover { background: color-mix(in srgb, var(--surface-2) 88%, var(--text)); text-decoration: none; } .btn:active { transform: scale(0.96); transition-duration: var(--t1); } .btn:disabled { opacity: 0.45; cursor: default; }
 .btn.primary { background: var(--field); color: var(--on-field); } .btn.primary:hover { background: color-mix(in srgb, var(--field) 88%, var(--text)); }
-.btn.danger { color: var(--bad); background: var(--bad-soft); } .btn.running { color: var(--bad); background: var(--bad-soft); }
+.btn.danger { color: var(--bad); background: var(--bad-soft); } .btn.running, .btn.primary.running { color: var(--bad); background: var(--bad-soft); }
 .btn.big { min-height: 3.25rem; padding-inline: 1.5rem; font-size: 1.05rem; }
 .mini { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border: 0; border-radius: var(--pill); background: var(--surface-2); color: var(--text); font-size: 0.9rem; font-weight: 500; padding: 0 1rem; white-space: nowrap; } .mini:hover { background: color-mix(in srgb, var(--surface-2) 88%, var(--text)); } .mini.armed { background: var(--bad-soft); color: var(--bad); }
 .link { border: 0; background: none; color: var(--accent); font-weight: 500; padding: 0 var(--s2); min-height: 2.75rem; }
@@ -118,6 +118,12 @@ dialog.sheet::backdrop { background: var(--scrim); opacity: 0; transition: opaci
 .lvl-beginner { --lv: 1; } .lvl-intermediate { --lv: 2; } .lvl-advanced { --lv: 3; } .lvl-expert { --lv: 4; }
 .badge.kind-lab { background: var(--accent-soft); color: var(--accent); } .badge.env-browser { background: var(--ok-soft); color: var(--ok); } .badge.env-machine { background: var(--warn-soft); color: var(--warn); }
 .diff { background: none; padding: 0; } .d-easy { color: var(--ok); } .d-medium { color: var(--warn); } .d-hard { color: var(--bad); }
+
+/* ------------------------------------------------------------ work of unknown length: stages (lib/stages.ts). The stage in hand sweeps */
+.pending { padding: var(--s2) 0; color: var(--muted); } .pending p { margin: var(--s3) 0 0; font-size: 0.95rem; }
+.stages { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin: 0; padding: 0; } .stages li { font-size: 0.95rem; transition: color var(--t2); } .stages li::before { content: ''; display: block; height: 5px; margin-bottom: var(--s2); border-radius: 1rem; background: var(--line); }
+.stages [data-at='done'], .stages [data-at='now'] { color: var(--text); } .stages [data-at='done']::before { background: var(--field); } .stages [data-at='now']::before { background: linear-gradient(90deg, var(--field) 40%, var(--line) 60%) 100% 0 / 250% 100%; animation: sweep 1.1s var(--ease) infinite; } @keyframes sweep { to { background-position: 0 0; } }
+.run-out > .pending { padding: var(--s3) var(--s4); } .run-out { scroll-margin-bottom: var(--dock-space); }
 
 /* ------------------------------------------------------------ cards, rings, bars */
 .card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4) var(--s4) var(--s4); color: var(--text); transition: background var(--t2), transform var(--t3) var(--spring); }
@@ -279,6 +285,8 @@ details.module[open]::details-content, .more-filters[open]::details-content { bl
   .hero { padding-top: var(--s2); } .hero h1 { max-width: none; } .hero-cta .btn { flex: 1 1 100%; }
   .band { padding: calc(var(--topbar) + var(--s1)) var(--s4) var(--s5); } .band-in { grid-template-columns: minmax(0, 1fr); } .band .glyph { width: 100%; height: 7rem; margin-top: var(--s2); } .has-back .band .crumbs { display: none; }
   .track-head { flex-direction: column-reverse; align-items: flex-start; gap: var(--s3); } .continue { width: 100%; }
+  /* a row that says where it runs: the title has the full width, the badge and minutes sit under the summary */
+  .row-main:has(.badge:is(.env-browser, .env-machine)) { flex-direction: column; justify-content: center; align-items: stretch; gap: var(--s1); }
   .module-meter .bar { display: none; } .row-meta .badge:not(.env-browser):not(.env-machine), .prow .chip-track { display: none; } .row-num { display: none; } .prow .row-num { display: block; min-width: 1.6rem; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview { align-items: flex-start; } .overview .ring { --size: 64px !important; }
   .diffs { margin-left: 0; width: 100%; justify-content: space-between; } .filters { grid-template-columns: minmax(0, 1fr); }

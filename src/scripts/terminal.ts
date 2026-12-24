@@ -4,6 +4,9 @@ import '@xterm/xterm/css/xterm.css';
 import { commandsFromQuery, queueQuery, KEY_CODES, ctrlOf, shellState, SETUP_COMMAND } from './lib/terminal-queue';
 import type { Engine } from './lib/terminal-engine';
 import { reload, APP_PART_MISSING } from './lib/failure';
+import { watchKeyboard } from './lib/keyboard';
+import { onBack } from './lib/sheet';
+import { setStage } from './lib/stages';
 import { $, $$, esc, scrollBehavior } from './lib/ui';
 
 const BOOT_LIMIT_S = 120;
@@ -17,6 +20,29 @@ let phase: 'off' | 'starting' | 'ready' = 'off', session = 0, size = '', ctrl = 
 let queue: string[] = [], mode: 'off' | 'one' | 'all' = 'off';
 let abort: AbortController | null = null, bootClock: ReturnType<typeof setInterval> | undefined;
 const shell = shellState();
+
+const card = $('[data-t-screen]')!, openBtn = $<HTMLButtonElement>('[data-t-open]')!, progress = $('[data-t-progress]')!;
+
+/* ---------- phones: once Linux is wanted the terminal covers the screen, until it is closed. Linux keeps running behind it ---------- */
+const phone = matchMedia('(max-width: 900px)');
+let wanted = false, full = false, pageY = 0;
+const fitScreen = watchKeyboard(card, phone, { active: () => full, after: () => refit() });
+function layout() {
+  const next = wanted && phone.matches;
+  if (next !== full) {
+    if (next) pageY = scrollY;
+    full = next; document.body.classList.toggle('term-full', full); fitScreen();
+    if (!full) scrollTo(0, pageY);
+  }
+  openBtn.hidden = full || phase === 'off';                  // wide screens hide it in the stylesheet
+  refit();
+}
+const showWorkspace = (on: boolean) => { wanted = on; layout(); };
+
+/** The steps of a start: downloading (0), booting (1), setting up the shell (2). -1 takes the steps away. */
+function step(at: number, message = '') {
+  progress.hidden = at < 0; setStage(progress, at); $('[data-t-stage]')!.textContent = message;
+}
 
 const setStatus = (text: string, state: 'idle' | 'busy' | 'ready' | 'error') => { statusEl.textContent = text; dot.dataset.state = state; };
 
@@ -46,7 +72,7 @@ function enqueue(cmds: string[]) { queue = [...queue, ...cmds]; run('all'); }
 
 function fail(message: string, needs: 'retry' | 'reload' = 'retry') {
   shutdown(); setStatus('Linux could not start', 'error');
-  termBox.hidden = true; startBox.hidden = false; bootBtn.disabled = false;
+  termBox.hidden = true; startBox.hidden = false; bootBtn.disabled = false; step(-1);
   needsReload = needs === 'reload'; bootBtn.textContent = needsReload ? reload.label : 'Try again';
   errorNote.textContent = message; errorNote.hidden = false;
 }
@@ -55,17 +81,21 @@ async function boot() {
   const mine = ++session;
   phase = 'starting'; abort = new AbortController();
   bootBtn.disabled = true; startBox.hidden = true; termBox.hidden = false; restartBtn.hidden = false; errorNote.hidden = true;
-  setStatus('Loading Linux…', 'busy'); renderQueue();
+  setStatus('Loading Linux…', 'busy'); step(0, 'Loading the terminal…'); renderQueue(); showWorkspace(true);
   let parts;
   try { parts = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit'), import('./lib/terminal-engine')]); }
   catch { if (mine === session) fail(APP_PART_MISSING, 'reload'); return; }
   try {
     const [{ Terminal }, { FitAddon }, { downloadLinux, startEngine }] = parts;
-    const files = await downloadLinux(abort.signal, (bytes) => { if (mine === session) setStatus(`Downloading Linux (${(bytes / 1048576).toFixed(1)} MB)…`, 'busy'); });
+    const files = await downloadLinux(abort.signal, (bytes) => {
+      if (mine !== session) return;
+      const text = `Downloading Linux (${(bytes / 1048576).toFixed(1)} MB)…`;
+      setStatus(text, 'busy'); step(0, text);
+    });
     if (mine !== session) return;
-    setStatus('Starting Linux (about 10 seconds)…', 'busy');
-    term = new Terminal({ fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--mono-face') + ', ui-monospace, Menlo, Consolas, monospace', fontSize: 14, cursorBlink: true, scrollback: 2000, theme: terminalTheme(), allowProposedApi: false });
-    fit = new FitAddon(); term.loadAddon(fit); termBox.innerHTML = ''; term.open(termBox); fit.fit();
+    setStatus('Starting Linux (about 10 seconds)…', 'busy'); step(1, 'Booting takes about ten seconds.');
+    term = new Terminal({ fontFamily: fontFamily(), fontSize: 14, cursorBlink: true, scrollback: 2000, theme: terminalTheme(), allowProposedApi: false });
+    fit = new FitAddon(); term.loadAddon(fit); termBox.innerHTML = ''; term.open(termBox); fit.fit(); loadFont();
     term.onData((d) => {
       if (phase !== 'ready') return;
       if (ctrl && d.length === 1) { const c = ctrlOf(d); ctrl = false; $$('[data-key="Ctrl"]').forEach((b) => b.classList.remove('on')); if (c) return type(c); }
@@ -83,7 +113,7 @@ async function boot() {
       if (mine !== session) return;
       const seen = shell.output(decoder.decode(bytes, { stream: true }));
       if (setup === 'done') term!.write(bytes);
-      if (seen.plain && setup !== 'sent') { setup = 'sent'; type(SETUP_COMMAND); }          // first boot, or the shell was restarted
+      if (seen.plain && setup !== 'sent') { setup = 'sent'; if (phase === 'starting') step(2, 'Setting up the shell…'); type(SETUP_COMMAND); }          // first boot, or the shell was restarted
       else if (seen.prompt && setup === 'sent') { setup = 'done'; greet(); }
       else if (seen.prompt) pump();
     });
@@ -98,7 +128,7 @@ async function boot() {
 /** The shell is set up: clear the screen, say where the reader is, and ask for a fresh prompt. */
 function greet() {
   const first = phase !== 'ready';
-  phase = 'ready'; size = '';
+  phase = 'ready'; size = ''; step(-1);
   term!.reset();
   if (first) {
     term!.writeln('\x1b[1mLinux\x1b[0m (kernel 5.6, BusyBox) running in your browser. You are root in a throw-away machine: nothing here touches your device,');
@@ -117,21 +147,44 @@ function refit() {
     if (phase === 'ready' && now !== size) { size = now; engine?.resize(term.rows, term.cols); }
   } catch { /* not visible yet */ }
 }
+function fontFamily() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--mono-face').trim() + ', ui-monospace, Menlo, Consolas, monospace';
+}
+/** xterm measures a character once: after a web font arrives, or the look changes, it has to measure again. */
+function restyle() {
+  if (!term?.options) return;
+  term.options.theme = terminalTheme();
+  term.options.fontFamily = 'monospace'; term.options.fontFamily = fontFamily();
+  refit();
+}
+function loadFont() {
+  void document.fonts?.load(`14px ${fontFamily()}`).then(restyle, () => {});
+}
 function terminalTheme() {
   const css = getComputedStyle(document.documentElement), v = (name: string) => css.getPropertyValue(name).trim();
   return { background: v('--code-bg'), foreground: v('--text'), cursor: v('--text'), cursorAccent: v('--code-bg'), selectionBackground: v('--surface-2') };
 }
 function shutdown() {
   session++; phase = 'off'; mode = queue.length ? mode : 'off';
-  abort?.abort(); clearInterval(bootClock); engine?.stop(); engine = null; term?.dispose(); term = null; shell.reset(); restartBtn.hidden = true; renderQueue();
+  abort?.abort(); clearInterval(bootClock); engine?.stop(); engine = null; term?.dispose(); term = null; shell.reset(); restartBtn.hidden = true; openBtn.hidden = true; renderQueue();
 }
 
 addEventListener('resize', refit);
+// the screen also changes size when the queue row comes and goes
+if (typeof ResizeObserver === 'function') new ResizeObserver(() => refit()).observe(termBox);
+// the theme or the look changed (settings.ts writes them on <html>, also when the system switches between light and dark)
+new MutationObserver(() => { restyle(); loadFont(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
+void document.fonts?.ready.then(restyle);
+phone.addEventListener('change', layout);
+$('[data-t-close]')!.addEventListener('click', () => { term?.blur?.(); showWorkspace(false); openBtn.focus(); });
+openBtn.addEventListener('click', () => { showWorkspace(true); term?.focus(); });
+onBack(() => { if (!full) return false; term?.blur?.(); showWorkspace(false); return true; });
 bootBtn.addEventListener('click', () => {
   if (needsReload) location.assign(location.pathname + (queue.length ? queueQuery(queue) : ''));     // queued commands survive the reload
   else { if (queue.length) mode = 'all'; void boot(); }
 });
 restartBtn.addEventListener('click', () => { shutdown(); startBox.hidden = true; void boot(); });
+[restartBtn, runNextBtn, runAllBtn, $<HTMLButtonElement>('[data-t-stop]')!].forEach((b) => b.addEventListener('pointerdown', (e) => e.preventDefault()));   // the keyboard stays open
 $$('[data-key]').forEach((b) => {
   b.addEventListener('pointerdown', (e) => e.preventDefault());          // keep focus (and the on-screen keyboard) in the terminal
   b.addEventListener('click', () => {
@@ -145,8 +198,8 @@ $('[data-t-stop]')!.addEventListener('click', () => { mode = 'off'; sendKey('Ctr
 $('[data-t-clear]')?.addEventListener('click', () => { queue = []; mode = 'off'; renderQueue(); });
 $$('[data-example]').forEach((b) => b.addEventListener('click', () => {
   enqueue(JSON.parse(b.dataset.example!) as string[]);
-  void boot();
-  $('[data-t-screen]')?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+  void boot(); showWorkspace(true);
+  if (!full) card.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
 }));
 
 // commands from a lesson or lab link: queue them and start Linux

@@ -11,10 +11,14 @@ export function openSheet(d: HTMLDialogElement) {
   if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
 }
 
-/** Closes the topmost open sheet. The Android app calls this (as window.dnBack) before it acts on the Back button. */
+// Other things that Back closes (the terminal's full screen). Each says whether it closed something. Escape does not call them.
+const closers: Array<() => boolean> = [];
+export const onBack = (close: () => boolean) => { closers.push(close); };
+
+/** Closes the topmost open sheet, else whatever registered with onBack. The Android app calls this (as window.dnBack) before it acts on Back. */
 export function closeTopSheet(): boolean {
   const open = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).pop();
-  if (!open) return false;
+  if (!open) return [...closers].reverse().some((close) => close());
   // like Escape: a dialog that must be answered can refuse by handling `cancel`
   if (open.dispatchEvent(new Event('cancel', { cancelable: true }))) open.close();
   return true;

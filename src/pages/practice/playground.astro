@@ -8,7 +8,7 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
 ---
 <Base title="C playground · DeepNotes" description="Write and run C programs on your device with a real clang compiler running in WebAssembly." nav="practice">
   <div class="page" data-playground>
-    <header class="page-head"><h1>C playground</h1><p class="lead">Programs are compiled by clang (a WebAssembly build) on your device: no server, and it works offline in the app. Standard C library only: no threads, sockets or system calls.</p></header>
+    <header class="page-head"><h1>C playground</h1><p class="lead">Write C and run it on your device. Standard library only: no threads or sockets.</p></header>
     <PracticeNav current="playground" />
     <div class="pg">
       <aside class="pg-examples" aria-label="Examples">
@@ -21,7 +21,7 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
           <div class="symbols" aria-label="Symbols">{symbols.map((s) => <button type="button" data-sym={s}>{s}</button>)}</div>
           <div class="pg-bar">
             <button class="btn primary" type="button" data-pg-run><Icon name="play" size={16} /><span>Run</span></button>
-            <span class="pp-status" data-pg-status aria-live="polite"></span>
+            <span class="sr-only" data-pg-status></span>
             <span class="grow"></span>
             <button class="mini" type="button" data-pg-reset>Reset example</button>
           </div>
@@ -31,6 +31,7 @@ const symbols = ['Tab', '{', '}', '(', ')', '[', ']', ';', '*', '&', '->', '=', 
         <div class="run-out" data-pg-out hidden aria-live="polite"></div>
       </section>
     </div>
+    <p class="foot-note">Programs are compiled by clang, built for WebAssembly, on your device: no server, and it works offline in the app. Only the standard C library is there: no threads, sockets or system calls.</p>
     <script is:inline type="application/json" id="pg-data" set:html={JSON.stringify(examples).replace(/</g, '\\u003c')} />
   </div>
 </Base>

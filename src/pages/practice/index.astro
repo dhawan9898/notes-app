@@ -20,11 +20,11 @@ const n = (d: string) => problems.filter((p) => p.difficulty === d).length;
 
     <section class="summary card" data-meter="problems">
       <Ring size={72} />
-      <div class="summary-text"><b><span data-n-done>0</span> / {problems.length}</b> solved</div>
+      <div class="summary-text"><b><span data-n-done>0</span><span aria-hidden="true">/</span><span class="sr-only"> of </span>{problems.length}</b> solved</div>
       <dl class="diffs">
-        <div class="d-easy"><dt>Easy</dt><dd><span data-stat="solved-easy">0</span> / {n('Easy')}</dd></div>
-        <div class="d-medium"><dt>Medium</dt><dd><span data-stat="solved-medium">0</span> / {n('Medium')}</dd></div>
-        <div class="d-hard"><dt>Hard</dt><dd><span data-stat="solved-hard">0</span> / {n('Hard')}</dd></div>
+        <div class="d-easy"><dt>Easy</dt><dd><span data-stat="solved-easy">0</span><span aria-hidden="true">/</span><span class="sr-only"> of </span>{n('Easy')}</dd></div>
+        <div class="d-medium"><dt>Medium</dt><dd><span data-stat="solved-medium">0</span><span aria-hidden="true">/</span><span class="sr-only"> of </span>{n('Medium')}</dd></div>
+        <div class="d-hard"><dt>Hard</dt><dd><span data-stat="solved-hard">0</span><span aria-hidden="true">/</span><span class="sr-only"> of </span>{n('Hard')}</dd></div>
       </dl>
     </section>
 

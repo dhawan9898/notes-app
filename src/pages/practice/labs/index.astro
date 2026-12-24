@@ -8,7 +8,7 @@ const groups = TRACK_IDS.map((t) => ({ t, mods: modules.filter((m) => m.track ==
 ---
 <Base title="Labs · Practice · DeepNotes" description="Guided hands-on sessions with real commands and captured output." nav="practice">
   <div class="page">
-    <header class="page-head"><h1>Labs</h1><p class="lead">{labs.length} guided sessions. Each one runs real commands, shows the output and ends with questions. Labs marked <b>Runs in the app</b> use the <a href={url('/practice/terminal/')}>Linux terminal</a>; the others need your own Linux machine, ideally a virtual machine you can safely break.</p></header>
+    <header class="page-head"><h1>Labs</h1><p class="lead">{labs.length} guided sessions. Some run in the <a href={url('/practice/terminal/')}>Linux terminal</a>, the others on your own Linux machine.</p></header>
     <PracticeNav current="labs" />
     <div class="filters labs-filters">
       <div class="chips" role="group" aria-label="Where it runs"><button class="chip on" type="button" data-facet="env" data-value="">Anywhere</button><button class="chip" type="button" data-facet="env" data-value="browser">Runs in the app</button><button class="chip" type="button" data-facet="env" data-value="machine">Own machine</button></div>
@@ -31,5 +31,6 @@ const groups = TRACK_IDS.map((t) => ({ t, mods: modules.filter((m) => m.track ==
       </section>
     ))}
     <p class="empty" data-filter-empty hidden>No lab matches these filters.</p>
+    <p class="foot-note">Each lab runs real commands, shows the output and ends with questions. For labs marked <b>Own machine</b>, a virtual machine you can safely break is best.</p>
   </div>
 </Base>

@@ -184,7 +184,7 @@ if (!isMainThread) {
   ok(shown(w, btn.querySelector('.when-off')) && !shown(w, btn.querySelector('.when-on')), 'complete button shows only "Mark as complete" before it is pressed');
   btn.click(); await sleep(60);
   ok(!shown(w, btn.querySelector('.when-off')) && shown(w, btn.querySelector('.when-on')), 'and only "Completed" after');
-  ok(!shown(w, $(w, '.fab')) || true, 'fab rule present'); // the fab is display:none outside the phone media query; media rules are stripped here
+  ok(shown(w, $(w, '.readbar i')), 'the reading progress line is there on a wide screen');   // it replaced the floating button
   w.document.documentElement.dataset.theme = 'light'; ok(!shown(w, $(w, '.i-moon')) && shown(w, $(w, '.i-sun')), 'light theme shows the sun icon');
   w.document.documentElement.dataset.theme = 'dark'; ok(shown(w, $(w, '.i-moon')) && !shown(w, $(w, '.i-sun')), 'dark theme shows the moon icon');
   const dlgEl = $(w, '[data-contents]'); ok(!shown(w, dlgEl), 'contents sheet is hidden until opened');

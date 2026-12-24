@@ -7,6 +7,7 @@ import { judge, assemble, countLines, codeLines, relocateDiagnostics, highlightC
 import { createEditor } from './lib/editor';
 import { showFailure, reload, APP_PART_MISSING } from './lib/failure';
 import { watchKeyboard } from './lib/keyboard';
+import { showRun, runProgress } from './lib/stages';
 import { toast, go } from './lib/ui';
 
 type Data = { id: string; kind: 'code' | 'question'; title: string; hints: string[]; next: string; nextTitle: string; lesson: string; prefix?: string; starter?: string; suffix?: string; solution?: string };
@@ -161,11 +162,11 @@ function init(root: HTMLElement) {
       try { runner = await import('./runner'); }
       catch { starting = false; couldNotRun(APP_PART_MISSING, reload); return; }
       if (runner.isBusy()) { starting = false; statusEl.textContent = 'Another program is running…'; return; }
-      setBusy(true, 'Starting…'); reveal('result'); pending(submit ? 'Submitting…' : 'Running…');
+      setBusy(true, 'Starting…'); reveal('result'); resEmpty.hidden = true; resBox.hidden = false; showRun(resBox, ['Compile', 'Link', 'Test'], submit ? 'Submitting…' : 'Running…');
       let result: RunLike | null = null, error = '', ms = 0;
       const t0 = performance.now(), since = Date.now();
       try {
-        const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => { setBusy(true, m); stage(m); } });
+        const h = runner.run(assemble(prefix, mine, suffix), { stdin: '', files: await runner.filesFor(), onStatus: (m) => { setBusy(true, m); runProgress(resBox, m); } });
         active = h; const r = await h.promise; result = r; ms = Math.round(r.timings?.run ?? performance.now() - t0);
       } catch (e) {
         error = (e as Error).message;
@@ -193,15 +194,6 @@ function init(root: HTMLElement) {
     runBtn.addEventListener('click', () => execute(false));
     submitBtn.addEventListener('click', () => execute(true));
 
-    // live progress: the stage in hand is lit, with what the compiler reports under it
-    const STAGES = ['Compile', 'Link', 'Test'];
-    const pending = (msg: string) => { resEmpty.hidden = true; resBox.hidden = false; resBox.innerHTML = `<div class="pending"><ol class="stages">${STAGES.map((s) => `<li>${s}</li>`).join('')}</ol><p data-pp-stage>${esc(msg)}</p></div>`; };
-    function stage(msg: string) {
-      const note = resBox.querySelector('[data-pp-stage]'); if (!note) return;
-      note.textContent = msg;
-      const at = /^Running/.test(msg) ? 2 : /^Linking/.test(msg) ? 1 : /^Compiling/.test(msg) ? 0 : -1;
-      if (at >= 0) resBox.querySelectorAll<HTMLElement>('.stages li').forEach((li, i) => (li.dataset.at = i < at ? 'done' : i === at ? 'now' : ''));
-    }
     const firstBad = (j: Judged) => Math.max(0, j.cases.findIndex((c) => !c.ok));
     /** `stored` is undefined for Run, and false when a submission could not be saved. */
     function render(j: Judged, ms: number, warnings: string, stored?: boolean, bad?: { line: number; col: number; code: string } | null) {
